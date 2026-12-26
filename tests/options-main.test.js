@@ -1,5 +1,6 @@
-import { TextEncoder, TextDecoder } from 'node:util';
 import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { waitFor } from './wait-for.js';
+import { decryptAuthSession } from '../shared/auth-encryption.js';
 
 const {
   formatNumber,
@@ -175,30 +176,6 @@ describe('Options Main Functions', () => {
       removeEventListener: jest.fn(),
       addListener: jest.fn(),
       removeListener: jest.fn()
-    });
-    Object.defineProperty(global, 'crypto', {
-      configurable: true,
-      value: {
-        getRandomValues: jest.fn((array) => {
-          array.fill(1);
-          return array;
-        }),
-        subtle: {
-          generateKey: jest.fn(async () => ({ mockKey: true })),
-          importKey: jest.fn(async () => ({ mockKey: true })),
-          exportKey: jest.fn(async () => new Uint8Array([1, 2, 3, 4]).buffer),
-          encrypt: jest.fn(async () => new Uint8Array([9, 8, 7]).buffer),
-          decrypt: jest.fn(async () => new TextEncoder().encode('decrypted-token').buffer)
-        }
-      }
-    });
-    Object.defineProperty(global, 'TextEncoder', {
-      configurable: true,
-      value: TextEncoder
-    });
-    Object.defineProperty(global, 'TextDecoder', {
-      configurable: true,
-      value: TextDecoder
     });
   });
 
@@ -481,23 +458,18 @@ describe('Options Main Functions', () => {
         });
 
       document.getElementById('connectGitHubBtn').click();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await waitFor(() => expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub'));
 
       expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(false);
       expect(document.getElementById('repoInput').disabled).toBe(false);
       expect(document.getElementById('addRepoBtn').disabled).toBe(false);
-      expect(chrome.storage.local.set).toHaveBeenCalledWith(
-        expect.objectContaining({
-          githubAuthSession: expect.objectContaining({
-            accessToken: 'oauth-token',
-            username: 'new-user'
-          })
-        }),
-        expect.any(Function)
-      );
+      const { githubAuthSession } = chrome.storage.local.set.mock.calls
+        .map(([items]) => items)
+        .find(items => items.githubAuthSession);
+      expect(await decryptAuthSession(githubAuthSession)).toEqual(expect.objectContaining({
+        accessToken: 'oauth-token',
+        username: 'new-user'
+      }));
       expect(chrome.tabs.create).toHaveBeenCalledWith({
         url: 'https://github.com/login/device'
       });

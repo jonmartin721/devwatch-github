@@ -322,6 +322,17 @@ describe('options interactions', () => {
     expect(repoInput.focus).toHaveBeenCalled();
   });
 
+  test('reads the sign-in again when the saved one changes', async () => {
+    await fireOptionsLoad();
+    await jest.advanceTimersByTimeAsync(100);
+    mockGetAuthSession.mockResolvedValue({ accessToken: 'token', username: 'octocat', scopes: ['repo'] });
+
+    const changes = { githubAuthSession: { newValue: { iv: 'aXY=', data: 'ZGF0YQ==' } } };
+    await Promise.all(chrome.storage.onChanged.addListener.mock.calls.map(([listener]) => listener(changes, 'local')));
+
+    expect(document.getElementById('sidebarAuthAccount').textContent).toBe('@octocat');
+  });
+
   test('supports keyboard tab navigation and persists the selected tab', () => {
     const buttons = document.querySelectorAll('.tab-button');
     buttons[1].focus = jest.fn();

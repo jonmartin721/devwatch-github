@@ -1,5 +1,5 @@
 import { jest, describe, beforeEach, test, expect } from '@jest/globals';
-import { TextEncoder } from 'node:util';
+import { waitFor } from './wait-for.js';
 
 // Simple mock storage to simulate chrome.storage.local for onboarding flows
 let _localStorage = {};
@@ -116,26 +116,6 @@ describe('Onboarding - token persistence', () => {
 
     jest.clearAllMocks();
     document.body.innerHTML = '';
-    Object.defineProperty(globalThis, 'crypto', {
-      configurable: true,
-      value: {
-        getRandomValues: jest.fn((array) => {
-          array.fill(1);
-          return array;
-        }),
-        subtle: {
-          generateKey: jest.fn(async () => ({ mockKey: true })),
-          importKey: jest.fn(async () => ({ mockKey: true })),
-          exportKey: jest.fn(async () => new Uint8Array([1, 2, 3, 4]).buffer),
-          encrypt: jest.fn(async () => new Uint8Array([9, 8, 7]).buffer),
-          decrypt: jest.fn(async () => new TextEncoder().encode('decrypted-token').buffer)
-        }
-      }
-    });
-    Object.defineProperty(globalThis, 'TextEncoder', {
-      configurable: true,
-      value: TextEncoder
-    });
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,
       value: {
@@ -746,13 +726,9 @@ describe('Onboarding - token persistence', () => {
     await renderTokenStep();
 
     document.getElementById('validateTokenBtn').click();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
 
     const tokenStatus = document.getElementById('tokenStatus');
-    expect(tokenStatus.textContent).toContain('Connected as <img src=x onerror=alert(1)>');
+    await waitFor(() => expect(tokenStatus.textContent).toContain('Connected as <img src=x onerror=alert(1)>'));
     expect(tokenStatus.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(document.getElementById('tokenInput')).toBeNull();
     expect(document.getElementById('validateTokenBtn')).toBeNull();

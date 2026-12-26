@@ -3,6 +3,8 @@
  */
 
 import { jest } from '@jest/globals';
+import { createFakeIndexedDB } from './fake-indexed-db.js';
+import { decryptAuthSession } from '../shared/auth-encryption.js';
 
 // Dynamic import after mocking
 const {
@@ -451,18 +453,13 @@ describe('Storage Helpers', () => {
   });
 
   describe('auth session helpers', () => {
-    it('returns auth session from persistent local storage when available', async () => {
-      mockLocalStorage.githubAuthSession = {
-        accessToken: 'oauth-token',
-        username: 'octocat'
-      };
+    it('encrypts a sign-in that an older version saved as plain text', async () => {
+      const session = { accessToken: 'oauth-token', username: 'octocat' };
+      mockLocalStorage.githubAuthSession = session;
 
-      const result = await getAuthSession();
-
-      expect(result).toEqual({
-        accessToken: 'oauth-token',
-        username: 'octocat'
-      });
+      expect(await getAuthSession()).toEqual(session);
+      expect(JSON.stringify(mockLocalStorage)).not.toContain('oauth-token');
+      expect(await getAuthSession()).toEqual(session);
       expect(chrome.storage.session.remove).toHaveBeenCalledWith(
         ['githubAuthSession'],
         expect.any(Function)
@@ -471,6 +468,20 @@ describe('Storage Helpers', () => {
         ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
+    });
+
+    it('acts signed out when the saved sign-in cannot be decrypted', async () => {
+      allowUnexpectedConsole('warn');
+      await setAuthSession({ accessToken: 'oauth-token' });
+      const saved = mockLocalStorage.githubAuthSession;
+      global.indexedDB = createFakeIndexedDB();
+
+      expect(await getAuthSession()).toBeNull();
+      expect(await getAccessToken()).toBeNull();
+      expect(mockLocalStorage.githubAuthSession).toBe(saved);
+
+      await setAuthSession({ accessToken: 'new-token' });
+      expect(await getAccessToken()).toBe('new-token');
     });
 
     it('migrates a session-stored auth session into persistent local storage', async () => {
@@ -485,7 +496,7 @@ describe('Storage Helpers', () => {
         accessToken: 'oauth-token',
         username: 'octocat'
       });
-      expect(mockLocalStorage.githubAuthSession).toEqual({
+      expect(await decryptAuthSession(mockLocalStorage.githubAuthSession)).toEqual({
         accessToken: 'oauth-token',
         username: 'octocat'
       });
@@ -520,7 +531,8 @@ describe('Storage Helpers', () => {
         username: 'octocat'
       });
 
-      expect(mockLocalStorage.githubAuthSession).toEqual({
+      expect(JSON.stringify(mockLocalStorage)).not.toContain('oauth-token');
+      expect(await decryptAuthSession(mockLocalStorage.githubAuthSession)).toEqual({
         accessToken: 'oauth-token',
         username: 'octocat'
       });

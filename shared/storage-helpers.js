@@ -9,6 +9,11 @@ import {
   pickSyncSettings
 } from './settings-schema.js';
 import { normalizeWatchedRepos } from './repo-service.js';
+import {
+  decryptAuthSession,
+  encryptAuthSession,
+  isEncryptedAuthSession
+} from './auth-encryption.js';
 
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
 const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
@@ -285,10 +290,28 @@ export function getExcludedRepos(mutedRepos = [], snoozedRepos = []) {
   ]);
 }
 
+async function readEncryptedAuthSession(encryptedSession) {
+  try {
+    return await decryptAuthSession(encryptedSession);
+  } catch (error) {
+    console.warn('Could not read the saved GitHub sign-in:', error);
+    return null;
+  }
+}
+
+// Versions 1.1.0 and 1.2.0 saved the sign-in without encrypting it
+async function encryptStoredAuthSession(session) {
+  try {
+    await setLocalItem(AUTH_SESSION_CACHE_KEY, await encryptAuthSession(session));
+  } catch (error) {
+    console.warn('Could not encrypt the saved GitHub sign-in:', error);
+  }
+}
+
 /**
  * Get the stored GitHub auth session
- * Auth sessions are kept in persistent local storage for this browser profile.
- * Legacy session and encrypted auth data are migrated/cleared opportunistically on access.
+ * Auth sessions are kept encrypted in local storage for this browser profile.
+ * Auth data from older versions is encrypted or cleared on access.
  * @returns {Promise<Object|null>} Auth session or null
  */
 export async function getAuthSession() {
@@ -296,12 +319,18 @@ export async function getAuthSession() {
   if (persistedSession && typeof persistedSession === 'object') {
     await clearSessionAuthStorage();
     await clearLegacyAuthStorage();
+
+    if (isEncryptedAuthSession(persistedSession)) {
+      return readEncryptedAuthSession(persistedSession);
+    }
+
+    await encryptStoredAuthSession(persistedSession);
     return persistedSession;
   }
 
   const sessionSession = await getSessionAuthStorageItem();
   if (sessionSession && typeof sessionSession === 'object') {
-    await setLocalItem(AUTH_SESSION_CACHE_KEY, sessionSession);
+    await setLocalItem(AUTH_SESSION_CACHE_KEY, await encryptAuthSession(sessionSession));
     await clearSessionAuthStorage();
     await clearLegacyAuthStorage(true);
     return sessionSession;
@@ -322,7 +351,7 @@ export async function setAuthSession(session) {
     return;
   }
 
-  await setLocalItem(AUTH_SESSION_CACHE_KEY, session);
+  await setLocalItem(AUTH_SESSION_CACHE_KEY, await encryptAuthSession(session));
   await clearApiStatus();
   await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);

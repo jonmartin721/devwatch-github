@@ -442,7 +442,6 @@ function setupSidebarStatusAutoRefresh() {
 
     try {
       await refreshSidebarStatus({
-        authSession: authChanged ? changes.githubAuthSession.newValue ?? null : undefined,
         rateLimit: rateLimitChanged ? changes.rateLimit.newValue ?? null : undefined
       });
     } catch (error) {
