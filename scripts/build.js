@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { getReleaseNotes } from './release-notes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -75,6 +76,19 @@ try {
   // Validate manifest version
   if (manifest.manifest_version !== 3) {
     console.error(`✗ Expected manifest_version 3, got ${manifest.manifest_version}`);
+    errors++;
+  }
+
+  // Check the version is the same everywhere a release reads it
+  const packageJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  if (packageJson.version !== manifest.version) {
+    console.error(`✗ package.json version ${packageJson.version} does not match manifest.json ${manifest.version}`);
+    errors++;
+  }
+
+  const changelog = fs.readFileSync(path.join(rootDir, 'CHANGELOG.md'), 'utf8');
+  if (!getReleaseNotes(changelog, manifest.version)) {
+    console.error(`✗ CHANGELOG.md has no notes for ${manifest.version}`);
     errors++;
   }
 
