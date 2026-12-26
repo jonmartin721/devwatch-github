@@ -76,7 +76,8 @@ jest.unstable_mockModule('../options/controllers/theme-controller.js', () => ({
 jest.unstable_mockModule('../options/controllers/token-controller.js', () => ({
   applyStoredConnection: mockApplyStoredConnection,
   clearToken: mockClearToken,
-  connectGitHub: mockConnectGitHub
+  connectGitHub: mockConnectGitHub,
+  updatePrivateReposHelp: jest.fn()
 }));
 
 jest.unstable_mockModule('../options/controllers/repository-controller.js', () => ({
@@ -120,6 +121,7 @@ const optionsStyles = readFileSync(new URL('../options/options.css', import.meta
 
 function renderOptionsDom() {
   document.body.innerHTML = `
+    <input type="checkbox" id="includePrivateRepos">
     <button id="connectGitHubBtn">Connect GitHub</button>
     <div id="tokenStatus"></div>
     <button id="clearTokenBtn"></button>

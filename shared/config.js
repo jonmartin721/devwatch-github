@@ -20,7 +20,10 @@ export const API_CONFIG = {
 export const OAUTH_CONFIG = {
   CLIENT_ID: 'Ov23li7Mi1dWEgmZTOzB',
   CLIENT_ID_STORAGE_KEY: 'githubOAuthClientId',
-  SCOPES: ['repo', 'read:user'],
+  // Never empty: GitHub answers a sign-in without scopes with every scope the
+  // person granted before, so an earlier `repo` grant would come back.
+  SCOPES: ['read:user'],
+  PRIVATE_REPO_SCOPE: 'repo',
   DEVICE_CODE_URL: 'https://github.com/login/device/code',
   ACCESS_TOKEN_URL: 'https://github.com/login/oauth/access_token',
   DEVICE_VERIFY_URL: 'https://github.com/login/device',

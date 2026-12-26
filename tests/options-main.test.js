@@ -17,6 +17,7 @@ describe('Options Main Functions', () => {
   beforeEach(() => {
     // Setup complete DOM structure for options page
     document.body.innerHTML = `
+      <input type="checkbox" id="includePrivateRepos">
       <button id="connectGitHubBtn">Connect GitHub</button>
       <div id="deviceCodeSection" class="hidden">
         <input id="githubToken" type="text" />

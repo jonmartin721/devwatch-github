@@ -282,6 +282,24 @@ input[type="checkbox"] {
   accent-color: var(--accent-color);
 }
 
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  width: 17px;
+  height: 17px;
+}
+
+.checkbox-label:has(:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .search-field {
   position: relative;
 }
@@ -1054,17 +1072,7 @@ input[type="checkbox"] {
 }
 
 .import-select-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   margin: 16px 0 8px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.import-select-all input {
-  width: 17px;
-  height: 17px;
 }
 
 .repo-item.import-variant {

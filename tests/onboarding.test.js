@@ -647,6 +647,44 @@ describe('Onboarding - token persistence', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://github.com/login/device' });
   });
 
+  test.each([
+    [false, 'read:user'],
+    [true, 'repo read:user']
+  ])('connect step with private repositories set to %s requests %s', async (includePrivate, scope) => {
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () => JSON.stringify({
+          device_code: 'device-code',
+          user_code: 'ABCD-EFGH',
+          verification_uri: 'https://github.com/login/device',
+          expires_in: 900,
+          interval: 0
+        })
+      })
+      .mockResolvedValue({
+        ok: true,
+        text: async () => JSON.stringify({ error: 'expired_token' })
+      });
+
+    await renderTokenStep();
+    const checkbox = document.getElementById('includePrivateRepos');
+    expect(checkbox.checked).toBe(false);
+    checkbox.checked = includePrivate;
+
+    document.getElementById('validateTokenBtn').click();
+    expect(checkbox.disabled).toBe(true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    const body = new URLSearchParams(global.fetch.mock.calls[0][1].body);
+    expect(body.get('scope')).toBe(scope);
+    expect(document.getElementById('tokenStatus').textContent).toContain('expired');
+    expect(checkbox.disabled).toBe(false);
+
+    await _renderOnboardingStep();
+    expect(document.getElementById('includePrivateRepos').checked).toBe(includePrivate);
+  });
+
   test('connect step handles cancelled sign-in', async () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({

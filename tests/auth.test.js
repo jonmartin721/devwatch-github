@@ -63,6 +63,32 @@ describe('GitHub OAuth helpers', () => {
     );
   });
 
+  it.each([
+    ['leaves private repositories out by default', undefined, 'read:user'],
+    ['asks for private repositories when they are included', { includePrivate: true }, 'repo read:user']
+  ])('%s', async (_name, options, scope) => {
+    const { requestGitHubDeviceCode } = await import('../shared/auth.js');
+    global.fetch.mockResolvedValueOnce({ ok: true, text: () => Promise.resolve('{}') });
+
+    await requestGitHubDeviceCode(options);
+
+    const body = new URLSearchParams(global.fetch.mock.calls[0][1].body);
+    expect(body.get('scope')).toBe(scope);
+  });
+
+  it.each([
+    [null, false],
+    [{ accessToken: 'token' }, false],
+    [{ accessToken: 'token', scopes: [] }, false],
+    [{ accessToken: 'token', scopes: ['read:user'] }, false],
+    [{ accessToken: 'token', scopes: ['public_repo'] }, false],
+    [{ accessToken: 'token', scopes: ['repo', 'read:user'] }, true]
+  ])('reads private repository access from the granted scopes of %j', async (session, expected) => {
+    const { hasPrivateRepoAccess } = await import('../shared/auth.js');
+
+    expect(hasPrivateRepoAccess(session)).toBe(expected);
+  });
+
   it('uses the default client ID when no storage override exists', async () => {
     const { requestGitHubDeviceCode } = await import('../shared/auth.js');
     mockLocalGet.mockImplementation((keys, callback) => callback({}));

@@ -27,7 +27,12 @@ import { OnboardingManager } from '../shared/onboarding.js';
 
 // Controllers
 import { setupThemeListener } from './controllers/theme-controller.js';
-import { applyStoredConnection, clearToken, connectGitHub } from './controllers/token-controller.js';
+import {
+  applyStoredConnection,
+  clearToken,
+  connectGitHub,
+  updatePrivateReposHelp
+} from './controllers/token-controller.js';
 import { toggleMuteRepo, togglePinRepo } from './controllers/repository-controller.js';
 import { openImportModal, closeImportModal, filterImportRepos, importSelectedRepos, updateSelectedCount } from './controllers/import-controller.js';
 import { exportSettings, handleImportFile } from './controllers/export-import-controller.js';
@@ -533,6 +538,7 @@ function setupEventListeners() {
       authSession: result?.authSession ?? undefined
     });
   });
+  document.getElementById('includePrivateRepos').addEventListener('change', updatePrivateReposHelp);
   document.getElementById('clearTokenBtn').addEventListener('click', async () => {
     const cleared = await clearToken();
     if (cleared) {

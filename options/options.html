@@ -387,11 +387,14 @@
                 <label for="githubToken">GitHub code</label>
                 <input type="text" id="githubToken" autocomplete="off" readonly>
               </div>
+              <div>
+                <label class="checkbox-label"><input type="checkbox" id="includePrivateRepos" aria-describedby="privateReposHint">Include private repositories</label>
+                <p id="privateReposHint" class="hint">Uses GitHub's <code>repo</code> permission, which also allows changes. DevWatch only reads activity.</p>
+              </div>
               <div class="github-connect-actions">
                 <button type="button" id="connectGitHubBtn" class="button primary" aria-describedby="token-help tokenStatus">Connect GitHub</button>
                 <button type="button" id="clearTokenBtn" class="button hidden" aria-label="Disconnect GitHub">Disconnect</button>
               </div>
-              <p class="hint">Private repositories need GitHub's <code>repo</code> permission, which also allows changes. DevWatch only reads activity.</p>
             </li>
             <li class="repo-color-2">
               <a class="setup-step clickable" href="#repositories" data-tab="repositories">Add repositories</a>
@@ -455,7 +458,7 @@
             <input type="text" id="importRepoSearch" placeholder="Search" aria-label="Search repositories to import">
             <button type="button" class="search-clear-btn hidden" id="importSearchClear" aria-label="Clear search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           </div>
-          <label class="import-select-all">
+          <label class="checkbox-label import-select-all">
             <input type="checkbox" id="selectAllImport">
             <span>Select all (<span id="importRepoCount">0</span>)</span>
           </label>
