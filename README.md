@@ -39,13 +39,15 @@ Only for private repositories, importing your own repositories, or watching more
 | | Without GitHub | Connected |
 | --- | --- | --- |
 | Public repositories | Yes | Yes |
-| Private repositories | No | Yes |
+| Private repositories | No | If you include them |
 | Import repositories you own, watch or have starred | No | Yes |
 | GitHub requests per hour | 60 | 5,000 |
 
 Each check uses one request per repository for each activity type you track. With all three types on and a check every 15 minutes, 60 requests cover about 5 repositories.
 
-Connecting asks for GitHub's `repo` permission, which private repositories need. It also allows changes, because GitHub has no read-only version. DevWatch only reads activity.
+Connecting covers public repositories. Tick **Include private repositories** to add yours. That asks for GitHub's `repo` permission, which also allows changes, because GitHub has no read-only version. DevWatch only reads activity.
+
+To remove private access later, untick the box under **Setup** in settings and reconnect GitHub.
 
 ## Settings
 

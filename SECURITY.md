@@ -39,6 +39,11 @@ The extension includes several concrete protections, but this project has not be
 - Legacy on-disk auth storage is cleared by current builds during sign-in handling
 - Never transmitted to third-party servers
 
+### GitHub Permissions
+- Sign-in asks for `read:user` only, so the token can't open private repositories
+- The `repo` permission is added only when you choose to include private repositories. It allows changes to them, because GitHub has no read-only version for OAuth apps
+- Reconnecting without private repositories replaces the token stored in Chrome. GitHub keeps the earlier token valid until you revoke DevWatch in your [authorized applications](https://github.com/settings/applications)
+
 ### Content Security Policy
 - Extension pages use a CSP that limits script sources and network destinations
 - The current policy allows connections to GitHub, the npm registry and Google Fonts
