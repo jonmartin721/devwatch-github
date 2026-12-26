@@ -917,7 +917,6 @@ async function loadSettings() {
     state.pinnedRepos = settings.pinnedRepos;
 
     renderRepoListWrapper();
-    await loadPopularRepos();
     applySettingsToUi(settings);
     await refreshSidebarStatus({ authSession });
 
@@ -1253,17 +1252,13 @@ async function resetSettings() {
 async function loadVersionAndChangelog() {
   const versionInfo = document.getElementById('versionInfo');
   const changelogContent = document.getElementById('changelogContent');
+  const installedVersion = chrome.runtime.getManifest().version;
 
   try {
-    // Load version from manifest.json
-    const manifestUrl = chrome.runtime.getURL('manifest.json');
-    const manifestResponse = await fetch(manifestUrl);
-    const manifest = await manifestResponse.json();
-
     const release = await fetchLatestRelease();
 
     if (versionInfo) {
-      versionInfo.innerHTML = buildVersionBriefHtml(manifest.version, release);
+      versionInfo.innerHTML = buildVersionBriefHtml(installedVersion, release);
     }
 
     if (changelogContent) {
@@ -1274,7 +1269,7 @@ async function loadVersionAndChangelog() {
     console.error('Error loading version/changelog:', error);
 
     if (versionInfo) {
-      versionInfo.innerHTML = buildFallbackVersionInfoHtml();
+      versionInfo.innerHTML = buildVersionPill('Installed', `v${installedVersion}`);
     }
     if (changelogContent) {
       changelogContent.innerHTML = await buildFallbackChangelogHtml();
@@ -1331,14 +1326,9 @@ function buildVersionBriefHtml(installedVersion, release) {
           ${releasePills.join('')}
         </div>
       </div>
-      <p class="version-summary">${escapeHtml(buildReleaseSummary(displayTitle, sections))}</p>
       ${highlightCards ? `<div class="release-highlight-grid">${highlightCards}</div>` : ''}
     </div>
   `;
-}
-
-function buildFallbackVersionInfoHtml() {
-  return '<p class="error-text">Unable to load latest release information</p>';
 }
 
 async function buildFallbackChangelogHtml() {
@@ -1530,7 +1520,7 @@ function shouldSkipReleaseHeading(heading, releaseTag) {
 
 function extractReleaseTitle(name, tagName) {
   const trimmedName = (name || '').trim();
-  if (!trimmedName) {
+  if (!trimmedName || trimmedName === tagName) {
     return '';
   }
 
@@ -1540,23 +1530,6 @@ function extractReleaseTitle(name, tagName) {
 
   const tagPattern = new RegExp(`^${escapeRegExp(tagName)}\\s*[–—:-]\\s*`, 'i');
   return trimmedName.replace(tagPattern, '').trim();
-}
-
-function buildReleaseSummary(displayTitle, sections) {
-  const sectionNames = sections.slice(0, 3).map(section => section.title);
-  if (!displayTitle && sectionNames.length === 0) {
-    return 'Read the latest release notes from GitHub.';
-  }
-
-  if (displayTitle && sectionNames.length === 0) {
-    return `This release focuses on ${displayTitle}.`;
-  }
-
-  if (!displayTitle) {
-    return `This release includes updates across ${joinNaturalList(sectionNames)}.`;
-  }
-
-  return `This release focuses on ${displayTitle} and includes updates across ${joinNaturalList(sectionNames)}.`;
 }
 
 function summarizeReleaseSection(section) {
@@ -1645,22 +1618,6 @@ function formatAbsoluteDate(dateString) {
     day: 'numeric',
     year: 'numeric'
   }).format(date);
-}
-
-function joinNaturalList(items) {
-  if (items.length === 0) {
-    return '';
-  }
-
-  if (items.length === 1) {
-    return items[0];
-  }
-
-  if (items.length === 2) {
-    return `${items[0]} and ${items[1]}`;
-  }
-
-  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
 
 function escapeRegExp(value) {

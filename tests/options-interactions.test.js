@@ -269,6 +269,7 @@ beforeEach(() => {
   mockValidateWatchedRepo.mockResolvedValue({ valid: true });
   chrome.runtime.sendMessage.mockResolvedValue({});
   chrome.runtime.getURL = jest.fn((path) => path);
+  chrome.runtime.getManifest = jest.fn(() => ({ version: '1.2.3' }));
   chrome.storage.local.clear = jest.fn().mockResolvedValue();
   chrome.storage.sync.clear = jest.fn().mockResolvedValue();
   chrome.storage.sync.get = jest.fn().mockResolvedValue({ snoozedRepos: [] });
@@ -277,13 +278,6 @@ beforeEach(() => {
     removeListener: jest.fn()
   };
   fetch.mockImplementation(async (url) => {
-    if (url === 'manifest.json') {
-      return {
-        ok: true,
-        json: async () => ({ version: '1.2.3' })
-      };
-    }
-
     if (url === 'CHANGELOG.md') {
       return {
         ok: true,
@@ -466,7 +460,23 @@ describe('options interactions', () => {
     expect(mockRenderSnoozedRepos).toHaveBeenCalledWith([]);
   });
 
-  test('loadSettings renders a popular public repositories section', async () => {
+  test('keeps the installed version visible when GitHub cannot be reached', async () => {
+    allowUnexpectedConsole('error');
+    fetch.mockImplementation(async (url) => {
+      if (url === 'CHANGELOG.md') {
+        return { ok: true, text: async () => '# Changelog' };
+      }
+      throw new Error('offline');
+    });
+
+    await fireOptionsLoad();
+    await jest.advanceTimersByTimeAsync(100);
+
+    expect(document.getElementById('versionInfo').textContent).toContain('v1.2.3');
+  });
+
+  test('loads popular repositories only when the panel is opened', async () => {
+    state.popularRepos = [];
     fetch.mockImplementation(async (url) => {
       if (String(url).includes('/search/repositories')) {
         return {
@@ -495,8 +505,16 @@ describe('options interactions', () => {
       };
     });
 
-    await loadSettings();
+    const searchCalls = () => fetch.mock.calls.filter(([url]) => String(url).includes('/search/repositories'));
 
+    await loadSettings();
+    expect(searchCalls()).toHaveLength(0);
+
+    setupEventListeners();
+    document.getElementById('togglePopularReposBtn').click();
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(searchCalls()).toHaveLength(1);
     expect(document.getElementById('popularReposList').innerHTML).toContain('microsoft/vscode');
     expect(document.getElementById('popularReposState').classList.contains('hidden')).toBe(true);
   });
