@@ -29,7 +29,8 @@ let alarmSetupInProgress = false; // Lock to prevent concurrent setup
 
 if (typeof chrome !== 'undefined' && chrome.runtime) {
   // Setup alarm when extension is installed
-  chrome.runtime.onInstalled.addListener(() => {
+  chrome.runtime.onInstalled.addListener((details) => {
+    keepSystemTheme(details);
     chrome.storage.sync.get(['checkInterval'], (result) => {
       const interval = result.checkInterval || DEFAULT_INTERVAL;
       setupAlarm(interval);
@@ -47,6 +48,23 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
       checkGitHubActivity();
     });
   });
+}
+
+// Before 1.2.0 the theme followed the system without saving a choice.
+// Save it on update so the new dark default only applies to new installs.
+async function keepSystemTheme({ reason, previousVersion } = {}) {
+  if (reason !== 'update' || !/^1\.[01]\./.test(previousVersion)) {
+    return;
+  }
+
+  try {
+    const { theme } = await getSyncItems(['theme']);
+    if (!theme) {
+      await setSyncItem('theme', 'system');
+    }
+  } catch (error) {
+    console.error('[DevWatch] Failed to keep the system theme:', error);
+  }
 }
 
 function setupAlarm(intervalMinutes) {
@@ -695,6 +713,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
 // Export functions for testing
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    keepSystemTheme,
     setupAlarm,
     isValidInterval,
     handleRuntimeMessage,
@@ -713,6 +732,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
 // ES6 exports for tests
 export {
+  keepSystemTheme,
   setupAlarm,
   isValidInterval,
   handleRuntimeMessage,
