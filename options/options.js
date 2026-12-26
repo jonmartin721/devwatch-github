@@ -1,5 +1,6 @@
 import { applyTheme, applyColorTheme, formatDateVerbose } from '../shared/utils.js';
 import { escapeHtml } from '../shared/sanitize.js';
+import { isValidGitHubUrl } from '../shared/security.js';
 import {
   clearActivityData,
   clearAuthSession,
@@ -1265,6 +1266,7 @@ async function buildBundledReleaseNotesHtml(installedVersion) {
 }
 
 function buildReleaseNotesHtml(release) {
+  const releaseUrl = isValidGitHubUrl(release.html_url) ? release.html_url : CHANGELOG_GITHUB_URL;
   const sections = parseReleaseSections(release.body, release.tag_name)
     .map((section, index) => `
       ${index === 0 && section.title === DEFAULT_RELEASE_SECTION_TITLE ? '' : `<h3>${escapeHtml(section.title)}</h3>`}
@@ -1278,7 +1280,7 @@ function buildReleaseNotesHtml(release) {
   return `
     ${sections || "<p>Couldn't load release notes.</p>"}
     <p class="changelog-footer">
-      <a href="${escapeHtml(release.html_url || CHANGELOG_GITHUB_URL)}" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+      <a href="${escapeHtml(releaseUrl)}" target="_blank" rel="noopener noreferrer">View on GitHub</a>
     </p>
   `;
 }

@@ -322,6 +322,22 @@ describe('options interactions', () => {
     expect(repoInput.focus).toHaveBeenCalled();
   });
 
+  test.each([
+    ['https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3', 'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3'],
+    ['javascript:alert(1)', 'https://github.com/jonmartin721/devwatch-github/releases'],
+    ['https://github.com.example.com/', 'https://github.com/jonmartin721/devwatch-github/releases']
+  ])('release notes given the link %s open %s', async (htmlUrl, expectedUrl) => {
+    fetch.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({ tag_name: 'v1.2.3', body: '- Added tests', html_url: htmlUrl })
+    }));
+
+    await fireOptionsLoad();
+    await jest.advanceTimersByTimeAsync(100);
+
+    expect(document.querySelector('.changelog-footer a').getAttribute('href')).toBe(expectedUrl);
+  });
+
   test('reads the sign-in again when the saved one changes', async () => {
     await fireOptionsLoad();
     await jest.advanceTimersByTimeAsync(100);
