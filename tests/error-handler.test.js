@@ -33,6 +33,7 @@ describe('Error Handler', () => {
 
     it('should classify rate limit errors', () => {
       expect(classifyError(new Error('rate limit exceeded'))).toBe('rate_limit');
+      expect(classifyError(new Error('Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.'))).toBe('rate_limit');
       expect(classifyError('API rate limit', { status: 429 })).toBe('rate_limit');
     });
 

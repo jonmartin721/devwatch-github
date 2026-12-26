@@ -96,6 +96,9 @@ export function classifyError(error, response = null) {
   if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
     return ERROR_TYPES.NETWORK;
   }
+  if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
+    return ERROR_TYPES.RATE_LIMIT;
+  }
   if (
     errorMessage.includes('token')
     || errorMessage.includes('auth')
@@ -105,9 +108,6 @@ export function classifyError(error, response = null) {
     || errorMessage.includes('expired')
   ) {
     return ERROR_TYPES.AUTHENTICATION;
-  }
-  if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
-    return ERROR_TYPES.RATE_LIMIT;
   }
   if (errorMessage.includes('not found') || errorMessage.includes('404')) {
     return ERROR_TYPES.NOT_FOUND;
