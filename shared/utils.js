@@ -14,7 +14,7 @@ function getThemeTargets() {
   return [document.documentElement, document.body].filter(Boolean);
 }
 
-function prefersDarkMode() {
+export function prefersDarkMode() {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }

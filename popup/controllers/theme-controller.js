@@ -1,9 +1,10 @@
 import { getSyncItem, setSyncItem } from '../../shared/storage-helpers.js';
-import { applyTheme } from '../../shared/utils.js';
+import { applyTheme, prefersDarkMode } from '../../shared/utils.js';
 
 export async function toggleDarkMode() {
   const currentTheme = await getSyncItem('theme', 'system');
-  const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  const isDark = currentTheme === 'dark' || (currentTheme === 'system' && prefersDarkMode());
+  const newTheme = isDark ? 'light' : 'dark';
 
   await setSyncItem('theme', newTheme);
   applyTheme(newTheme);
