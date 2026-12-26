@@ -8,9 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Connecting GitHub no longer gives DevWatch access to your private repositories. Tick "Include private repositories" during setup or in settings to add them
+- If you connected before this version, your access stays the same. To remove private access, untick "Include private repositories" in settings and reconnect GitHub
+- The settings sidebar shows whether private repositories are included
 - Your GitHub sign-in is encrypted before it's saved on your device. If you're already connected, you stay connected
 
 ### Fixed
+- Errors for private repositories say when to reconnect GitHub, or that an organization may be blocking access
+- Activity is no longer skipped when GitHub briefly blocks requests that come too fast
 - Importing a settings file skips invalid repository names and replaces invalid settings with the defaults
 - The privacy policy says that your repository list stays on your device. It used to say the list syncs through Chrome
 
