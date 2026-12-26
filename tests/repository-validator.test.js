@@ -106,6 +106,23 @@ describe('repository-validator', () => {
       expect(result.error).toContain('not found or access denied');
     });
 
+    test.each([
+      ['read:user', 'reconnect GitHub with private repositories included'],
+      ['repo, read:user', 'not found or access denied']
+    ])('explains a 404 for a token with the scopes %s', async (scopes, message) => {
+      fetch.mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        statusText: 'Not Found',
+        headers: new Map([['X-OAuth-Scopes', scopes]])
+      });
+
+      const result = await validateRepository('owner/private-repo', 'token');
+
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain(message);
+    });
+
     test('handles 403 rate limit exceeded', async () => {
       fetch.mockResolvedValueOnce({
         ok: false,

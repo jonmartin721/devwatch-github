@@ -2,6 +2,8 @@
  * GitHub API helper functions
  */
 
+import { OAUTH_CONFIG } from './config.js';
+
 /**
  * Create standard GitHub API headers
  * @param {string} token - GitHub access token
@@ -12,6 +14,31 @@ export function createHeaders(token) {
     'Authorization': `Bearer ${token}`,
     'Accept': 'application/vnd.github.v3+json'
   };
+}
+
+/**
+ * Whether a response was requested with a token that can't see private
+ * repositories. GitHub answers 404 for those, the same as for a missing one.
+ * @param {Response} response - Fetch response object
+ * @returns {boolean} False for anonymous requests, which report no scopes
+ */
+export function isPublicOnlyToken(response) {
+  const scopes = response?.headers?.get('X-OAuth-Scopes');
+
+  return typeof scopes === 'string'
+    && !scopes.split(/[,\s]+/).includes(OAUTH_CONFIG.PRIVATE_REPO_SCOPE);
+}
+
+/**
+ * Whether GitHub refused a request because of a rate limit. Its secondary
+ * limits answer 403 with requests still remaining.
+ * @param {Response} response - Fetch response object
+ * @returns {boolean} True if the request can work again later
+ */
+export function isRateLimitResponse(response) {
+  return response.status === 429
+    || (response.status === 403
+      && (response.headers.get('X-RateLimit-Remaining') === '0' || Boolean(response.headers.get('Retry-After'))));
 }
 
 /**

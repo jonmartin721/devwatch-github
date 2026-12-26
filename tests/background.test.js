@@ -142,12 +142,16 @@ describe('Background Service Worker', () => {
     });
 
     test.each([
-      [404, null, 'If it is private, connect GitHub'],
-      [403, null, 'Anonymous GitHub access hit the rate limit'],
-      [401, mockToken, 'GitHub sign-in expired']
-    ])('explains a %s response to the user', async (status, token, message) => {
+      [404, null, {}, 'If it is private, connect GitHub with private repositories included'],
+      [404, mockToken, { 'X-OAuth-Scopes': 'read:user' }, 'reconnect GitHub with private repositories included'],
+      [404, mockToken, { 'X-OAuth-Scopes': 'repo, read:user' }, 'Repository not found or access denied'],
+      [403, null, {}, 'Anonymous GitHub access hit the rate limit'],
+      [403, mockToken, {}, 'Its organization may restrict outside apps'],
+      [403, mockToken, { 'X-RateLimit-Remaining': '0' }, 'GitHub rate limit exceeded'],
+      [401, mockToken, {}, 'GitHub sign-in expired']
+    ])('explains a %s response to the user (token %s, headers %j)', async (status, token, headers, message) => {
       allowUnexpectedConsole('error');
-      fetch.mockResolvedValue({ ok: false, status, statusText: 'Error', headers: { get: () => null } });
+      fetch.mockResolvedValue({ ok: false, status, statusText: 'Error', headers: { get: (name) => headers[name] ?? null } });
 
       await fetchRepoActivity(mockRepo, token, mockSince, { prs: false, issues: true, releases: false });
 

@@ -5,6 +5,8 @@
 import {
   createHeaders,
   handleApiResponse,
+  isPublicOnlyToken,
+  isRateLimitResponse,
   mapActivity,
   filterActivitiesByDate
 } from '../shared/github-api.js';
@@ -35,6 +37,36 @@ describe('GitHub API Helpers', () => {
       const headers = createHeaders(token);
 
       expect(headers.Authorization).toBe('Bearer github_pat_123ABC');
+    });
+  });
+
+  describe('isPublicOnlyToken', () => {
+    it.each([
+      ['read:user', true],
+      ['', true],
+      ['public_repo, read:user', true],
+      ['read:user, repo', false],
+      [null, false]
+    ])('reads the scopes header %j as %s', (scopes, expected) => {
+      expect(isPublicOnlyToken({ headers: { get: () => scopes } })).toBe(expected);
+    });
+
+    it('does not guess when a response has no headers', () => {
+      expect(isPublicOnlyToken({ status: 404 })).toBe(false);
+    });
+  });
+
+  describe('isRateLimitResponse', () => {
+    it.each([
+      [429, {}, true],
+      [403, { 'X-RateLimit-Remaining': '0' }, true],
+      [403, { 'X-RateLimit-Remaining': '4000', 'Retry-After': '60' }, true],
+      [403, { 'X-RateLimit-Remaining': '4000' }, false],
+      [404, { 'X-RateLimit-Remaining': '0' }, false]
+    ])('treats %i with %j as %s', (status, headers, expected) => {
+      const response = { status, headers: { get: (name) => headers[name] ?? null } };
+
+      expect(isRateLimitResponse(response)).toBe(expected);
     });
   });
 
