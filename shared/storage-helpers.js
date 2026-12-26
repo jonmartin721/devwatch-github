@@ -11,7 +11,7 @@ import {
 import { normalizeWatchedRepos } from './repo-service.js';
 
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
-const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubAuthSession', 'encryptionKey'];
+const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
 const WATCHED_REPOS_STORAGE_KEY = 'watchedRepos';
 let legacyAuthStorageChecked = false;
 
@@ -42,6 +42,18 @@ function clearLegacyAuthStorage(force = false) {
       legacyAuthStorageChecked = true;
       resolve();
     });
+  });
+}
+
+// GitHub counts signed-in and anonymous requests separately, so a stored
+// limit or error from before a sign-in change no longer applies.
+function clearApiStatus() {
+  if (!isChromeExtension() || !chrome.storage.local?.remove) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    chrome.storage.local.remove(['rateLimit', 'lastError'], resolve);
   });
 }
 
@@ -302,6 +314,7 @@ export async function setAuthSession(session) {
   }
 
   await setLocalItem(AUTH_SESSION_CACHE_KEY, session);
+  await clearApiStatus();
   await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);
 }
@@ -317,6 +330,7 @@ export async function clearAuthSession() {
     });
   }
 
+  await clearApiStatus();
   await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);
 }

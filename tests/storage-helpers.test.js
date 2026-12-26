@@ -467,7 +467,7 @@ describe('Storage Helpers', () => {
         expect.any(Function)
       );
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
     });
@@ -500,6 +500,19 @@ describe('Storage Helpers', () => {
       expect(result).toBeNull();
     });
 
+    it.each([
+      ['connecting', () => setAuthSession({ accessToken: 'oauth-token' })],
+      ['disconnecting', () => clearAuthSession()]
+    ])('drops the previous rate limit and error when %s GitHub', async (_label, changeSession) => {
+      mockLocalStorage.rateLimit = { remaining: 0, limit: 60, reset: Date.now() + 3600000 };
+      mockLocalStorage.lastError = { message: 'limit', timestamp: Date.now() };
+
+      await changeSession();
+
+      expect(mockLocalStorage.rateLimit).toBeUndefined();
+      expect(mockLocalStorage.lastError).toBeUndefined();
+    });
+
     it('stores auth session in persistent local storage', async () => {
       await setAuthSession({
         accessToken: 'oauth-token',
@@ -512,7 +525,7 @@ describe('Storage Helpers', () => {
       });
       expect(mockSessionStorage.githubAuthSession).toBeUndefined();
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
     });
@@ -536,7 +549,7 @@ describe('Storage Helpers', () => {
       expect(mockLocalStorage.githubAuthSession).toBeUndefined();
       expect(mockSessionStorage.githubAuthSession).toBeUndefined();
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
     });

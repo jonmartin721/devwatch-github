@@ -452,15 +452,14 @@ describe('Options Main Functions', () => {
       setupEventListeners();
 
       document.getElementById('clearTokenBtn').click();
-      await Promise.resolve();
-      await Promise.resolve();
+      await new Promise(resolve => setTimeout(resolve, 0));
 
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
         ['githubAuthSession'],
         expect.any(Function)
       );
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
     });
