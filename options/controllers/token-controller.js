@@ -10,19 +10,10 @@ import { NotificationManager } from '../../shared/ui/notification-manager.js';
 const notifications = NotificationManager.getInstance();
 
 function setRepoAccessState(isConnected) {
-  const repoInput = document.getElementById('repoInput');
-  const addRepoBtn = document.getElementById('addRepoBtn');
   const repoHelpText = document.getElementById('repoHelpText');
   const githubImportButtons = document.querySelectorAll('.github-import-btn');
 
-  repoInput.disabled = false;
-  repoInput.placeholder = isConnected
-    ? 'e.g., react, facebook/react, or GitHub URL'
-    : 'e.g., react, facebook/react, GitHub URL, or public npm package';
-  addRepoBtn.disabled = false;
-  repoHelpText.textContent = isConnected
-    ? 'Add repositories to monitor (npm package, owner/repo, or GitHub URL)'
-    : 'Add public repositories manually now, or connect GitHub above to import your repos and access private ones.';
+  repoHelpText?.classList.toggle('hidden', isConnected);
   githubImportButtons.forEach((button) => {
     button.classList.toggle('hidden', !isConnected);
   });
@@ -60,44 +51,16 @@ function setStatusRowVisible(isVisible) {
   statusRow.classList.toggle('hidden', !isVisible);
 }
 
-function setConnectionUiMode(isConnected) {
-  const connectCard = document.querySelector('.github-connect-card');
-  const introText = document.getElementById('githubConnectIntroText');
-  const connectedNote = document.getElementById('githubConnectConnectedNote');
-  const panelHeading = document.getElementById('githubConnectPanelHeading');
-  const panelCopy = document.getElementById('githubConnectPanelCopy');
-
-  connectCard?.classList.toggle('is-connected', isConnected);
-
-  if (introText) {
-    introText.textContent = 'Authorize DevWatch once so it can pull activity for the repositories you monitor without asking for a personal access token.';
-  }
-
-  if (connectedNote) {
-    connectedNote.textContent = 'You\'re all set. DevWatch keeps this browser profile connected until you disconnect or reset it.';
-  }
-
-  if (panelHeading) {
-    panelHeading.textContent = isConnected
-      ? 'Reconnect only if GitHub asks again'
-      : 'Connect once, then just paste if GitHub asks';
-  }
-
-  if (panelCopy) {
-    panelCopy.textContent = 'DevWatch opens GitHub for you and copies the verification code automatically, so the only extra step is pasting it if GitHub prompts for one.';
-  }
-}
-
 function getHelpText({ isConnected = false, isWaiting = false } = {}) {
   if (isWaiting) {
-    return 'Approve access in the GitHub tab, then return here. If GitHub asks for a code, just paste the one DevWatch already copied for you.';
+    return 'Approve access in the GitHub tab, then come back here.';
   }
 
   if (isConnected) {
-    return 'Your GitHub connection stays in this Chrome profile until you disconnect it or reset DevWatch. If GitHub asks for a code during reconnect, just paste the one DevWatch copies for you.';
+    return 'Your GitHub sign-in stays in this Chrome profile until you disconnect it.';
   }
 
-  return 'We\'ll open GitHub in a new tab and copy the code for you. If GitHub asks for one, just paste it there, approve access, and come back here.';
+  return 'GitHub opens in a new tab and your code is copied. Paste it if GitHub asks, then approve access.';
 }
 
 function setStatus(message = '', statusClass = '') {
@@ -118,7 +81,6 @@ export function applyStoredConnection(authSession, options = {}) {
   const username = authSession?.username;
   const hasStatusMessage = Boolean(options.statusMessage);
 
-  setConnectionUiMode(isConnected);
   setRepoAccessState(isConnected);
   setDeviceCode(options.userCode || '');
   setHelpText(options.helpText || getHelpText({
@@ -190,11 +152,10 @@ export async function connectGitHub(_toastManager) {
     connectBtn.textContent = 'Waiting for GitHub...';
   }
 
-  setConnectionUiMode(Boolean(previousSession?.accessToken));
   setRepoAccessState(Boolean(previousSession?.accessToken));
   setStatus('Starting GitHub sign-in...', 'checking');
   setStatusRowVisible(true);
-  setHelpText('We\'re opening GitHub and copying the code for you. If GitHub asks for one, just paste it there, then come back here as soon as the connection is ready.');
+  setHelpText(getHelpText());
 
   try {
     const result = await completeGitHubDeviceAuth({
@@ -205,8 +166,8 @@ export async function connectGitHub(_toastManager) {
           : false;
         setStatus(
           copied
-            ? `Code ${userCode} copied to your clipboard. Paste it on GitHub only if GitHub asks for it.`
-            : `If GitHub asks for a code, enter ${userCode}.`,
+            ? 'Waiting for GitHub. Your code is copied.'
+            : 'Waiting for GitHub. Enter this code if GitHub asks for it.',
           'checking'
         );
         setHelpText(getHelpText({ isWaiting: true }));

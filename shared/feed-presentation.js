@@ -19,21 +19,6 @@ export function getActivityTypeLabel(type) {
   return labels[type] || type;
 }
 
-export function getActivityTypeBadgeLabel(type) {
-  const labels = {
-    pr: 'PR',
-    issue: 'Issue',
-    release: 'Release',
-    PullRequestEvent: 'PR',
-    IssuesEvent: 'Issue',
-    ReleaseEvent: 'Release',
-    PushEvent: 'Push',
-    IssueCommentEvent: 'Comment'
-  };
-
-  return labels[type] || type;
-}
-
 export function formatRelativeTime(timestamp) {
   const date = new Date(timestamp);
 
@@ -65,34 +50,48 @@ export function formatRelativeTime(timestamp) {
   return formatDate(timestamp);
 }
 
-export function groupByTime(activities = []) {
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
-  const weekStart = new Date(todayStart.getTime() - 7 * 24 * 60 * 60 * 1000);
+export function formatCompactTime(timestamp) {
+  const date = new Date(timestamp);
 
-  const groups = {
-    today: [],
-    yesterday: [],
-    thisWeek: [],
-    older: []
-  };
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
 
-  activities.forEach(activity => {
-    const date = new Date(activity.createdAt);
+  const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
 
-    if (date >= todayStart) {
-      groups.today.push(activity);
-    } else if (date >= yesterdayStart) {
-      groups.yesterday.push(activity);
-    } else if (date >= weekStart) {
-      groups.thisWeek.push(activity);
-    } else {
-      groups.older.push(activity);
-    }
-  });
+  if (diffMins < 1) {
+    return 'now';
+  }
 
-  return groups;
+  if (diffMins < 60) {
+    return `${diffMins}m`;
+  }
+
+  if (diffHours < 24) {
+    return `${diffHours}h`;
+  }
+
+  if (diffDays < 7) {
+    return `${diffDays}d`;
+  }
+
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+/**
+ * Describe who opened an activity, with its number when GitHub gave one
+ * @param {Object} activity - Activity data
+ * @returns {string} For example "#482 by mira-k" or "Released by mira-k"
+ */
+export function getActivityByline(activity) {
+  if (activity.type === 'release' || activity.type === 'ReleaseEvent') {
+    return activity.author ? `Released by ${activity.author}` : 'Released';
+  }
+
+  const author = activity.author ? `by ${activity.author}` : '';
+  return [activity.number ? `#${activity.number}` : '', author].filter(Boolean).join(' ');
 }
 
 export function getSortedRepoGroups(activities = [], pinnedRepos = []) {

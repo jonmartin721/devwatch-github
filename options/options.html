@@ -3,964 +3,476 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GitHub DevWatch - Settings</title>
+  <title>DevWatch settings</title>
   <script src="../shared/theme-boot.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../shared/themes.css">
   <link rel="stylesheet" href="options.css">
 </head>
-  <body>
-    <div class="container">
-      <div class="sidebar-shell">
-        <nav class="tab-navigation" aria-label="Settings">
-      <div class="sidebar-header">
-        <h2>Settings</h2>
-      </div>
-      <div class="tab-list" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
-        <button class="tab-button active" type="button" id="tab-repositories" role="tab" data-tab="repositories" aria-selected="true" aria-controls="panel-repositories" tabindex="0">
-          <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
-          </svg>
-          <span>Repositories</span>
-        </button>
-        <button class="tab-button" type="button" id="tab-filters" role="tab" data-tab="filters" aria-selected="false" aria-controls="panel-filters" tabindex="-1">
-          <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-          </svg>
-          <span>Activity Filters</span>
-        </button>
-        <button class="tab-button" type="button" id="tab-preferences" role="tab" data-tab="preferences" aria-selected="false" aria-controls="panel-preferences" tabindex="-1">
-          <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-          </svg>
-          <span>Appearance & Behavior</span>
-        </button>
-        <button class="tab-button" type="button" id="tab-advanced" role="tab" data-tab="advanced" aria-selected="false" aria-controls="panel-advanced" tabindex="-1">
-          <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-          </svg>
-          <span>Advanced</span>
-        </button>
-        <button class="tab-button" type="button" id="tab-setup" role="tab" data-tab="setup" aria-selected="false" aria-controls="panel-setup" tabindex="-1">
-          <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
-          </svg>
-          <span>Setup</span>
-        </button>
-        <button class="tab-button" type="button" id="tab-help" role="tab" data-tab="help" aria-selected="false" aria-controls="panel-help" tabindex="-1">
-          <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span>Help</span>
-        </button>
+<body>
+  <div class="container">
+    <div class="sidebar">
+      <h1>DevWatch</h1>
+      <nav aria-label="Settings">
+        <div class="tab-list" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+          <button class="tab-button active" type="button" id="tab-repositories" role="tab" data-tab="repositories" aria-selected="true" aria-controls="panel-repositories" tabindex="0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+            <span>Repositories</span>
+          </button>
+          <button class="tab-button" type="button" id="tab-filters" role="tab" data-tab="filters" aria-selected="false" aria-controls="panel-filters" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span>Activity</span>
+          </button>
+          <button class="tab-button" type="button" id="tab-preferences" role="tab" data-tab="preferences" aria-selected="false" aria-controls="panel-preferences" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+            <span>Preferences</span>
+          </button>
+          <button class="tab-button" type="button" id="tab-advanced" role="tab" data-tab="advanced" aria-selected="false" aria-controls="panel-advanced" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            <span>Data</span>
+          </button>
+          <button class="tab-button" type="button" id="tab-setup" role="tab" data-tab="setup" aria-selected="false" aria-controls="panel-setup" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+            <span>Setup</span>
+          </button>
+          <button class="tab-button" type="button" id="tab-help" role="tab" data-tab="help" aria-selected="false" aria-controls="panel-help" tabindex="-1">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            <span>Help</span>
+          </button>
         </div>
-        </nav>
-        <aside class="sidebar-status-card" aria-live="polite" aria-label="GitHub status">
-          <div class="sidebar-status-header-row">
-            <p class="sidebar-status-eyebrow">GitHub Status</p>
-          </div>
-
-          <div class="sidebar-status-section">
-            <p class="sidebar-status-label">Account</p>
-            <p class="sidebar-status-value" id="sidebarAuthAccount">Not connected</p>
-            <p class="sidebar-status-meta" id="sidebarAuthMeta">Connect GitHub to show the signed-in account and scopes.</p>
-          </div>
-
-          <div class="sidebar-status-section">
-            <p class="sidebar-status-label">API Calls</p>
-            <p class="sidebar-status-value" id="sidebarRateLimitValue">No data yet</p>
-            <p class="sidebar-status-meta" id="sidebarRateLimitMeta">Updates after the next GitHub request finishes.</p>
-          </div>
-        </aside>
-      </div>
-
-      <div class="content-wrapper">
-    <!-- Tab Panel 1: Setup -->
-    <div class="tab-panel" id="panel-setup" role="tabpanel" data-tab="setup" aria-labelledby="tab-setup" hidden>
-    <section class="section">
-      <h2>Getting Started</h2>
-      <p class="help-text">Set up DevWatch and shape the review queue the way you work.</p>
-
-      <div class="setup-steps">
-        <div class="setup-step setup-step-primary github-connect-card">
-          <div class="step-all-content">
-            <div class="github-connect-grid">
-              <div class="github-connect-intro">
-                <div class="github-connect-eyebrow">
-                  <div class="step-number">1</div>
-                  <span class="github-step-label">GitHub Access</span>
-                </div>
-
-                <div class="github-connect-copy">
-                  <h3>Connect GitHub</h3>
-                  <p id="githubConnectIntroText">Authorize DevWatch once so it can pull activity for the repositories you monitor without asking for a personal access token.</p>
-                  <p id="githubConnectConnectedNote" class="github-connect-connected-note">You're all set. DevWatch keeps this browser profile connected until you disconnect or reset it.</p>
-                </div>
-
-                <div class="github-connect-facts">
-                  <div class="github-connect-fact">
-                    <div class="github-connect-fact-icon" aria-hidden="true">
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="github-connect-fact-title">Stays on this browser</p>
-                      <p class="github-connect-fact-copy">Your GitHub connection stays in this Chrome profile until you disconnect it or reset DevWatch.</p>
-                    </div>
-                  </div>
-
-                  <div class="github-connect-fact">
-                    <div class="github-connect-fact-icon" aria-hidden="true">
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="github-connect-fact-title">Repository access</p>
-                      <p class="github-connect-fact-copy">Private repositories need GitHub's <code>repo</code> permission, which also allows changes. DevWatch only reads activity.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="github-connect-panel settings-surface settings-surface-prominent">
-                <div class="github-connect-panel-header settings-surface-header">
-                  <div class="github-connect-panel-title">
-                    <p class="github-panel-label">Connection status</p>
-                    <h4 id="githubConnectPanelHeading" class="github-connect-panel-heading">Connect once, then just paste if GitHub asks</h4>
-                    <p id="githubConnectPanelCopy" class="github-connect-panel-copy">DevWatch opens GitHub for you and copies the verification code automatically, so the only extra step is pasting it if GitHub prompts for one.</p>
-                  </div>
-                </div>
-
-                <div class="github-connect-panel-body settings-surface-body">
-                  <div class="github-connect-status-row">
-                    <span id="tokenStatus" class="token-status" aria-live="polite"></span>
-                    <button id="clearTokenBtn" class="github-disconnect-btn hidden" aria-label="Disconnect GitHub">Disconnect</button>
-                  </div>
-
-                  <button id="connectGitHubBtn" class="primary github-connect-btn" aria-describedby="token-help tokenStatus">Connect GitHub</button>
-
-                  <div class="github-connect-inline-help">
-                    <span class="github-connect-status-hint">Paste the copied code only if GitHub asks for it.</span>
-                    <p id="token-help" class="help-text github-connect-help">
-                      We'll open GitHub in a new tab and copy the code for you. If GitHub asks for one, just paste it there, approve access, and come back here.
-                    </p>
-                  </div>
-
-                  <div class="github-connect-flow" aria-hidden="true">
-                    <div class="github-connect-flow-step">
-                      <span>1</span>
-                      <p>Start sign-in here</p>
-                    </div>
-                    <div class="github-connect-flow-step">
-                      <span>2</span>
-                      <p>Approve access on GitHub</p>
-                    </div>
-                    <div class="github-connect-flow-step">
-                      <span>3</span>
-                      <p>Return when GitHub is done</p>
-                    </div>
-                  </div>
-
-                  <div id="deviceCodeSection" class="device-code-card settings-surface settings-surface-nested settings-surface-dashed hidden">
-                    <div class="device-code-header">
-                      <div class="device-code-copy">
-                        <label for="githubToken" class="device-code-label">User verification code</label>
-                        <p class="device-code-copy-text">Already copied for you</p>
-                      </div>
-                    </div>
-                    <input type="text" id="githubToken" aria-describedby="token-help tokenStatus" autocomplete="off" readonly>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <a class="setup-step clickable" href="#repositories" data-tab="repositories">
-          <div class="step-number">2</div>
-          <div class="step-content">
-            <h3>Add Repositories</h3>
-            <p>Go to the <strong>Repositories</strong> tab to add public repositories manually, or connect GitHub to import your repos and include private ones.</p>
-          </div>
-        </a>
-
-        <a class="setup-step clickable" href="#filters" data-tab="filters">
-          <div class="step-number">3</div>
-          <div class="step-content">
-            <h3>Configure Filters</h3>
-            <p>Visit the <strong>Activity Filters</strong> tab to choose which types of activity you want to see (Pull Requests, Issues, Releases) and enable notifications.</p>
-          </div>
-        </a>
-
-        <a class="setup-step clickable" href="#help" data-tab="help">
-          <div class="step-number">4</div>
-          <div class="step-content">
-            <h3>View Help & Changelog</h3>
-            <p>Visit the <strong>Help</strong> tab to find documentation, support resources, and the changelog to see what's new in the latest version.</p>
-          </div>
-        </a>
-      </div>
-
-      <div class="info-box info-box-compact">
-        <p class="help-text">
-          <svg class="info-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span><strong>Tip:</strong> DevWatch checks for new activity every 15 minutes by default. <a class="setup-inline-link" href="#preferences" data-tab="preferences">Change the check interval in Preferences.</a> You'll still see a badge on the extension icon when there's new activity to review.</span>
-        </p>
-      </div>
-    </section>
+      </nav>
+      <aside class="sidebar-status" aria-live="polite" aria-label="GitHub status">
+        <p id="sidebarAuthAccount" class="sidebar-status-account">Not connected</p>
+        <p id="sidebarAuthMeta"></p>
+        <p id="sidebarRateLimitValue"></p>
+        <p id="sidebarRateLimitMeta"></p>
+      </aside>
     </div>
 
-    <!-- Tab Panel 2: Repositories -->
-    <div class="tab-panel" id="panel-repositories" role="tabpanel" data-tab="repositories" aria-labelledby="tab-repositories">
-    <section class="section" id="repositories">
-      <!-- Add New Repository Card -->
-      <div class="repo-section-card settings-surface add-repo-card">
-        <div class="repo-section-header settings-surface-header">
-          <svg class="repo-section-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <div class="repo-section-title">
-            <h2>Add New Repository</h2>
-	            <p class="help-text" id="repoHelpText">Add public repositories manually now, or connect GitHub above to import your repos and access private ones.</p>
-          </div>
-        </div>
-
-      <!-- Add Repository Form (Always Visible) -->
-      <div id="addRepoPanel">
-        <div class="add-repo-form" role="form" aria-label="Add new repository">
-          <label for="repoInput" class="repo-input-label">Repository:</label>
-          <div class="repo-input-wrapper">
-            <input type="text" id="repoInput" placeholder="e.g., react, facebook/react, GitHub URL, or public npm package" aria-describedby="repo-help">
-            <span id="repoValidationStatus" class="repo-validation-status" aria-live="polite"></span>
-          </div>
-          <button id="addRepoBtn" class="primary" aria-label="Add repository to watch list">Add</button>
-        </div>
-        <p id="repo-help" class="help-text">Enter a public repo in owner/repo format, a repo name, a GitHub URL, or an npm package. Connect GitHub to import and access private repos.</p>
-        <div id="repoError" class="repo-error"></div>
-
-        <!-- Quick Import Section -->
-        <div class="import-repos-section repo-utility-strip" id="importReposSection">
-          <p class="help-text">Quick add sources: browse a few popular public repos, or connect GitHub to import your own.</p>
-          <div class="import-buttons">
-            <button id="togglePopularReposBtn" class="import-btn" type="button" aria-expanded="false" aria-controls="popularReposPanel">
-              <svg class="import-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 17.75 6.173 21l1.113-6.486L2.571 9.93l6.514-.946L12 3l2.915 5.984 6.514.946-4.715 4.584L17.827 21z"/>
-              </svg>
-              Browse Popular
-            </button>
-            <button id="importWatchedBtn" class="import-btn github-import-btn hidden">
-              <svg class="import-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-              Import Watched
-            </button>
-            <button id="importStarredBtn" class="import-btn github-import-btn hidden">
-              <svg class="import-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
-              </svg>
-              Import Starred
-            </button>
-            <button id="importParticipatingBtn" class="import-btn github-import-btn hidden">
-              <svg class="import-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-              </svg>
-              Import Participating
-            </button>
-            <button id="importMineBtn" class="import-btn github-import-btn hidden">
-              <svg class="import-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-              </svg>
-              Import Mine
-            </button>
-          </div>
-        </div>
-
-        <div id="popularReposPanel" class="repo-panel popular-repos-panel" aria-label="Popular public repositories">
-          <div class="popular-repos-surface settings-surface">
-            <div class="popular-repos-panel-header">
-              <div>
-                <h3>Popular Public Repositories</h3>
-                <p class="help-text">Quickly add a few active public repos without leaving the page.</p>
-              </div>
+    <main class="content">
+      <div class="tab-panel" id="panel-repositories" role="tabpanel" data-tab="repositories" aria-labelledby="tab-repositories">
+        <section class="section">
+          <h2>Add a repository</h2>
+          <div class="add-repo-form" role="form" aria-label="Add a repository">
+            <label for="repoInput" class="sr-only">Repository name, GitHub link or npm package</label>
+            <div class="repo-input-wrapper">
+              <input type="text" id="repoInput" placeholder="owner/repo, GitHub link or npm package" autocomplete="off" spellcheck="false" aria-describedby="repoError">
+              <span id="repoValidationStatus" class="repo-validation-status" aria-live="polite"></span>
             </div>
+            <button type="button" id="addRepoBtn" class="button primary">Add</button>
+          </div>
+          <div id="repoError" class="repo-error"></div>
+          <p id="repoHelpText" class="hint"><a class="setup-inline-link" href="#setup" data-tab="setup">Connect GitHub</a> to import your repositories and add private ones.</p>
+          <div class="import-buttons" id="importReposSection">
+            <button id="togglePopularReposBtn" class="button import-btn" type="button" aria-expanded="false" aria-controls="popularReposPanel">Popular repositories</button>
+            <button id="importMineBtn" class="button import-btn github-import-btn hidden" type="button">Import mine</button>
+            <button id="importWatchedBtn" class="button import-btn github-import-btn hidden" type="button">Import watched</button>
+            <button id="importStarredBtn" class="button import-btn github-import-btn hidden" type="button">Import starred</button>
+            <button id="importParticipatingBtn" class="button import-btn github-import-btn hidden" type="button">Import participating</button>
+          </div>
+          <div class="popular-repos-panel" id="popularReposPanel" aria-label="Popular repositories">
             <div id="popularReposState" class="popular-repos-state">Loading popular repositories...</div>
-            <div id="popularReposList" class="popular-repo-suggestions hidden"></div>
+            <div id="popularReposList" class="hidden"></div>
           </div>
-        </div>
-        </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h2>Watched repositories</h2>
+            <span id="repoCountBadge" class="count-pill">0</span>
+            <button type="button" id="hidePinnedToggleBtn2" class="button hide-pinned-btn">Hide pinned</button>
+          </div>
+          <div class="search-field" id="searchRepoPanel">
+            <input type="text" id="repoSearch" placeholder="Search" aria-label="Search watched repositories">
+            <button type="button" class="search-clear-btn hidden" id="repoSearchClear" aria-label="Clear search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          </div>
+          <ul id="repoList" class="repo-list"></ul>
+          <div class="pagination-controls hidden" id="paginationControls">
+            <button type="button" id="prevPage" class="button" disabled>Previous</button>
+            <span id="pageInfo" class="page-info"></span>
+            <button type="button" id="nextPage" class="button" disabled>Next</button>
+          </div>
+        </section>
       </div>
 
-      <!-- Your Watched Repositories Card -->
-      <div class="repo-section-card settings-surface watched-repos-card">
-        <div class="repo-section-header settings-surface-header">
-          <svg class="repo-section-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
-          </svg>
-          <div class="repo-section-title">
-            <h2>Your Watched Repositories <span class="repo-count-badge" id="repoCountBadge">0</span></h2>
-          </div>
-          <div class="repo-section-actions">
-            <button id="hidePinnedToggleBtn2" class="action-btn" aria-label="Toggle hide pinned repositories">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
-                <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
-              </svg>
-              <span>Hide Pinned</span>
-            </button>
-          </div>
-        </div>
-
-      <!-- Search Repository Panel -->
-      <div class="repo-panel repo-toolbar" id="searchRepoPanel">
-        <div class="repo-search-controls">
-          <div class="search-input-wrapper">
-            <input type="text" id="repoSearch" placeholder="Search repositories...">
-            <button class="search-clear-btn hidden" id="repoSearchClear" aria-label="Clear search">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <ul id="repoList" class="repo-list settings-row-group"></ul>
-
-      <div class="pagination-controls hidden" id="paginationControls">
-        <button id="prevPage" disabled>Previous</button>
-        <span id="pageInfo" class="page-info"></span>
-        <button id="nextPage" disabled>Next</button>
-      </div>
-      </div>
-
-      <div class="repo-notes" aria-label="Repository quick tips">
-        <div class="repo-note">
-          <svg class="info-icon icon-top-aligned" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <div class="repo-note-copy">
-            <span class="repo-note-label">Pin repositories</span>
-            <span class="repo-note-detail">Keep important repos at the top of your feed for quick access. Pinned repos always appear first in the popup.</span>
-          </div>
-        </div>
-        <div class="repo-note">
-          <svg class="info-icon icon-top-aligned" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <div class="repo-note-copy">
-            <span class="repo-note-label">Mute notifications</span>
-            <span class="repo-note-detail">Stop browser notifications for a repository while still keeping its activity in your feed.</span>
-          </div>
-        </div>
-      </div>
-    </section>
-    </div>
-
-    <!-- Tab Panel 3: Activity Filters -->
-    <div class="tab-panel" id="panel-filters" role="tabpanel" data-tab="filters" aria-labelledby="tab-filters" hidden>
-    <section class="section" id="filters">
-      <h2>Activity Filters & Notifications</h2>
-      <p class="help-text">Choose which types of activity to show and get notified about</p>
-
-      <div class="activity-cards settings-row-group">
-        <div class="activity-card settings-surface settings-surface-split settings-row">
-          <div class="card-header settings-surface-header">
-            <svg class="activity-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
-            </svg>
-            <div class="activity-info">
-              <h3>Pull Requests</h3>
-              <p>Show new and updated PRs</p>
+      <div class="tab-panel" id="panel-filters" role="tabpanel" data-tab="filters" aria-labelledby="tab-filters" hidden>
+        <section class="section">
+          <h2>Activity</h2>
+          <div class="activity-table">
+            <div class="activity-row activity-head" aria-hidden="true">
+              <span></span>
+              <span>Show in feed</span>
+              <span>Notify me</span>
             </div>
-          </div>
-          <div class="card-controls settings-surface-actions">
-            <div class="control-section settings-surface-action">
-              <label class="control-label">Show in feed</label>
-              <label class="activity-toggle">
-                <input type="checkbox" id="filterPrs" checked>
-                <span class="toggle-slider"></span>
+            <div class="activity-row">
+              <span class="activity-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></svg>Pull requests</span>
+              <label class="switch">
+                <input type="checkbox" id="filterPrs" aria-label="Show pull requests in feed" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <label class="switch notification-toggle">
+                <input type="checkbox" id="notifyPrs" aria-label="Notify about pull requests" checked>
+                <span class="switch-track" aria-hidden="true"></span>
               </label>
             </div>
-            <div class="control-section settings-surface-action">
-              <label class="control-label">Notifications</label>
-              <label class="activity-toggle notification-toggle">
-                <input type="checkbox" id="notifyPrs" checked>
-                <span class="toggle-slider"></span>
+            <div class="activity-row">
+              <span class="activity-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></svg>Issues</span>
+              <label class="switch">
+                <input type="checkbox" id="filterIssues" aria-label="Show issues in feed" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <label class="switch notification-toggle">
+                <input type="checkbox" id="notifyIssues" aria-label="Notify about issues" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="activity-row">
+              <span class="activity-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Releases</span>
+              <label class="switch">
+                <input type="checkbox" id="filterReleases" aria-label="Show releases in feed" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+              <label class="switch notification-toggle">
+                <input type="checkbox" id="notifyReleases" aria-label="Notify about releases" checked>
+                <span class="switch-track" aria-hidden="true"></span>
               </label>
             </div>
           </div>
-        </div>
+        </section>
+      </div>
 
-        <div class="activity-card settings-surface settings-surface-split settings-row">
-          <div class="card-header settings-surface-header">
-            <svg class="activity-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <div class="activity-info">
-              <h3>Issues</h3>
-              <p>Show new and updated issues</p>
+      <div class="tab-panel" id="panel-preferences" role="tabpanel" data-tab="preferences" aria-labelledby="tab-preferences" hidden>
+        <section id="appearance" class="section">
+          <h2>Appearance</h2>
+          <fieldset class="chip-fieldset">
+            <legend class="sr-only">Color scheme</legend>
+            <div class="chip-group">
+              <div class="chip">
+                <input type="radio" id="theme-dark" name="theme" value="dark" checked>
+                <label for="theme-dark">Dark</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="theme-light" name="theme" value="light">
+                <label for="theme-light">Light</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="theme-system" name="theme" value="system">
+                <label for="theme-system">System</label>
+              </div>
             </div>
-          </div>
-          <div class="card-controls settings-surface-actions">
-            <div class="control-section settings-surface-action">
-              <label class="control-label">Show in feed</label>
-              <label class="activity-toggle">
-                <input type="checkbox" id="filterIssues" checked>
-                <span class="toggle-slider"></span>
+          </fieldset>
+          <fieldset class="chip-fieldset">
+            <legend class="sr-only">Color theme</legend>
+            <div class="theme-grid">
+              <div class="theme-option">
+                <input type="radio" id="color-polar" name="colorTheme" value="polar" checked>
+                <label for="color-polar">
+                  <span class="theme-preview" data-color-theme="polar" aria-hidden="true">
+                    <span class="theme-preview-block repo-color-1"></span>
+                    <span class="theme-preview-block repo-color-2"></span>
+                    <span class="theme-preview-accent"></span>
+                  </span>
+                  Polar
+                </label>
+              </div>
+              <div class="theme-option">
+                <input type="radio" id="color-graphite" name="colorTheme" value="graphite">
+                <label for="color-graphite">
+                  <span class="theme-preview" data-color-theme="graphite" aria-hidden="true">
+                    <span class="theme-preview-block repo-color-1"></span>
+                    <span class="theme-preview-block repo-color-2"></span>
+                    <span class="theme-preview-accent"></span>
+                  </span>
+                  Graphite
+                </label>
+              </div>
+              <div class="theme-option">
+                <input type="radio" id="color-nightfall" name="colorTheme" value="nightfall">
+                <label for="color-nightfall">
+                  <span class="theme-preview" data-color-theme="nightfall" aria-hidden="true">
+                    <span class="theme-preview-block repo-color-1"></span>
+                    <span class="theme-preview-block repo-color-2"></span>
+                    <span class="theme-preview-accent"></span>
+                  </span>
+                  Nightfall
+                </label>
+              </div>
+              <div class="theme-option">
+                <input type="radio" id="color-obsidian" name="colorTheme" value="obsidian">
+                <label for="color-obsidian">
+                  <span class="theme-preview" data-color-theme="obsidian" aria-hidden="true">
+                    <span class="theme-preview-block repo-color-1"></span>
+                    <span class="theme-preview-block repo-color-2"></span>
+                    <span class="theme-preview-accent"></span>
+                  </span>
+                  Obsidian
+                </label>
+              </div>
+              <div class="theme-option">
+                <input type="radio" id="color-sand" name="colorTheme" value="sand">
+                <label for="color-sand">
+                  <span class="theme-preview" data-color-theme="sand" aria-hidden="true">
+                    <span class="theme-preview-block repo-color-1"></span>
+                    <span class="theme-preview-block repo-color-2"></span>
+                    <span class="theme-preview-accent"></span>
+                  </span>
+                  Sand
+                </label>
+              </div>
+              <div class="theme-option">
+                <input type="radio" id="color-terminal-ledger" name="colorTheme" value="terminal-ledger">
+                <label for="color-terminal-ledger">
+                  <span class="theme-preview" data-color-theme="terminal-ledger" aria-hidden="true">
+                    <span class="theme-preview-block repo-color-1"></span>
+                    <span class="theme-preview-block repo-color-2"></span>
+                    <span class="theme-preview-accent"></span>
+                  </span>
+                  Terminal Ledger
+                </label>
+              </div>
+            </div>
+          </fieldset>
+        </section>
+
+        <section id="interval" class="section">
+          <h2>Check for activity every</h2>
+          <fieldset class="chip-fieldset">
+            <legend class="sr-only">Check for activity every</legend>
+            <div class="chip-group">
+              <div class="chip">
+                <input type="radio" id="interval-5" name="checkInterval" value="5">
+                <label for="interval-5">5 min</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="interval-15" name="checkInterval" value="15" checked>
+                <label for="interval-15">15 min</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="interval-30" name="checkInterval" value="30">
+                <label for="interval-30">30 min</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="interval-60" name="checkInterval" value="60">
+                <label for="interval-60">1 hour</label>
+              </div>
+            </div>
+          </fieldset>
+        </section>
+
+        <section id="snooze" class="section">
+          <h2>Snooze repositories for</h2>
+          <fieldset class="chip-fieldset">
+            <legend class="sr-only">Snooze repositories for</legend>
+            <div class="chip-group">
+              <div class="chip">
+                <input type="radio" id="snooze-1" name="snoozeHours" value="1" checked>
+                <label for="snooze-1">1 hour</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="snooze-2" name="snoozeHours" value="2">
+                <label for="snooze-2">2 hours</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="snooze-4" name="snoozeHours" value="4">
+                <label for="snooze-4">4 hours</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="snooze-8" name="snoozeHours" value="8">
+                <label for="snooze-8">8 hours</label>
+              </div>
+              <div class="chip">
+                <input type="radio" id="snooze-24" name="snoozeHours" value="24">
+                <label for="snooze-24">24 hours</label>
+              </div>
+            </div>
+          </fieldset>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Mark as read when snoozing</h3>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="markReadOnSnooze" aria-label="Mark as read when snoozing">
+                <span class="switch-track" aria-hidden="true"></span>
               </label>
+          </div>
+          <div id="snoozedReposList" class="snoozed-repos-list"></div>
+        </section>
+
+        <section id="feed-management" class="section">
+          <h2>Old activity</h2>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Remove old activity automatically</h3>
+              <p>DevWatch always keeps at most 2,000 items.</p>
             </div>
-            <div class="control-section settings-surface-action">
-              <label class="control-label">Notifications</label>
-              <label class="activity-toggle notification-toggle">
-                <input type="checkbox" id="notifyIssues" checked>
-                <span class="toggle-slider"></span>
+            <label class="switch">
+                <input type="checkbox" id="itemExpiryEnabled" aria-label="Remove old activity automatically">
+                <span class="switch-track" aria-hidden="true"></span>
               </label>
-            </div>
           </div>
-        </div>
+          <div id="itemExpiryInputRow" class="expiry-settings d-none">
+            <label for="itemExpiryHours">Remove after</label>
+            <input type="number" id="itemExpiryHours" min="1" max="168" placeholder="24" aria-describedby="expiry-help">
+            <span id="expiry-help">hours, up to 168</span>
+          </div>
+        </section>
+      </div>
 
-        <div class="activity-card settings-surface settings-surface-split settings-row">
-          <div class="card-header settings-surface-header">
-            <svg class="activity-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-            </svg>
-            <div class="activity-info">
-              <h3>Releases</h3>
-              <p>Show new version releases</p>
+      <div class="tab-panel" id="panel-advanced" role="tabpanel" data-tab="advanced" aria-labelledby="tab-advanced" hidden>
+        <section id="import-export" class="section">
+          <h2>Backup</h2>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Export settings</h3>
+              <p>Your GitHub sign-in isn't included.</p>
             </div>
+            <button type="button" id="exportBtn" class="button">Export</button>
           </div>
-          <div class="card-controls settings-surface-actions">
-            <div class="control-section settings-surface-action">
-              <label class="control-label">Show in feed</label>
-              <label class="activity-toggle">
-                <input type="checkbox" id="filterReleases" checked>
-                <span class="toggle-slider"></span>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Import settings</h3>
+            </div>
+            <input type="file" id="importFileInput" class="hidden" accept=".json" aria-label="Choose backup file to import">
+            <button type="button" id="importBtn" class="button">Import</button>
+          </div>
+        </section>
+
+        <section id="data-management" class="section">
+          <h2>Data</h2>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Unlimited repositories</h3>
+              <p>Watching more than 50 can use up GitHub's hourly request limit.</p>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="allowUnlimitedRepos" aria-label="Unlimited repositories">
+                <span class="switch-track" aria-hidden="true"></span>
               </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Clear cache</h3>
+              <p>Removes saved activity. Repositories and settings stay.</p>
             </div>
-            <div class="control-section settings-surface-action">
-              <label class="control-label">Notifications</label>
-              <label class="activity-toggle notification-toggle">
-                <input type="checkbox" id="notifyReleases" checked>
-                <span class="toggle-slider"></span>
-              </label>
+            <button type="button" id="clearCacheBtn" class="button">Clear cache</button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Clear all data</h3>
+              <p>Removes activity and history. Repositories, settings and your GitHub sign-in stay.</p>
             </div>
+            <button type="button" id="clearAllDataBtn" class="button danger-btn">Clear data</button>
           </div>
-        </div>
-      </div>
-
-      <div class="filters-help info-box" aria-label="Activity filter help">
-        <div class="filters-help-header">
-          <span class="filters-help-eyebrow">How it works</span>
-          <p class="filters-help-intro">Feed visibility and browser notifications are controlled separately for each activity type.</p>
-        </div>
-        <div class="filters-help-grid">
-          <div class="filters-help-item">
-            <svg class="info-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <div class="filters-help-copy">
-              <span class="filters-help-label">Activity feed</span>
-              <span class="filters-help-detail">Enable a category here to include new and updated items in your feed.</span>
+          <div class="setting-row">
+            <div class="setting-text">
+              <h3>Reset DevWatch</h3>
+              <p>Removes everything, including your repositories and GitHub sign-in.</p>
             </div>
+            <button type="button" id="resetSettingsBtn" class="button danger-btn">Reset</button>
           </div>
-          <div class="filters-help-item">
-            <svg class="info-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <div class="filters-help-copy">
-              <span class="filters-help-label">Notifications</span>
-              <span class="filters-help-detail">Browser notifications only work after the matching category is enabled in the feed first.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    </div>
-
-    <!-- Tab Panel 4: Appearance & Behavior -->
-    <div class="tab-panel" id="panel-preferences" role="tabpanel" data-tab="preferences" aria-labelledby="tab-preferences" hidden>
-    <section class="section" id="feed-management">
-      <h2>Feed Management</h2>
-      <p class="help-text">Control how long activity items are stored in your feed and archive</p>
-
-      <div class="feed-management-card settings-surface settings-surface-inline settings-row">
-        <div class="card-header settings-surface-header">
-          <svg class="activity-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <div class="activity-info">
-            <h3>Auto-Remove Old Items</h3>
-            <p>Automatically clean up items after a specified time period</p>
-          </div>
-        </div>
-        <div class="card-controls settings-surface-actions">
-          <label class="activity-toggle">
-            <input type="checkbox" id="itemExpiryEnabled">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
+        </section>
       </div>
 
-      <div class="expiry-settings d-none" id="itemExpiryInputRow">
-        <div class="info-box mb-16">
-          <p class="help-text m-0">
-            <svg class="info-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            When enabled, items older than the specified time will be removed from both the feed and archive. A maximum of 2000 items are kept regardless of age.
-          </p>
-        </div>
-
-        <label for="itemExpiryHours" class="input-label-styled">Remove items older than</label>
-        <div class="number-input-group">
-          <input type="number" id="itemExpiryHours" min="1" max="168" placeholder="24" aria-describedby="expiry-help" class="styled-number-input">
-          <span class="input-suffix">hours</span>
-        </div>
-        <p id="expiry-help" class="help-text help-text-small">Enter a value between 1 and 168 hours (7 days)</p>
-      </div>
-    </section>
-
-
-    <section class="section" id="appearance">
-      <h2>Appearance</h2>
-      <p class="help-text">Choose your preferred color scheme</p>
-
-      <fieldset class="chip-fieldset">
-        <legend class="sr-only">Color scheme</legend>
-        <div class="chip-group">
-          <div class="chip">
-            <input type="radio" name="theme" id="theme-system" value="system" checked>
-            <label for="theme-system">
-              <svg class="chip-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-              </svg>
-              System
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="theme" id="theme-light" value="light">
-            <label for="theme-light">
-              <svg class="chip-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-              </svg>
-              Light
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="theme" id="theme-dark" value="dark">
-            <label for="theme-dark">
-              <svg class="chip-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-              </svg>
-              Dark
-            </label>
-          </div>
-        </div>
-      </fieldset>
-
-      <h3 class="subsection-heading">Color Theme</h3>
-      <p class="help-text">Choose a color palette</p>
-
-      <fieldset class="chip-fieldset">
-        <legend class="sr-only">Color theme</legend>
-        <div class="chip-group">
-          <div class="chip">
-            <input type="radio" name="colorTheme" id="color-polar" value="polar" checked>
-            <label for="color-polar">
-              <span class="color-swatch swatch-polar" aria-hidden="true"></span>
-              Polar
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="colorTheme" id="color-graphite" value="graphite">
-            <label for="color-graphite">
-              <span class="color-swatch swatch-graphite" aria-hidden="true"></span>
-              Graphite
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="colorTheme" id="color-nightfall" value="nightfall">
-            <label for="color-nightfall">
-              <span class="color-swatch swatch-nightfall" aria-hidden="true"></span>
-              Nightfall
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="colorTheme" id="color-obsidian" value="obsidian">
-            <label for="color-obsidian">
-              <span class="color-swatch swatch-obsidian" aria-hidden="true"></span>
-              Obsidian
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="colorTheme" id="color-sand" value="sand">
-            <label for="color-sand">
-              <span class="color-swatch swatch-sand" aria-hidden="true"></span>
-              Sand
-            </label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="colorTheme" id="color-terminal-ledger" value="terminal-ledger">
-            <label for="color-terminal-ledger">
-              <span class="color-swatch swatch-terminal-ledger" aria-hidden="true"></span>
-              Terminal Ledger
-            </label>
-          </div>
-        </div>
-      </fieldset>
-
-      </section>
-
-    <section class="section" id="interval">
-      <h2>Check Interval</h2>
-      <p class="help-text">How often to check for new GitHub activity</p>
-
-      <fieldset class="chip-fieldset">
-        <legend class="sr-only">Check interval</legend>
-        <div class="chip-group">
-          <div class="chip">
-            <input type="radio" name="checkInterval" id="interval-5" value="5">
-            <label for="interval-5">5 min</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="checkInterval" id="interval-15" value="15" checked>
-            <label for="interval-15">15 min</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="checkInterval" id="interval-30" value="30">
-            <label for="interval-30">30 min</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="checkInterval" id="interval-60" value="60">
-            <label for="interval-60">1 hour</label>
-          </div>
-        </div>
-      </fieldset>
-    </section>
-
-    <section class="section" id="snooze">
-      <h2>Snooze Duration</h2>
-      <p class="help-text">How long to silence notifications when you snooze a repository. Snoozed repositories will appear below for management.</p>
-
-      <fieldset class="chip-fieldset">
-        <legend class="sr-only">Snooze duration</legend>
-        <div class="chip-group">
-          <div class="chip">
-            <input type="radio" name="snoozeHours" id="snooze-1" value="1" checked>
-            <label for="snooze-1">1 hour</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="snoozeHours" id="snooze-2" value="2">
-            <label for="snooze-2">2 hours</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="snoozeHours" id="snooze-4" value="4">
-            <label for="snooze-4">4 hours</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="snoozeHours" id="snooze-8" value="8">
-            <label for="snooze-8">8 hours</label>
-          </div>
-          <div class="chip">
-            <input type="radio" name="snoozeHours" id="snooze-24" value="24">
-            <label for="snooze-24">24 hours</label>
-          </div>
-        </div>
-      </fieldset>
-
-      <div class="feed-management-card settings-surface settings-surface-inline settings-row mt-16">
-        <div class="card-header settings-surface-header">
-          <svg class="activity-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <div class="activity-info">
-            <h3>Mark as Read on Snooze</h3>
-            <p>Automatically mark all repository items as read when snoozing</p>
-          </div>
-        </div>
-        <div class="card-controls settings-surface-actions">
-          <label class="activity-toggle">
-            <input type="checkbox" id="markReadOnSnooze">
-            <span class="toggle-slider"></span>
-          </label>
-        </div>
+      <div class="tab-panel" id="panel-setup" role="tabpanel" data-tab="setup" aria-labelledby="tab-setup" hidden>
+        <section class="section">
+          <h2>Setup</h2>
+          <ol class="setup-steps">
+            <li class="setup-step github-connect-card repo-color-1">
+              <h3>Connect GitHub</h3>
+              <p id="token-help" class="hint">GitHub opens in a new tab and your code is copied. Paste it if GitHub asks, then approve access.</p>
+              <div class="github-connect-status-row hidden">
+                <span id="tokenStatus" class="token-status" aria-live="polite"></span>
+              </div>
+              <div id="deviceCodeSection" class="device-code hidden">
+                <label for="githubToken">GitHub code</label>
+                <input type="text" id="githubToken" autocomplete="off" readonly>
+              </div>
+              <div class="github-connect-actions">
+                <button type="button" id="connectGitHubBtn" class="button primary" aria-describedby="token-help tokenStatus">Connect GitHub</button>
+                <button type="button" id="clearTokenBtn" class="button hidden" aria-label="Disconnect GitHub">Disconnect</button>
+              </div>
+              <p class="hint">Private repositories need GitHub's <code>repo</code> permission, which also allows changes. DevWatch only reads activity.</p>
+            </li>
+            <li class="repo-color-2">
+              <a class="setup-step clickable" href="#repositories" data-tab="repositories">Add repositories</a>
+            </li>
+            <li class="repo-color-3">
+              <a class="setup-step clickable" href="#filters" data-tab="filters">Choose your activity</a>
+            </li>
+          </ol>
+        </section>
       </div>
 
-      <div class="current-snoozes">
-        <h3>Currently Snoozed</h3>
-        <div id="snoozedReposList" class="snoozed-repos-list settings-row-group">
-          <div class="empty-snoozes" id="emptySnoozes">
-            <p>No repositories are currently snoozed</p>
-            <small>Snooze repositories from the popup to see them here</small>
+      <div class="tab-panel" id="panel-help" role="tabpanel" data-tab="help" aria-labelledby="tab-help" hidden>
+        <section class="section">
+          <h2>Help</h2>
+          <div class="help-links">
+            <a class="help-link" href="https://github.com/jonmartin721/devwatch-github#readme" target="_blank" rel="noopener noreferrer">
+              <span>Documentation</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            </a>
+            <a class="help-link" href="https://github.com/jonmartin721/devwatch-github/issues" target="_blank" rel="noopener noreferrer">
+              <span>Report an issue</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            </a>
+            <a class="help-link" href="https://github.com/jonmartin721/devwatch-github/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
+              <span>Privacy</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            </a>
+            <a class="help-link" href="https://github.com/jonmartin721/devwatch-github" target="_blank" rel="noopener noreferrer">
+              <span>Source code</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            </a>
           </div>
-        </div>
-      </div>
-    </section>
-    </div>
+        </section>
 
-    <!-- Tab Panel 5: Advanced -->
-    <div class="tab-panel" id="panel-advanced" role="tabpanel" data-tab="advanced" aria-labelledby="tab-advanced" hidden>
-    <section class="section" id="data-management">
-      <h2>Data Management</h2>
-      <p class="help-text">Manage your extension data, cache, and settings</p>
-
-      <div class="data-card settings-surface settings-surface-inline settings-row mt-24">
-        <svg class="data-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 8c-2.5 0-4.5 1.8-4.5 4s2 4 4.5 4c2 0 3.5-1.5 4.5-3.5 1 2 2.5 3.5 4.5 3.5 2.5 0 4.5-1.8 4.5-4s-2-4-4.5-4c-2 0-3.5 1.5-4.5 3.5-1-2-2.5-3.5-4.5-3.5z"/>
-        </svg>
-        <div class="data-info">
-          <h3>Unlimited Repositories</h3>
-          <p>Allow watching more than 50 repositories</p>
-        </div>
-        <label class="activity-toggle">
-          <input type="checkbox" id="allowUnlimitedRepos">
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-
-      <div class="info-box mb-32">
-        <p class="help-text info-flex-start">
-          <svg class="info-icon icon-top-aligned warning-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-          </svg>
-          <span><strong>Warning:</strong> We limit repositories to 50 by default to prevent exceeding GitHub's API rate limits and causing problems with your account. Enabling unlimited repositories may result in rate limit issues.</span>
-        </p>
-      </div>
-
-      <div class="data-management-cards settings-row-group">
-        <div class="data-card settings-surface settings-surface-inline settings-row">
-          <svg class="data-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
-          </svg>
-          <div class="data-info">
-            <h3>Clear Cache</h3>
-            <p>Remove cached activity data. This won't affect your settings or repositories.</p>
+        <section class="section">
+          <div class="section-header">
+            <h2>What's new</h2>
+            <span id="versionInfo" class="version-info"></span>
           </div>
-          <button class="data-action-btn" id="clearCacheBtn">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5ZM11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H2.506a.58.58 0 0 0-.01 0H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1h-.995a.59.59 0 0 0-.01 0H11Zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5h9.916Zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47ZM8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5Z"/>
-            </svg>
-            Clear
-          </button>
-        </div>
-
-        <div class="data-card settings-surface settings-surface-inline settings-surface-danger danger-card settings-row">
-          <svg class="data-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-          </svg>
-          <div class="data-info">
-            <h3>Clear All Data</h3>
-            <p>Remove all cached data and activity history. Settings and repos are preserved.</p>
+          <div id="changelogContent" class="changelog-content">
+            <p>Loading release notes...</p>
           </div>
-          <button class="data-action-btn danger-btn" id="clearAllDataBtn">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5ZM11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H2.506a.58.58 0 0 0-.01 0H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1h-.995a.59.59 0 0 0-.01 0H11Zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5h9.916Zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47ZM8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5Z"/>
-            </svg>
-            Clear All
-          </button>
-        </div>
-
-        <div class="data-card settings-surface settings-surface-inline settings-surface-danger danger-card settings-row">
-          <svg class="data-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          <div class="data-info">
-            <h3>Reset to Defaults</h3>
-            <p>Reset all settings to default values. Your GitHub connection and repositories will be cleared.</p>
-          </div>
-          <button class="data-action-btn danger-btn" id="resetSettingsBtn">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-              <path d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
-              <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
-            </svg>
-            Reset
-          </button>
-        </div>
+        </section>
       </div>
-
-      <div class="info-box mt-24">
-        <p class="help-text info-flex-start">
-          <svg class="info-icon icon-top-aligned warning-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-          </svg>
-          <span><strong>Warning:</strong> Clearing data or resetting settings cannot be undone. Use the Export feature below to backup your configuration first.</span>
-        </p>
-      </div>
-    </section>
-
-    <section class="section" id="import-export">
-      <h2>Import/Export Settings</h2>
-      <p class="help-text">Backup and restore your configuration</p>
-
-      <div class="import-export-buttons">
-        <input type="file" id="importFileInput" accept=".json" class="hidden" aria-label="Choose backup file to import">
-        <button id="importBtn" class="import-export-btn">
-          <svg class="ie-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-          </svg>
-          Import
-        </button>
-        <button id="exportBtn" class="import-export-btn">
-          <svg class="ie-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-          </svg>
-          Export
-        </button>
-      </div>
-
-      <p class="help-text mt-12">
-        <svg class="info-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-        Your GitHub connection is never exported for security
-      </p>
-    </section>
-    </div>
-
-    <!-- Tab Panel 6: Help -->
-    <div class="tab-panel" id="panel-help" role="tabpanel" data-tab="help" aria-labelledby="tab-help" hidden>
-    <section class="section">
-      <div class="help-hero">
-        <img class="help-logo" src="../icons/icon128.png" alt="DevWatch icon">
-        <h2>GitHub DevWatch</h2>
-        <p class="help-tagline">Monitor repositories easily and stay updated with GitHub activity</p>
-      </div>
-
-  
-    <div class="help-resources">
-        <h3>Resources & Support</h3>
-        <div class="resource-grid">
-          <a href="https://github.com/jonmartin721/devwatch-github#readme" target="_blank" rel="noopener noreferrer" class="resource-link">
-            <svg class="resource-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-            </svg>
-            <div class="resource-content">
-              <h4>Documentation</h4>
-              <p>Complete setup guide, features overview, and FAQ</p>
-            </div>
-          </a>
-
-          <a href="https://github.com/jonmartin721/devwatch-github" target="_blank" rel="noopener noreferrer" class="resource-link">
-            <svg class="resource-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-            </svg>
-            <div class="resource-content">
-              <h4>Source Code</h4>
-              <p>View the code, contribute, or fork the project</p>
-            </div>
-          </a>
-
-          <a href="https://github.com/jonmartin721/devwatch-github/issues" target="_blank" rel="noopener noreferrer" class="resource-link">
-            <svg class="resource-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg>
-            <div class="resource-content">
-              <h4>Report Issues</h4>
-              <p>Found a bug or have a feature request? Let us know</p>
-            </div>
-          </a>
-
-          <a href="https://github.com/jonmartin721/devwatch-github/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" class="resource-link">
-            <svg class="resource-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-            </svg>
-            <div class="resource-content">
-              <h4>Privacy & Security</h4>
-              <p>How your data is protected and stored</p>
-            </div>
-          </a>
-        </div>
-      </div>
-
-      <div class="help-version-changelog">
-        <div class="help-version-header">
-          <h3>Latest Release</h3>
-          <p class="help-version-intro">See what shipped most recently and skim the full release notes.</p>
-        </div>
-        <div id="versionInfo" class="version-info">
-          <p>Loading version information...</p>
-        </div>
-        <div id="changelogContent" class="changelog-content">
-          <p>Loading latest release...</p>
-        </div>
-      </div>
-
-      <div class="help-footer">
-        <p>
-          Made with
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="#e34c26" class="heart-icon" aria-hidden="true">
-            <path d="M8 14.25l-.71-.71C4.18 10.43 1.5 8.25 1.5 5.75 1.5 4.03 2.95 2.5 4.75 2.5c1.05 0 2.05.4 2.75 1.1L8 4.1l.5-.5c.7-.7 1.7-1.1 2.75-1.1 1.8 0 3.25 1.53 3.25 3.25 0 2.5-2.68 4.68-5.79 7.79l-.71.71z"/>
-          </svg>
-          for the GitHub community
-        </p>
-      </div>
-    </section>
-    </div>
-    </div>
+    </main>
   </div>
 
-  <!-- Import Repos Modal -->
   <div id="importModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="importModalTitle">Import Repositories</h3>
-        <button id="closeImportModal" class="close-modal" aria-label="Close import modal">&times;</button>
+        <h2 id="importModalTitle">Import repositories</h2>
+        <button type="button" id="closeImportModal" class="icon-button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body">
         <div id="importLoadingState" class="import-loading">
-          <div class="spinner">
-            <svg width="40" height="40" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <circle cx="20" cy="20" r="16" stroke="var(--border-color)" stroke-width="3" fill="none"/>
-              <circle cx="20" cy="20" r="16" stroke="var(--link-color)" stroke-width="3" fill="none"
-                      stroke-dasharray="100" stroke-dashoffset="0"
-                      transform="rotate(-90 20 20)">
-                <animateTransform attributeName="transform" type="rotate"
-                                  from="0 20 20" to="360 20 20" dur="1s" repeatCount="indefinite"/>
-                <animate attributeName="stroke-dasharray" values="0 100;50 50;0 100" dur="1s" repeatCount="indefinite"/>
-              </circle>
-            </svg>
-          </div>
-          <p>Fetching repositories from GitHub...</p>
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Loading repositories from GitHub...</p>
         </div>
-        <div id="importReposList" class="import-repos-list hidden">
-          <div class="import-search">
-            <div class="search-input-wrapper">
-              <input type="text" id="importRepoSearch" placeholder="Search repositories...">
-              <button class="search-clear-btn hidden" id="importSearchClear" aria-label="Clear search">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                  <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l3.22 3.22a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-3.22 3.22a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z"/>
-                </svg>
-              </button>
-            </div>
+        <div id="importReposList" class="hidden">
+          <div class="search-field">
+            <input type="text" id="importRepoSearch" placeholder="Search" aria-label="Search repositories to import">
+            <button type="button" class="search-clear-btn hidden" id="importSearchClear" aria-label="Clear search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           </div>
-          <div class="import-select-all">
-            <label>
-              <input type="checkbox" id="selectAllImport">
-              <span>Select all (<span id="importRepoCount">0</span>)</span>
-            </label>
-          </div>
-          <ul id="importReposContainer" class="import-repos-container repo-list"></ul>
+          <label class="import-select-all">
+            <input type="checkbox" id="selectAllImport">
+            <span>Select all (<span id="importRepoCount">0</span>)</span>
+          </label>
+          <ul id="importReposContainer" class="repo-list"></ul>
         </div>
         <div id="importErrorState" class="import-error hidden">
           <p id="importErrorMessage"></p>
         </div>
       </div>
       <div class="modal-footer">
-        <button id="cancelImportBtn">Cancel</button>
-        <button id="confirmImportBtn" class="primary" disabled>Import Selected (<span id="selectedCount">0</span>)</button>
+        <button type="button" id="cancelImportBtn" class="button">Cancel</button>
+        <button type="button" id="confirmImportBtn" class="button primary" disabled>Import (<span id="selectedCount">0</span>)</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-
   <script type="module" src="options.js"></script>
 </body>
 </html>

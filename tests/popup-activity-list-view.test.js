@@ -1,801 +1,216 @@
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 
-// Setup DOM mocks
-const mockList = {
-  innerHTML: '',
-  querySelector: jest.fn(() => null),
-  addEventListener: jest.fn(),
-  removeEventListener: jest.fn(),
-  insertAdjacentHTML: jest.fn(),
-  _delegationListener: null,
-  _keydownListener: null
-};
+const mockShowError = jest.fn();
+const mockSafelyOpenUrl = jest.fn();
 
-const mockElements = new Map();
-
-const mockGetElementById = jest.fn((id) => {
-  if (id === 'activityList') return mockList;
-  return mockElements.get(id) || null;
-});
-
-global.document = {
-  getElementById: mockGetElementById,
-  querySelector: jest.fn(),
-  querySelectorAll: jest.fn(() => [])
-};
-
-global.chrome = {
-  runtime: {
-    getURL: jest.fn((path) => `chrome-extension://test/${path}`)
-  },
-  tabs: {
-    create: jest.fn()
-  }
-};
-
-// Mock state manager
-let mockState = {
-  showArchive: false,
-  searchQuery: '',
-  readItems: [],
-  allActivities: []
-};
-
-let mockFilteredActivities = [];
-const mockSetState = jest.fn((updates) => {
-  mockState = { ...mockState, ...updates };
-  return Promise.resolve();
-});
+let mockState;
+let mockFilteredActivities;
 
 jest.unstable_mockModule('../shared/state-manager.js', () => ({
-  stateManager: {
-    getFilteredActivities: jest.fn(() => mockFilteredActivities)
-  },
-  useState: jest.fn(() => mockState),
-  setState: mockSetState
+  stateManager: { getFilteredActivities: jest.fn(() => mockFilteredActivities) },
+  useState: jest.fn(() => mockState)
 }));
-
-// Mock error handler
-jest.unstable_mockModule('../shared/error-handler.js', () => ({
-  showError: jest.fn()
-}));
-
-// Mock security
-jest.unstable_mockModule('../shared/security.js', () => ({
-  safelyOpenUrl: jest.fn(() => Promise.resolve(true))
-}));
+jest.unstable_mockModule('../shared/error-handler.js', () => ({ showError: mockShowError }));
+jest.unstable_mockModule('../shared/security.js', () => ({ safelyOpenUrl: mockSafelyOpenUrl }));
 
 const { renderActivities } = await import('../popup/views/activity-list-view.js');
+const { ActivityListRenderer } = await import('../shared/dom-optimizer.js');
+
+const ACTIVITIES = [
+  { id: '1', repo: 'facebook/react', type: 'pr', number: 12, title: 'Add a hook', author: 'ada', createdAt: '2026-01-02T10:00:00Z', url: 'https://github.com/facebook/react/pull/12' },
+  { id: '2', repo: 'facebook/react', type: 'issue', number: 9, title: 'Fix a leak', author: 'lin', createdAt: '2026-01-02T09:00:00Z', url: 'https://github.com/facebook/react/issues/9' },
+  { id: '3', repo: 'vuejs/core', type: 'release', title: 'v3.6.0', author: 'bot', createdAt: '2026-01-02T08:00:00Z', url: 'https://github.com/vuejs/core/releases/tag/v3.6.0' }
+];
+
+let list;
+let renderer;
+let actions;
+
+function render(view = {}) {
+  renderActivities(renderer, {
+    collapsedRepos: new Set(),
+    pinnedRepos: [],
+    watchedRepoNames: ['facebook/react', 'vuejs/core'],
+    ...view
+  }, actions);
+}
+
+function click(selector) {
+  list.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+}
 
 describe('Activity List View', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockList.innerHTML = '';
-    mockList.querySelector.mockReturnValue(null);
-    mockList._delegationListener = null;
-    mockList._keydownListener = null;
-    mockElements.clear();
-    mockState = {
-      showArchive: false,
-      searchQuery: '',
-      readItems: [],
-      allActivities: []
-    };
-    mockFilteredActivities = [];
-    mockSetState.mockClear();
-
-    // Reset the global getElementById mock
-    mockGetElementById.mockImplementation((id) => {
-      if (id === 'activityList') return mockList;
-      return mockElements.get(id) || null;
-    });
-    global.document.getElementById = mockGetElementById;
+    document.body.innerHTML = '<main id="activityList"></main>';
+    list = document.getElementById('activityList');
+    renderer = new ActivityListRenderer(list);
+    mockState = { currentFilter: 'all', showArchive: false, searchQuery: '', readItems: [] };
+    mockFilteredActivities = ACTIVITIES;
+    mockSafelyOpenUrl.mockResolvedValue(true);
+    actions = Object.fromEntries([
+      'markAsReadWithAnimation', 'clearArchive', 'toggleArchive', 'toggleRepoCollapse',
+      'togglePinRepo', 'snoozeRepo', 'markRepoAsRead'
+    ].map(name => [name, jest.fn()]));
+    chrome.tabs.create = jest.fn();
+    chrome.runtime.getURL = jest.fn(path => `chrome-extension://test/${path}`);
   });
 
-  describe('Empty States', () => {
-    test('shows default empty state when no activities', () => {
+  describe('empty states', () => {
+    beforeEach(() => {
       mockFilteredActivities = [];
-      mockState.showArchive = false;
-      mockState.searchQuery = '';
-
-      renderActivities(null, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      expect(mockList.innerHTML).toContain('No new activity');
-      expect(mockList.innerHTML).toContain('Go to');
-      expect(mockList.innerHTML).toContain('options');
     });
 
-    test('shows archive empty state when in archive mode', () => {
-      mockFilteredActivities = [];
+    test.each([
+      ['all', 'No new activity'],
+      ['pr', 'No new pull requests'],
+      ['issue', 'No new issues'],
+      ['release', 'No new releases']
+    ])('names the selected filter (%s)', (currentFilter, message) => {
+      mockState.currentFilter = currentFilter;
+      render();
+
+      expect(list.querySelector('.empty-state').textContent).toContain(message);
+    });
+
+    test('points to adding repositories when none are watched', () => {
+      render({ watchedRepoNames: [] });
+
+      expect(list.textContent).toContain('No repositories yet');
+      expect(list.querySelector('#optionsLink')).not.toBeNull();
+    });
+
+    test('shows a search message without the add button', () => {
+      mockState.searchQuery = 'zebra';
+      render();
+
+      expect(list.textContent).toContain('No matching activity');
+      expect(list.querySelector('#optionsLink')).toBeNull();
+    });
+
+    test('shows an empty archive with a way back', () => {
       mockState.showArchive = true;
-      mockState.searchQuery = '';
+      render();
 
-      renderActivities(null, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      expect(mockList.innerHTML).toContain('Archive is empty');
-      expect(mockList.innerHTML).toContain('mark as read');
+      expect(list.textContent).toContain('Archive is empty');
+      expect(list.querySelector('#clearArchiveBtn')).toBeNull();
+      click('#closeArchiveBtn');
+      expect(actions.toggleArchive).toHaveBeenCalledTimes(1);
     });
 
-    test('shows search empty state when search has no results', () => {
-      mockFilteredActivities = [];
-      mockState.showArchive = false;
-      mockState.searchQuery = 'test';
+    test('opens one settings tab however often the feed rendered', () => {
+      render();
+      render();
+      click('#optionsLink');
 
-      renderActivities(null, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      expect(mockList.innerHTML).toContain('No matching activity');
-    });
-
-    test('clears activity renderer cache when showing empty state', () => {
-      const mockRenderer = {
-        lastRenderedData: 'some-data',
-        render: jest.fn()
-      };
-
-      mockFilteredActivities = [];
-      renderActivities(mockRenderer, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      expect(mockRenderer.lastRenderedData).toBeNull();
-    });
-
-    test('adds click listener to options link in empty state', () => {
-      const mockOptionsLink = {
-        addEventListener: jest.fn()
-      };
-
-      mockFilteredActivities = [];
-      mockState.showArchive = false;
-
-      // Set up list with options link
-      mockList.innerHTML = '<div class="empty-state"><a href="#" id="optionsLink">options</a></div>';
-
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activityList') return mockList;
-        if (id === 'optionsLink') return mockOptionsLink;
-        return null;
-      });
-
-      renderActivities(null, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      expect(mockOptionsLink.addEventListener).toHaveBeenCalledWith('click', expect.any(Function));
-    });
-
-    test('options link opens the repositories tab with the add-repo query preserved', async () => {
-      const mockOptionsLink = {
-        addEventListener: jest.fn()
-      };
-
-      mockFilteredActivities = [];
-      mockState.showArchive = false;
-
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activityList') return mockList;
-        if (id === 'optionsLink') return mockOptionsLink;
-        return null;
-      });
-
-      renderActivities(null, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      const clickHandler = mockOptionsLink.addEventListener.mock.calls[0][1];
-      const event = { preventDefault: jest.fn() };
-
-      await clickHandler(event);
-
-      expect(event.preventDefault).toHaveBeenCalled();
+      expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
       expect(chrome.tabs.create).toHaveBeenCalledWith({
         url: 'chrome-extension://test/options/options.html?showAdd=true#repositories'
       });
     });
 
-    test('does not add options link listener in archive mode', () => {
-      const mockOptionsLink = {
-        addEventListener: jest.fn()
-      };
-
+    test('renders the feed again after an empty state', () => {
+      mockFilteredActivities = ACTIVITIES;
+      render();
       mockFilteredActivities = [];
+      render();
+      mockFilteredActivities = ACTIVITIES;
+      render();
+
+      expect(list.querySelectorAll('.activity-item')).toHaveLength(3);
+      expect(list.querySelector('.empty-state')).toBeNull();
+    });
+
+    test('shows the empty state without a renderer', () => {
+      renderer = null;
+      render();
+
+      expect(list.textContent).toContain('No new activity');
+    });
+  });
+
+  describe('feed', () => {
+    test('groups activity by repository with its own color and count', () => {
+      render();
+
+      const groups = [...list.querySelectorAll('.repo-group')];
+      expect(groups.map(group => group.querySelector('.repo-group-name').textContent)).toEqual(['react', 'core']);
+      expect(groups[0].classList.contains('repo-color-1')).toBe(true);
+      expect(groups[1].classList.contains('repo-color-2')).toBe(true);
+      expect(groups[0].querySelector('.repo-unread-count').textContent.trim()).toBe('2');
+    });
+
+    test('opens an activity by click and by keyboard', () => {
+      render();
+      click('[data-id="1"] .activity-title');
+      list.querySelector('[data-id="2"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+
+      expect(mockSafelyOpenUrl.mock.calls.map(([url]) => url)).toEqual([ACTIVITIES[0].url, ACTIVITIES[1].url]);
+    });
+
+    test('reports links that are not safe to open', async () => {
+      mockSafelyOpenUrl.mockResolvedValue(false);
+      render();
+      click('[data-id="1"] .activity-title');
+      await Promise.resolve();
+
+      expect(mockShowError).toHaveBeenCalledWith('errorMessage', expect.any(Error), null, { action: 'open link' }, 3000);
+    });
+
+    test('marks an item as read without opening it', () => {
+      render();
+      click('[data-id="2"] .mark-read-btn');
+
+      expect(actions.markAsReadWithAnimation).toHaveBeenCalledWith('2', list.querySelector('[data-id="2"]'));
+      expect(mockSafelyOpenUrl).not.toHaveBeenCalled();
+    });
+
+    test('runs repository actions without collapsing the repository', () => {
+      render();
+      click('.repo-pin-btn[data-repo="facebook/react"]');
+      click('.repo-snooze-btn[data-repo="facebook/react"]');
+      click('.repo-mark-read-btn[data-repo="facebook/react"]');
+
+      expect(actions.togglePinRepo).toHaveBeenCalledWith('facebook/react');
+      expect(actions.snoozeRepo).toHaveBeenCalledWith('facebook/react');
+      expect(actions.markRepoAsRead).toHaveBeenCalledWith('facebook/react');
+      expect(actions.toggleRepoCollapse).not.toHaveBeenCalled();
+    });
+
+    test('collapses a repository once per click after several renders', () => {
+      render();
+      render();
+      click('.repo-group-header[data-repo="vuejs/core"] .repo-group-name');
+
+      expect(actions.toggleRepoCollapse).toHaveBeenCalledTimes(1);
+      expect(actions.toggleRepoCollapse).toHaveBeenCalledWith('vuejs/core');
+    });
+  });
+
+  describe('archive', () => {
+    beforeEach(() => {
       mockState.showArchive = true;
-
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activityList') return mockList;
-        if (id === 'optionsLink') return mockOptionsLink;
-        return null;
-      });
-
-      renderActivities(null, new Set(), [], jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
-
-      expect(mockOptionsLink.addEventListener).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('Activity Rendering with Optimized Renderer', () => {
-    test('calls activity renderer with correct options', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      const mockActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr', title: 'Test PR' },
-        { id: '2', repo: 'vuejs/vue', type: 'issue', title: 'Test Issue' }
-      ];
-
-      mockFilteredActivities = mockActivities;
-      mockState.readItems = [];
-
-      const collapsedRepos = new Set(['facebook/react']);
-      const pinnedRepos = ['vuejs/vue'];
-
-      renderActivities(
-        mockRenderer,
-        collapsedRepos,
-        pinnedRepos,
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockRenderer.render).toHaveBeenCalledWith(mockActivities, {
-        groupByRepo: true,
-        maxItems: 50,
-        collapsedRepos,
-        pinnedRepos,
-        readItems: mockState.readItems
-      });
+      mockState.readItems = ['1', '2', '3'];
     });
 
-    test('calculates unread count correctly', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
+    test('shows one archive bar with back and clear', () => {
+      render();
+      render();
+      click('#closeArchiveBtn');
+      click('#clearArchiveBtn');
 
-      const mockActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' },
-        { id: '2', repo: 'facebook/react', type: 'issue' },
-        { id: '3', repo: 'vuejs/vue', type: 'pr' }
-      ];
-
-      mockFilteredActivities = mockActivities;
-      mockState.readItems = ['2']; // One item read
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      // Check that renderer was called (unread count used internally)
-      expect(mockRenderer.render).toHaveBeenCalled();
+      expect(list.querySelectorAll('.archive-bar')).toHaveLength(1);
+      expect(actions.toggleArchive).toHaveBeenCalledTimes(1);
+      expect(actions.clearArchive).toHaveBeenCalledTimes(1);
     });
 
-    test('calculates repo count correctly', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      const mockActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' },
-        { id: '2', repo: 'facebook/react', type: 'issue' },
-        { id: '3', repo: 'vuejs/vue', type: 'pr' },
-        { id: '4', repo: 'angular/angular', type: 'release' }
-      ];
-
-      mockFilteredActivities = mockActivities; // 3 unique repos
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockRenderer.render).toHaveBeenCalled();
-    });
-  });
-
-  describe('List Header Rendering', () => {
-    test('shows header with unread count when there are unread items', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' },
-        { id: '2', repo: 'vuejs/vue', type: 'issue' }
-      ];
-      mockState.readItems = [];
+    test('removes the archive bar when the feed is back', () => {
+      render();
       mockState.showArchive = false;
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockList.insertAdjacentHTML).toHaveBeenCalled();
-      const headerHTML = mockList.insertAdjacentHTML.mock.calls[0][1];
-      expect(headerHTML).toContain('2 unread');
-    });
-
-    test('shows collapse all button when multiple repos', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' },
-        { id: '2', repo: 'vuejs/vue', type: 'issue' }
-      ];
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      const headerHTML = mockList.insertAdjacentHTML.mock.calls[0][1];
-      expect(headerHTML).toContain('Collapse all');
-    });
-
-    test('shows expand all button when all repos are collapsed', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' },
-        { id: '2', repo: 'vuejs/vue', type: 'issue' }
-      ];
-
-      const collapsedRepos = new Set(['facebook/react', 'vuejs/vue']);
-
-      renderActivities(
-        mockRenderer,
-        collapsedRepos,
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      const headerHTML = mockList.insertAdjacentHTML.mock.calls[0][1];
-      expect(headerHTML).toContain('Expand all');
-    });
-
-    test('shows mark all as read button when there are unread items', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
       mockState.readItems = [];
-      mockState.showArchive = false;
+      render();
 
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      const headerHTML = mockList.insertAdjacentHTML.mock.calls[0][1];
-      expect(headerHTML).toContain('Mark all as read');
-    });
-
-    test('shows clear archive button in archive mode', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-      mockState.showArchive = true;
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      const headerHTML = mockList.insertAdjacentHTML.mock.calls[0][1];
-      expect(headerHTML).toContain('Clear archive');
-    });
-
-    test('replaces existing header if present', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      const mockExistingHeader = {
-        outerHTML: ''
-      };
-
-      mockList.querySelector.mockReturnValue(mockExistingHeader);
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockExistingHeader.outerHTML).toContain('list-header');
-    });
-
-    test('removes header if it should not be shown', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      const mockExistingHeader = {
-        remove: jest.fn()
-      };
-
-      mockList.querySelector.mockReturnValue(mockExistingHeader);
-
-      // Single repo, all read - no header should be shown
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-      mockState.readItems = ['1'];
-      mockState.showArchive = false;
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockExistingHeader.remove).toHaveBeenCalled();
-    });
-  });
-
-  describe('Event Listener Attachment', () => {
-    test('attaches click event delegation to list', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockList.addEventListener).toHaveBeenCalledWith('click', expect.any(Function));
-    });
-
-    test('attaches keydown event delegation to list', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockList.addEventListener).toHaveBeenCalledWith('keydown', expect.any(Function));
-    });
-
-    test('removes old event listeners before adding new ones', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      const oldListener = jest.fn();
-      mockList._delegationListener = oldListener;
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockList.removeEventListener).toHaveBeenCalledWith('click', oldListener);
-    });
-
-    test('stores reference to delegation listener', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(mockList._delegationListener).toBeDefined();
-      expect(typeof mockList._delegationListener).toBe('function');
-    });
-
-    test('attaches mark all read button listener', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      let buttonCallCount = 0;
-      const mockMarkAllBtn = {
-        addEventListener: jest.fn(),
-        cloneNode: jest.fn(function() {
-          // Return a new mock button that will be used after replaceWith
-          return {
-            addEventListener: jest.fn(),
-            cloneNode: jest.fn()
-          };
-        }),
-        replaceWith: jest.fn()
-      };
-
-      const newButton = mockMarkAllBtn.cloneNode();
-
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activityList') return mockList;
-        if (id === 'markAllReadBtn') {
-          buttonCallCount++;
-          // First call returns original, second call (after replaceWith) returns new
-          return buttonCallCount === 1 ? mockMarkAllBtn : newButton;
-        }
-        return null;
-      });
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-      mockState.readItems = [];
-
-      const handleMarkAllRead = jest.fn();
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        handleMarkAllRead,
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      expect(newButton.addEventListener).toHaveBeenCalledWith('click', handleMarkAllRead);
-    });
-  });
-
-  describe('Header Button Behavior', () => {
-    test('does not crash when header buttons are null', () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      mockFilteredActivities = [
-        { id: '1', repo: 'facebook/react', type: 'pr' }
-      ];
-
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activityList') return mockList;
-        return null; // Return null for all buttons
-      });
-
-      expect(() => {
-        renderActivities(
-          mockRenderer,
-          new Set(),
-          [],
-          jest.fn(),
-          jest.fn(),
-          jest.fn(),
-          jest.fn(),
-          jest.fn(),
-          jest.fn(),
-          jest.fn(),
-          jest.fn()
-        );
-      }).not.toThrow();
-    });
-
-    test('clear archive removes archived items instead of making them unread again', async () => {
-      const mockRenderer = {
-        render: jest.fn(),
-        lastRenderedData: null
-      };
-
-      let buttonCallCount = 0;
-      const originalButton = {
-        addEventListener: jest.fn(),
-        cloneNode: jest.fn()
-      };
-      const newButton = {
-        addEventListener: jest.fn(),
-        cloneNode: jest.fn()
-      };
-      originalButton.cloneNode.mockReturnValue(newButton);
-      originalButton.replaceWith = jest.fn();
-
-      document.getElementById = jest.fn((id) => {
-        if (id === 'activityList') return mockList;
-        if (id === 'clearArchiveBtn') {
-          buttonCallCount++;
-          return buttonCallCount === 1 ? originalButton : newButton;
-        }
-        return null;
-      });
-
-      mockState.showArchive = true;
-      mockState.readItems = ['archived-1'];
-      mockState.allActivities = [
-        { id: 'archived-1', repo: 'facebook/react', type: 'pr' },
-        { id: 'unread-1', repo: 'vuejs/vue', type: 'issue' }
-      ];
-      mockFilteredActivities = [
-        { id: 'archived-1', repo: 'facebook/react', type: 'pr' }
-      ];
-      const mockClearArchive = jest.fn();
-
-      renderActivities(
-        mockRenderer,
-        new Set(),
-        [],
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        jest.fn(),
-        mockClearArchive,
-        jest.fn(),
-        jest.fn(),
-        jest.fn()
-      );
-
-      const clearHandler = newButton.addEventListener.mock.calls.find(([eventName]) => eventName === 'click')?.[1];
-      expect(clearHandler).toBeDefined();
-
-      await clearHandler();
-
-      expect(mockClearArchive).toHaveBeenCalled();
+      expect(list.querySelector('.archive-bar')).toBeNull();
     });
   });
 });

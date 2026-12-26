@@ -5,8 +5,7 @@ import {
   isOffline,
   showOfflineStatus,
   getCachedData,
-  cacheForOffline,
-  showCachedActivities
+  cacheForOffline
 } from '../../shared/offline-manager.js';
 import { setState } from '../../shared/state-manager.js';
 import { filterVisibleActivities } from '../../shared/feed-policy.js';
@@ -50,19 +49,14 @@ export async function loadActivities(
           collapsedRepos: new Set()
         }, { persist: false }); // Don't persist cached data to storage
 
-        // Show cached indicator
-        showCachedActivities(filteredActivities);
         renderActivitiesCallback();
         return;
       } else {
         if (!skipLoadingIndicator) {
           list.innerHTML = `
             <div class="empty-state">
-              <div class="offline-empty">
-                <div class="offline-icon">📡</div>
-                <p>No cached data available</p>
-                <small>Check your connection and try again</small>
-              </div>
+              <p>You're offline</p>
+              <small>Nothing is saved on this device yet. Reconnect to load your feed.</small>
             </div>
           `;
         }
@@ -158,7 +152,7 @@ export async function handleRefresh(loadActivitiesCallback) {
 }
 
 /**
- * Updates the "last updated" timestamp in the footer
+ * Updates the "last updated" timestamp in the menu
  */
 export async function updateLastUpdated() {
   const { lastCheck } = await chrome.storage.sync.get(['lastCheck']);
@@ -174,7 +168,7 @@ export async function updateLastUpdated() {
 }
 
 /**
- * Updates the rate limit display in the footer
+ * Updates the rate limit display in the menu
  * Only shows when remaining API calls are low (<= 1000)
  */
 export function updateRateLimit(rateLimit) {
@@ -188,26 +182,14 @@ export function updateRateLimit(rateLimit) {
     return;
   }
 
-  // Show in yellow warning when low
-  rateLimitInfo.innerHTML = `
-    <svg class="svg-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>
-    </svg>
-    ${rateLimit.remaining}/${rateLimit.limit} API calls remaining
-  `;
+  const minutesUntilReset = rateLimit.reset
+    ? Math.ceil((new Date(rateLimit.reset) - new Date()) / 60000)
+    : 0;
+  const resetText = minutesUntilReset > 0 ? `, resets in ${minutesUntilReset}m` : '';
+
+  rateLimitInfo.textContent = `${rateLimit.remaining} of ${rateLimit.limit} GitHub requests left${resetText}`;
   rateLimitInfo.classList.add('warning');
   rateLimitInfo.classList.remove('hidden');
-
-  // Show when rate limit resets
-  if (rateLimit.reset) {
-    const resetDate = new Date(rateLimit.reset);
-    const now = new Date();
-    const minutesUntilReset = Math.ceil((resetDate - now) / 60000);
-
-    if (minutesUntilReset > 0) {
-      rateLimitInfo.textContent += ` (resets in ${minutesUntilReset}m)`;
-    }
-  }
 }
 
 /**

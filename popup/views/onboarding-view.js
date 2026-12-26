@@ -14,9 +14,12 @@ import { getAccessToken, getWatchedRepos, setAuthSession, setWatchedRepos } from
 import { resolveWatchedRepoInput } from '../../shared/repo-service.js';
 import { CATEGORY_SETTINGS, createCategorySettings } from '../../shared/settings-schema.js';
 import { escapeHtml } from '../../shared/sanitize.js';
+import { createSvg, getActivityTypeIcon, STAR_ICON } from '../../shared/icons.js';
+import { getRepoDisplayParts, REPO_COLOR_COUNT } from '../../shared/repo-colors.js';
 
 // Create onboarding manager instance
 const onboardingManager = new OnboardingManager();
+const SETUP_STEP_LABELS = ['GitHub', 'Repositories', 'Activity'];
 const ONBOARDING_REPO_SOURCE_TYPES = ['mine', 'watched', 'starred', 'participating'];
 
 function getStatusMarkup(type, message) {
@@ -30,15 +33,14 @@ function getConnectedStatusMarkup(username) {
 
   return `
     <div class="token-connected-card">
-      <div class="token-connected-badge">Ready</div>
       <div class="token-connected-title">${connectedLabel}</div>
-      <p class="token-connected-copy">You're done here. Continue to choose repositories for your watchlist.</p>
+      <p class="token-connected-copy">Continue to choose your repositories.</p>
     </div>
   `;
 }
 
 function getAnonymousRepoModeCopy() {
-  return 'You can add public repositories now and connect GitHub later for private repos and a higher API budget.';
+  return 'Public repositories work without GitHub. Connect it later in settings to add private ones.';
 }
 
 async function addWatchedRepoFromInput(rawInput) {
@@ -178,7 +180,7 @@ async function completePendingDeviceAuth(tokenData, elements, options = {}) {
   }
 }
 
-function renderRepoSuggestion(repo) {
+function renderRepoSuggestion(repo, index = 0) {
   const normalizedFullName = repo?.fullName || '';
   const [fullNameOwner = '', fullNameName = ''] = normalizedFullName.split('/');
   const rawOwner = repo?.owner?.login || fullNameOwner || 'unknown';
@@ -194,7 +196,8 @@ function renderRepoSuggestion(repo) {
     : '';
 
   return `
-    <div class="repo-suggestion" data-owner="${owner}" data-name="${name}">
+    <div class="repo-suggestion repo-color-${(index % REPO_COLOR_COUNT) + 1}" data-owner="${owner}" data-name="${name}">
+      <span class="repo-tile" aria-hidden="true">${escapeHtml(getRepoDisplayParts(repoFullName).initial)}</span>
       <div class="repo-info">
         <div class="repo-name">
           <span class="repo-owner">${owner}</span>/<span class="repo-name-text">${name}</span>
@@ -202,10 +205,10 @@ function renderRepoSuggestion(repo) {
         <div class="repo-desc">${description}</div>
         <div class="repo-meta">
           ${language ? `<span class="repo-language">${language}</span>` : ''}
-          ${stars ? `<span class="repo-stars"><svg class="svg-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>${stars}</span>` : ''}
+          ${stars ? `<span class="repo-stars">${createSvg(STAR_ICON, 12, 12)}${stars}</span>` : ''}
         </div>
       </div>
-      <button class="add-repo-btn" data-repo="${escapeHtml(repoFullName)}">+</button>
+      <button class="add-repo-btn" data-repo="${escapeHtml(repoFullName)}" aria-label="Add ${escapeHtml(repoFullName)}">Add</button>
     </div>
   `;
 }
@@ -218,7 +221,6 @@ function renderRepoSuggestion(repo) {
 export async function showOnboarding(loadActivitiesCallback) {
   const onboardingView = document.getElementById('onboardingView');
   const activityList = document.getElementById('activityList');
-  const toolbar = document.querySelector('.toolbar');
   const searchBox = document.getElementById('searchBox');
 
   // Hide main content and show onboarding
@@ -226,7 +228,6 @@ export async function showOnboarding(loadActivitiesCallback) {
     onboardingView.classList.remove('hidden');
   }
   if (activityList) activityList.classList.add('hidden');
-  if (toolbar) toolbar.classList.add('hidden');
   if (searchBox) searchBox.classList.add('hidden');
 
   // Hide entire header during onboarding
@@ -246,15 +247,15 @@ export async function renderOnboardingStep(loadActivitiesCallback) {
 
   let stepContent = '';
 
-  // Progress bar - only show if not on welcome step
   if (progress.showProgress) {
     stepContent = `
-      <div class="onboarding-progress">
-        <div class="progress-bar">
-          <div class="progress-fill"></div>
-        </div>
-        <div class="progress-text">Step ${progress.current} of ${progress.total}</div>
-      </div>
+      <ol class="setup-track" aria-label="Step ${progress.current} of ${progress.total}">
+        ${SETUP_STEP_LABELS.map((label, index) => {
+          const isCurrent = index === progress.current - 1;
+          const stepClass = isCurrent ? 'current' : (index < progress.current - 1 ? 'done' : '');
+          return `<li class="${stepClass}"${isCurrent ? ' aria-current="step"' : ''}>${label}</li>`;
+        }).join('')}
+      </ol>
       <div class="onboarding-content">
     `;
   } else {
@@ -287,75 +288,37 @@ export async function renderOnboardingStep(loadActivitiesCallback) {
   // Navigation buttons
   const isFinalStep = progress.current === progress.total;
   const isTokenStep = currentStep === 'token';
-  const nextButtonText = isTokenStep ? 'Continue' : (isFinalStep ? 'Open Feed' : 'Next');
+  const nextButtonText = isTokenStep ? 'Continue' : (progress.current >= 1 ? 'Next' : 'Get started');
   const tokenStepData = isTokenStep ? await onboardingManager.getStepData('token') : null;
+  // The GitHub step has its own way past it, "Continue without GitHub"
+  const canSkipSetup = progress.showProgress && currentStep !== 'complete' && !isTokenStep;
   const nextButtonDisabled = isTokenStep && !tokenStepData?.validated ? 'disabled' : '';
 
   stepContent += `
     <div class="onboarding-nav">
-      ${progress.current >= 1 ? '<button id="prevBtn" class="onboarding-btn secondary">Previous</button>' : '<div></div>'}
-      <div class="nav-center"></div>
-      ${!isFinalStep ? `<button id="nextBtn" class="onboarding-btn primary" ${nextButtonDisabled}>${nextButtonText}</button>` : '<button id="finishBtn" class="onboarding-btn primary">Open Feed</button>'}
+      ${progress.current >= 1 ? '<button id="prevBtn" class="onboarding-btn secondary">Back</button>' : ''}
+      ${canSkipSetup ? '<button id="skipSetupBtn" class="onboarding-btn link">Skip setup</button>' : ''}
+      ${!isFinalStep ? `<button id="nextBtn" class="onboarding-btn primary" ${nextButtonDisabled}>${nextButtonText}</button>` : '<button id="finishBtn" class="onboarding-btn primary">Open feed</button>'}
     </div>
   `;
 
   onboardingView.innerHTML = stepContent;
 
-  // Set progress bar width programmatically (CSP-compliant)
-  if (progress.showProgress) {
-    const progressFill = onboardingView.querySelector('.progress-fill');
-    if (progressFill) {
-      progressFill.dataset.progress = String(progress.percentage);
-    }
-  }
-
   // Add event listeners for this step
   setupOnboardingStepListeners(currentStep, loadActivitiesCallback);
-
-  // Show/hide footer skip button based on onboarding step
-  const footerSkipBtn = document.getElementById('footerSkipBtn');
-  if (footerSkipBtn) {
-    // Show skip button for repos and categories steps only (token is required)
-    const showSkip = progress.showProgress && currentStep !== 'complete' && currentStep !== 'token';
-    footerSkipBtn.classList.toggle('hidden', !showSkip);
-  }
 }
 
 function renderWelcomeStep() {
   return `
     <div class="onboarding-step welcome-step">
-      <div class="step-icon">
-        <img src="../icons/icon128.png" alt="GitHub DevWatch Icon" width="64" height="64">
-      </div>
-      <h2>Stay on top of the repos that matter.</h2>
-      <p>DevWatch keeps pull requests, issues, and releases in one compact review queue.</p>
-      <div class="feature-list">
-        <div class="feature-item">
-          <span class="feature-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
-            </svg>
-          </span>
-          <span>Browser notifications for new activity</span>
-        </div>
-        <div class="feature-item">
-          <span class="feature-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-            </svg>
-          </span>
-          <span>Regular activity updates from watched repositories</span>
-        </div>
-        <div class="feature-item">
-          <span class="feature-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-          </span>
-          <span>Customizable filters and preferences</span>
-        </div>
-      </div>
-      <p class="step-description">A quick setup and your watchlist is ready.</p>
+      <img class="welcome-icon" src="../icons/icon128.png" alt="" width="64" height="64">
+      <h2>Set up DevWatch</h2>
+      <p>See new pull requests, issues and releases from the repositories you pick.</p>
+      <ol class="setup-outline">
+        <li class="repo-color-1"><strong>Connect GitHub</strong><span>Optional for public repositories</span></li>
+        <li class="repo-color-2"><strong>Add repositories</strong><span>By name, link or npm package</span></li>
+        <li class="repo-color-3"><strong>Choose your activity</strong><span>What to track and when to notify</span></li>
+      </ol>
     </div>
   `;
 }
@@ -382,19 +345,13 @@ async function renderTokenStep() {
   return `
     <div class="onboarding-step token-step">
       <h2>Connect your GitHub account</h2>
-      <p>We'll open GitHub in a new tab and copy your code to the clipboard so it's ready if GitHub asks for it.</p>
-
-      <div class="token-instructions">
-        <h3>Quick setup</h3>
-        <ol>
-          <li>Click <strong>Connect GitHub</strong></li>
-          <li>GitHub opens and DevWatch copies the code for you</li>
-          <li>Approve access on the GitHub page that opens</li>
-          <li>Come back here once GitHub says you're done</li>
-        </ol>
-      </div>
-
       ${isConnected ? '' : `
+        <ol class="token-instructions">
+          <li>Click <strong>Connect GitHub</strong>. GitHub opens in a new tab and your code is copied.</li>
+          <li>Paste the code if GitHub asks for it, then approve access.</li>
+          <li>Come back here once GitHub says you're done.</li>
+        </ol>
+
         <div class="token-input-group">
           <div class="token-code-stack">
             <input
@@ -422,7 +379,7 @@ async function renderTokenStep() {
       <svg class="info-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
       </svg>
-      GitHub access stays in this Chrome profile until you disconnect it or reset DevWatch.
+      Your GitHub sign-in stays in this Chrome profile until you disconnect it.
     </p>
   `;
 }
@@ -551,12 +508,10 @@ export async function renderReposStep() {
 
     return `
       <div class="onboarding-step repos-step">
-        <h2>Build your watchlist</h2>
-        <p class="step-subtitle">Add repos manually, or pull from the same GitHub sources available in settings.</p>
-
+        <h2>Add repositories</h2>
+        
         <div class="popular-repos repo-source-panel">
-          <h3>Add from GitHub</h3>
-          <p class="repo-source-copy">Choose a source to preview repos from your account.</p>
+          <h3>From your GitHub account</h3>
           <div class="repo-source-tabs" id="repoSourceTabs">
             ${ONBOARDING_REPO_SOURCE_TYPES.map(type => renderRepoSourceButton(type, selectedSource)).join('')}
           </div>
@@ -577,7 +532,6 @@ export async function renderReposStep() {
 
         <div class="popular-repos popular-repos-panel">
           <h3>Popular repositories</h3>
-          <p class="repo-source-copy">Quick picks to get started if you want a few broad defaults.</p>
           <div class="repo-suggestions" id="popularRepoSuggestions">
             ${renderRepoSuggestionsContent(visiblePopularRepos, {
               emptyMessage: 'No popular repositories available right now.'
@@ -586,12 +540,12 @@ export async function renderReposStep() {
         </div>
 
         <div class="manual-repo">
-          <h3>Or add one directly</h3>
+          <h3>Add by name</h3>
           <div class="manual-input-group">
             <input
               type="text"
               id="manualRepoInput"
-              placeholder="owner/repo, github.com/owner/repo, or npm package name"
+              placeholder="owner/repo, link or npm package"
               class="repo-input"
             >
             <button id="addManualRepoBtn" class="add-btn">Add</button>
@@ -605,7 +559,7 @@ export async function renderReposStep() {
 
   return `
     <div class="onboarding-step repos-step">
-      <h2>Build your watchlist</h2>
+      <h2>Add repositories</h2>
       ${publicOnlyMode ? `<p class="step-subtitle">${getAnonymousRepoModeCopy()}</p>` : ''}
 
       <div class="popular-repos">
@@ -619,12 +573,12 @@ export async function renderReposStep() {
       </div>
 
       <div class="manual-repo">
-        <h3>Or add one directly</h3>
+        <h3>Add by name</h3>
         <div class="manual-input-group">
           <input
             type="text"
             id="manualRepoInput"
-            placeholder="owner/repo, github.com/owner/repo, or npm package name"
+            placeholder="owner/repo, link or npm package"
             class="repo-input"
           >
           <button id="addManualRepoBtn" class="add-btn">Add</button>
@@ -636,87 +590,34 @@ export async function renderReposStep() {
   `;
 }
 
+function renderCategoryRow({ type, trackId, notifyId, label }) {
+  return `
+    <div class="category-item">
+      <span class="category-icon">${createSvg(getActivityTypeIcon(type), 18, 18)}</span>
+      <h3>${label}</h3>
+      <label class="toggle-label">
+        <input type="checkbox" id="${trackId}" class="toggle-checkbox" aria-label="Track ${label.toLowerCase()}" checked>
+        <span class="toggle-switch"></span>
+      </label>
+      <label class="toggle-label">
+        <input type="checkbox" id="${notifyId}" class="toggle-checkbox" aria-label="Notify about ${label.toLowerCase()}">
+        <span class="toggle-switch"></span>
+      </label>
+    </div>
+  `;
+}
+
 function renderCategoriesStep() {
   return `
     <div class="onboarding-step categories-step">
-      <h2>Choose what shows up</h2>
-      <p class="step-subtitle">Pick activity types and notification behavior</p>
-
+      <h2>Choose your activity</h2>
       <div class="categories-list">
-        <div class="category-item" data-category="pullRequests">
-          <div class="category-icon pr-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/>
-            </svg>
-          </div>
-          <div class="category-info">
-            <h3>Pull Requests</h3>
-            <p>New PRs and updates</p>
-          </div>
-          <div class="category-controls">
-            <label class="toggle-label">
-              <span>Track</span>
-              <input type="checkbox" id="pullRequests" class="toggle-checkbox" checked>
-              <span class="toggle-switch"></span>
-            </label>
-            <label class="toggle-label">
-              <span>Notify</span>
-              <input type="checkbox" id="pullRequestsNotifications" class="toggle-checkbox">
-              <span class="toggle-switch"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="category-item" data-category="issues">
-          <div class="category-icon issues-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>
-            </svg>
-          </div>
-          <div class="category-info">
-            <h3>Issues</h3>
-            <p>New issues and comments</p>
-          </div>
-          <div class="category-controls">
-            <label class="toggle-label">
-              <span>Track</span>
-              <input type="checkbox" id="issues" class="toggle-checkbox" checked>
-              <span class="toggle-switch"></span>
-            </label>
-            <label class="toggle-label">
-              <span>Notify</span>
-              <input type="checkbox" id="issuesNotifications" class="toggle-checkbox">
-              <span class="toggle-switch"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="category-item" data-category="releases">
-          <div class="category-icon releases-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
-            </svg>
-          </div>
-          <div class="category-info">
-            <h3>Releases</h3>
-            <p>New version releases</p>
-          </div>
-          <div class="category-controls">
-            <label class="toggle-label">
-              <span>Track</span>
-              <input type="checkbox" id="releases" class="toggle-checkbox" checked>
-              <span class="toggle-switch"></span>
-            </label>
-            <label class="toggle-label">
-              <span>Notify</span>
-              <input type="checkbox" id="releasesNotifications" class="toggle-checkbox">
-              <span class="toggle-switch"></span>
-            </label>
-          </div>
-        </div>
+        <div class="category-heading" aria-hidden="true"><span>Track</span><span>Notify</span></div>
+        ${renderCategoryRow({ type: 'pr', trackId: 'pullRequests', notifyId: 'pullRequestsNotifications', label: 'Pull requests' })}
+        ${renderCategoryRow({ type: 'issue', trackId: 'issues', notifyId: 'issuesNotifications', label: 'Issues' })}
+        ${renderCategoryRow({ type: 'release', trackId: 'releases', notifyId: 'releasesNotifications', label: 'Releases' })}
       </div>
-
-      <p class="step-note">You can fine-tune everything later in settings.</p>
+      <p>You can change this later in settings.</p>
     </div>
   `;
 }
@@ -724,82 +625,8 @@ function renderCategoriesStep() {
 function renderCompleteStep() {
   return `
     <div class="onboarding-step complete-step">
-      <div class="step-icon">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
-        </svg>
-      </div>
-      <h2>You're All Set!</h2>
-      <p>GitHub DevWatch is now configured and ready to help you stay updated.</p>
-
-      <div class="next-steps">
-        <h3>What's next?</h3>
-        <div class="tips-grid">
-          <div class="tip-item">
-            <div class="tip-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-              </svg>
-            </div>
-            <div class="tip-content">
-              <strong>Pin important repos</strong>
-              <p>You can pin repositories to prioritize them at the top of your feed</p>
-            </div>
-          </div>
-
-          <div class="tip-item">
-            <div class="tip-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" x2="22" y1="2" y2="22"/>
-              </svg>
-            </div>
-            <div class="tip-content">
-              <strong>Mute or snooze repos</strong>
-              <p>Mute noisy repositories permanently, or snooze them temporarily</p>
-            </div>
-          </div>
-
-          <div class="tip-item">
-            <div class="tip-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22.54 12.43-10 4.58a2 2 0 0 1-1.66 0l-9.4-4.3"/><path d="m22.54 16.43-10 4.58a2 2 0 0 1-1.66 0l-9.4-4.3"/>
-              </svg>
-            </div>
-            <div class="tip-content">
-              <strong>Import starred/watched repos</strong>
-              <p>Quickly import repositories you've starred or are watching on GitHub</p>
-            </div>
-          </div>
-
-          <div class="tip-item">
-            <div class="tip-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
-            </div>
-            <div class="tip-content">
-              <strong>Filter and search</strong>
-              <p>Use the search bar to filter through your activity feed quickly</p>
-            </div>
-          </div>
-
-          <div class="tip-item">
-            <div class="tip-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>
-              </svg>
-            </div>
-            <div class="tip-content">
-              <strong>Use the archive</strong>
-              <p>Archive old activity to keep your feed clean and focused on recent updates</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="final-tips">
-        <p><strong>Pro tip:</strong> You can always restart this setup from the settings page if you want to make changes.</p>
-      </div>
+      <h2>Setup is done</h2>
+      <p>New activity from your repositories will show up in the feed.</p>
     </div>
   `;
 }
@@ -809,6 +636,7 @@ export async function setupOnboardingStepListeners(currentStep, loadActivitiesCa
   const prevBtn = document.getElementById('prevBtn');
   const nextBtn = document.getElementById('nextBtn');
   const finishBtn = document.getElementById('finishBtn');
+  const skipSetupBtn = document.getElementById('skipSetupBtn');
 
   prevBtn?.addEventListener('click', async () => {
     await onboardingManager.previousStep();
@@ -816,7 +644,12 @@ export async function setupOnboardingStepListeners(currentStep, loadActivitiesCa
   });
 
   nextBtn?.addEventListener('click', async () => {
-    await handleNextStep();
+    await handleNextStep(loadActivitiesCallback);
+  });
+
+  skipSetupBtn?.addEventListener('click', async () => {
+    await onboardingManager.completeOnboarding();
+    exitOnboarding(loadActivitiesCallback);
   });
 
   finishBtn?.addEventListener('click', async () => {
@@ -1082,7 +915,7 @@ function attachRepoButtonListeners() {
 
       // Add loading state
       btn.classList.add('loading');
-      btn.textContent = '...';
+      btn.textContent = 'Adding';
 
       try {
         const result = await addWatchedRepoFromInput(repo);
@@ -1091,20 +924,20 @@ function attachRepoButtonListeners() {
           btn.classList.remove('loading');
           btn.classList.add('added');
           btn.disabled = true;
-          btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          btn.textContent = 'Added';
         } else {
           btn.classList.remove('loading');
-          btn.textContent = '✗';
+          btn.textContent = 'Failed';
           setTimeout(() => {
-            btn.textContent = '+';
+            btn.textContent = 'Add';
           }, 2000);
         }
       } catch (error) {
         console.error('Error adding repository:', error);
         btn.classList.remove('loading');
-        btn.textContent = '✗';
+        btn.textContent = 'Failed';
         setTimeout(() => {
-          btn.textContent = '+';
+          btn.textContent = 'Add';
         }, 2000);
       }
     });
@@ -1251,7 +1084,7 @@ async function saveCategoriesStep() {
   await chrome.storage.sync.set(createCategorySettings(filters, notifications));
 }
 
-export async function handleNextStep() {
+export async function handleNextStep(loadActivitiesCallback) {
   const currentStep = await onboardingManager.getCurrentStep();
 
   // Save step data before proceeding
@@ -1275,13 +1108,12 @@ export async function handleNextStep() {
   }
 
   await onboardingManager.nextStep();
-  await renderOnboardingStep();
+  await renderOnboardingStep(loadActivitiesCallback);
 }
 
 export function exitOnboarding(loadActivitiesCallback) {
   const onboardingView = document.getElementById('onboardingView');
   const activityList = document.getElementById('activityList');
-  const toolbar = document.querySelector('.toolbar');
   const header = document.querySelector('header');
 
   // Show main content and hide onboarding
@@ -1289,14 +1121,7 @@ export function exitOnboarding(loadActivitiesCallback) {
     onboardingView.classList.add('hidden');
   }
   if (activityList) activityList.classList.remove('hidden');
-  if (toolbar) toolbar.classList.remove('hidden');
   if (header) header.classList.remove('hidden');
-
-  // Hide footer skip button when exiting onboarding
-  const footerSkipBtn = document.getElementById('footerSkipBtn');
-  if (footerSkipBtn) {
-    footerSkipBtn.classList.add('hidden');
-  }
 
   // Load normal activities
   if (loadActivitiesCallback) {

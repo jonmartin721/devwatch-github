@@ -365,7 +365,7 @@ class StateManager {
    * Get filtered activities based on current filters
    * @returns {Array<Object>} Filtered activities
    */
-  getFilteredActivities() {
+  getFilteredActivities(overrides = {}) {
     const {
       allActivities,
       currentFilter,
@@ -375,7 +375,7 @@ class StateManager {
       mutedRepos,
       snoozedRepos,
       itemExpiryHours
-    } = this.state;
+    } = { ...this.state, ...overrides };
 
     const excludedRepos = getExcludedRepos(mutedRepos, snoozedRepos);
 
@@ -387,6 +387,21 @@ class StateManager {
       showArchive,
       readItems
     });
+  }
+
+  /**
+   * Count what each filter tab would show, with the current search and archive applied
+   * @returns {{all: number, pr: number, issue: number, release: number}}
+   */
+  getFilterCounts() {
+    const counts = { all: 0, pr: 0, issue: 0, release: 0 };
+
+    this.getFilteredActivities({ currentFilter: 'all' }).forEach(({ type }) => {
+      counts.all += 1;
+      if (type in counts) counts[type] += 1;
+    });
+
+    return counts;
   }
 
   /**

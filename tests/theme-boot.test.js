@@ -50,18 +50,18 @@ describe('theme boot', () => {
     expect(document.documentElement.style.colorScheme).toBe('dark');
   });
 
-  test('falls back to system + polar when nothing is cached or stored', async () => {
+  test('falls back to dark + polar when nothing is cached or stored', async () => {
     chrome.storage.sync.get.mockImplementation((keys, callback) => {
       callback({});
     });
 
     await loadThemeBootModule();
 
-    expect(document.documentElement.classList.contains('dark-mode')).toBe(false);
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
+    expect(document.documentElement.classList.contains('dark-mode')).toBe(true);
+    expect(document.body.classList.contains('dark-mode')).toBe(true);
     expect(document.documentElement.getAttribute('data-color-theme')).toBe('polar');
     expect(document.body.getAttribute('data-color-theme')).toBe('polar');
-    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
   });
 
   test('keeps a theme picked after load when the system color scheme changes', async () => {

@@ -3,18 +3,20 @@
  * @param {Function} handleRefreshCallback - Callback for refresh action (r key)
  * @param {Function} toggleSearchCallback - Callback for search toggle (s key)
  * @param {Function} toggleArchiveCallback - Callback for archive toggle (a key)
+ * @param {Function} closeMenuCallback - Closes the menu on Escape, returns true if it was open
  */
 export function setupKeyboardNavigation(
   handleRefreshCallback,
   toggleSearchCallback,
-  toggleArchiveCallback
+  toggleArchiveCallback,
+  closeMenuCallback
 ) {
   const searchBox = document.getElementById('searchBox');
 
   // Handle keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    // Only handle shortcuts when not in input fields
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+    // Letter shortcuts would swallow typing, so inputs only keep Escape
+    if (e.key !== 'Escape' && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
       return;
     }
 
@@ -41,7 +43,10 @@ export function setupKeyboardNavigation(
         }
         break;
       case 'Escape':
-        if (searchBox && !searchBox.classList.contains('hidden')) {
+        if (closeMenuCallback?.()) {
+          e.preventDefault();
+        } else if (searchBox && !searchBox.classList.contains('hidden')) {
+          e.preventDefault();
           toggleSearchCallback();
         }
         break;

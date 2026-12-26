@@ -20,7 +20,7 @@ describe('Snooze Controller', () => {
     renderSnoozedRepos([]);
 
     const container = document.getElementById('snoozedReposList');
-    expect(container.innerHTML).toContain('No repositories are currently snoozed');
+    expect(container.innerHTML).toContain('No snoozed repositories');
   });
 
   test('renderSnoozedRepos displays active snoozes', () => {

@@ -21,6 +21,7 @@ jest.unstable_mockModule('../shared/utils.js', () => ({
 }));
 
 jest.unstable_mockModule('../shared/icons.js', () => ({
+  CHECK_ICON: 'check-icon',
   STAR_ICON: 'star-icon',
   createSvg: jest.fn(() => '<svg></svg>')
 }));
@@ -408,7 +409,7 @@ describe('import-controller', () => {
       filterImportRepos();
 
       expect(repoCount.textContent).toBe('1');
-      expect(reposContainer.innerHTML).toContain('facebook/react');
+      expect(reposContainer.textContent).toContain('facebook/react');
     });
 
     test('filters repos by description', () => {
@@ -425,7 +426,7 @@ describe('import-controller', () => {
       filterImportRepos();
 
       expect(repoCount.textContent).toBe('1');
-      expect(reposContainer.innerHTML).toContain('microsoft/typescript');
+      expect(reposContainer.textContent).toContain('microsoft/typescript');
     });
 
     test('shows no results message when no matches', () => {
@@ -680,7 +681,7 @@ describe('import-controller', () => {
 
       // Language "Unknown" should not be displayed (better UX)
       expect(reposContainer.innerHTML).not.toContain('Unknown');
-      expect(reposContainer.innerHTML).toContain('owner/repo1');
+      expect(reposContainer.textContent).toContain('owner/repo1');
     });
 
     test('handles watched repos in different formats', async () => {

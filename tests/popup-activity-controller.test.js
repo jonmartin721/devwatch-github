@@ -56,7 +56,7 @@ describe('Activity Controller', () => {
     updateRateLimit(rateLimit);
 
     const info = document.getElementById('rateLimitInfo');
-    expect(info.innerHTML).toContain('500/5000');
+    expect(info.innerHTML).toContain('500 of 5000 GitHub requests left');
   });
 
   test('updateRateLimit hides when high', () => {

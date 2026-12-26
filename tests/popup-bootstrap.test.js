@@ -22,7 +22,6 @@ const mockToggleRepoCollapseController = jest.fn();
 const mockTogglePinRepoController = jest.fn();
 const mockSnoozeRepoController = jest.fn();
 const mockSnoozeRepoWithAnimationController = jest.fn();
-const mockMarkAsRead = jest.fn();
 const mockMarkAsReadWithAnimation = jest.fn();
 const mockMarkRepoAsRead = jest.fn();
 const mockHandleMarkAllReadController = jest.fn();
@@ -33,7 +32,7 @@ const mockRenderActivitiesView = jest.fn();
 const mockShowOnboarding = jest.fn();
 const mockExitOnboarding = jest.fn();
 const mockToggleDarkMode = jest.fn();
-const mockUpdateDarkModeIcon = jest.fn();
+const mockUpdateDarkModeLabel = jest.fn();
 
 let subscribedCallback = null;
 
@@ -49,7 +48,8 @@ const popupState = {
 
 jest.unstable_mockModule('../shared/utils.js', () => ({
   applyTheme: mockApplyTheme,
-  applyColorTheme: mockApplyColorTheme
+  applyColorTheme: mockApplyColorTheme,
+  DEFAULT_THEME: 'dark'
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
@@ -70,7 +70,8 @@ jest.unstable_mockModule('../shared/offline-manager.js', () => ({
 jest.unstable_mockModule('../shared/state-manager.js', () => ({
   stateManager: {
     initialize: mockStateManagerInitialize,
-    getFilteredActivities: jest.fn(() => [])
+    getFilteredActivities: jest.fn(() => []),
+    getFilterCounts: jest.fn(() => ({ all: 0, pr: 0, issue: 0, release: 0 }))
   },
   useState: mockUseState,
   setState: mockSetState,
@@ -109,7 +110,6 @@ jest.unstable_mockModule('../popup/controllers/repository-controller.js', () => 
   togglePinRepo: mockTogglePinRepoController,
   snoozeRepo: mockSnoozeRepoController,
   snoozeRepoWithAnimation: mockSnoozeRepoWithAnimationController,
-  markAsRead: mockMarkAsRead,
   markAsReadWithAnimation: mockMarkAsReadWithAnimation,
   markRepoAsRead: mockMarkRepoAsRead,
   handleMarkAllRead: mockHandleMarkAllReadController,
@@ -132,13 +132,12 @@ jest.unstable_mockModule('../popup/views/onboarding-view.js', () => ({
 
 jest.unstable_mockModule('../popup/controllers/theme-controller.js', () => ({
   toggleDarkMode: mockToggleDarkMode,
-  updateDarkModeIcon: mockUpdateDarkModeIcon
+  updateDarkModeLabel: mockUpdateDarkModeLabel
 }));
 
 function renderPopupDom() {
   document.body.innerHTML = `
     <header class="hidden"></header>
-    <div class="toolbar hidden"></div>
     <div id="activityList" class="hidden"></div>
     <div id="errorMessage"></div>
     <div id="searchBox" class="hidden"></div>
@@ -146,7 +145,6 @@ function renderPopupDom() {
     <button id="darkModeBtn"></button>
     <button id="settingsLink"></button>
     <button id="helpBtn"></button>
-    <button id="footerSkipBtn"></button>
     <button id="searchBtn"></button>
     <button id="archiveBtn"></button>
     <input id="searchInput" />
@@ -208,7 +206,6 @@ beforeEach(async () => {
   mockTogglePinRepoController.mockResolvedValue();
   mockSnoozeRepoController.mockResolvedValue();
   mockSnoozeRepoWithAnimationController.mockResolvedValue();
-  mockMarkAsRead.mockResolvedValue();
   mockMarkAsReadWithAnimation.mockResolvedValue();
   mockMarkRepoAsRead.mockResolvedValue();
   mockHandleMarkAllReadController.mockResolvedValue();
@@ -234,13 +231,11 @@ describe('popup bootstrap integration', () => {
     expect(mockSetupKeyboardNavigationController).toHaveBeenCalled();
     expect(mockSetupOfflineListeners).toHaveBeenCalled();
     expect(document.querySelector('header').classList.contains('hidden')).toBe(false);
-    expect(document.querySelector('.toolbar').classList.contains('hidden')).toBe(false);
     expect(document.getElementById('activityList').classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('footerSkipBtn').classList.contains('hidden')).toBe(true);
     expect(document.getElementById('repoCount').textContent).toBe('2 repos');
     expect(mockApplyTheme).toHaveBeenCalledWith('dark');
     expect(mockApplyColorTheme).toHaveBeenCalledWith('graphite');
-    expect(mockUpdateDarkModeIcon).toHaveBeenCalled();
+    expect(mockUpdateDarkModeLabel).toHaveBeenCalled();
   });
 
   test('shows onboarding instead of loading activities when setup is incomplete', async () => {
@@ -332,15 +327,5 @@ describe('popup bootstrap integration', () => {
     mockIsOffline.mockReturnValue(false);
     await window.handleRefresh();
     expect(mockHandleRefreshController).toHaveBeenCalled();
-  });
-
-  test('footer skip button completes onboarding and exits back to the feed', async () => {
-    await firePopupLoad();
-
-    document.getElementById('footerSkipBtn').click();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(mockOnboardingComplete).toHaveBeenCalled();
   });
 });

@@ -458,7 +458,7 @@ describe('options interactions', () => {
     expect(document.getElementById('itemExpiryEnabled').checked).toBe(true);
     expect(document.getElementById('itemExpiryInputRow').classList.contains('d-none')).toBe(false);
     expect(document.getElementById('sidebarAuthAccount').textContent).toBe('@octocat');
-    expect(document.getElementById('sidebarRateLimitValue').textContent).toBe('1234/5000 left');
+    expect(document.getElementById('sidebarRateLimitValue').textContent).toBe('1234 of 5000 requests left');
     expect(mockRenderSnoozedRepos).toHaveBeenCalledWith([]);
   });
 
@@ -560,31 +560,6 @@ describe('options interactions', () => {
   test('options hide utilities override later component display rules', () => {
     expect(optionsStyles).toMatch(/\.hidden\s*\{[\s\S]*display:\s*none\s*!important;/);
     expect(optionsStyles).toMatch(/\.d-none\s*\{[\s\S]*display:\s*none\s*!important;/);
-  });
-
-  test('setup inline links use the themed link treatment', () => {
-    expect(optionsStyles).toMatch(/\.setup-inline-link\s*\{[\s\S]*font-weight:\s*600/);
-    expect(optionsStyles).toMatch(/\.setup-inline-link:focus-visible\s*\{[\s\S]*outline:\s*2px solid var\(--link-color\)/);
-  });
-
-  test('setup connection status actions share the same pill language', () => {
-    expect(optionsStyles).toMatch(/\.github-disconnect-btn\s*\{[\s\S]*border-radius:\s*999px/);
-    expect(optionsStyles).toMatch(/\.github-disconnect-btn\s*\{[\s\S]*background:\s*var\(--error-bg\)/);
-    expect(optionsStyles).toMatch(/\.github-disconnect-btn\s*\{[\s\S]*color:\s*var\(--error-text\)/);
-    expect(optionsStyles).toMatch(/\.github-connect-status-row\s*\{[\s\S]*justify-content:\s*space-between/);
-    expect(optionsStyles).toMatch(/\.github-connect-inline-help\s*\{[\s\S]*flex-direction:\s*column/);
-    expect(optionsStyles).toMatch(/\.github-connect-card\.is-connected [\s\S]*\.github-connect-flow[\s\S]*display:\s*none/);
-  });
-
-  test('popular repositories are tucked behind a toggleable utility panel', () => {
-    expect(optionsStyles).toMatch(/\.popular-repos-panel\.show\s*\{[\s\S]*max-height:\s*520px/);
-    expect(optionsStyles).toMatch(/\.import-btn\.active\s*\{[\s\S]*border-color:\s*var\(--border-hover\)/);
-  });
-
-  test('import selection and focus styles use themed treatment instead of default outlines', () => {
-    expect(optionsStyles).toMatch(/\.repo-item\.import-variant\.selected\s*\{[\s\S]*rgba\(16,\s*185,\s*129,\s*0\.12\)/);
-    expect(optionsStyles).toMatch(/\.repo-item\.import-variant:focus\s*\{[\s\S]*outline:\s*none/);
-    expect(optionsStyles).toMatch(/\.repo-item\.import-variant:focus-visible\s*\{[\s\S]*box-shadow:/);
   });
 
   test('clears cache data and handles destructive actions', async () => {

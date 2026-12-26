@@ -22,7 +22,7 @@ Best for people who follow several repos and want one local review queue instead
 - **Direct API Access** - Talks to GitHub directly, with optional npm registry lookups only when you use package-name import
 
 <div align="center">
-  <img src="screenshots/full-tagline.png" alt="GitHub Devwatch - Track your repositories" width="800">
+  <img src="screenshots/store-1-feed.png" alt="GitHub Devwatch popup with new PRs, issues and releases grouped by repository" width="800">
 </div>
 
 ## Requirements

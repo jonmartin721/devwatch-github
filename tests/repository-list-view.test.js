@@ -65,18 +65,17 @@ describe('repository-list-view', () => {
     test('should render empty state when no repos exist', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
-      expect(repoList.querySelector('.empty-repos-card')).not.toBeNull();
-      expect(repoList.textContent).toContain('No Repositories Yet');
+      expect(repoList.querySelector('.empty-repos')).not.toBeNull();
+      expect(repoList.textContent).toContain('No repositories yet');
       expect(paginationControls.classList.contains('hidden')).toBe(true);
       expect(hidePinnedToggleBtn.hidden).toBe(true);
       expect(repoCountBadge.textContent).toBe('0');
     });
 
-    test('should show helpful message in empty state', () => {
+    test('empty state says how to add repositories', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
-      expect(repoList.textContent).toContain('Add button above');
-      expect(repoList.textContent).toContain('Import from GitHub');
+      expect(repoList.textContent).toContain('Add one by name above');
     });
   });
 
@@ -380,7 +379,7 @@ describe('repository-list-view', () => {
       mockState.searchQuery = 'nonexistent';
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
-      expect(repoList.textContent).toContain('No repositories match your search');
+      expect(repoList.textContent).toContain('No matching repositories');
       expect(paginationControls.classList.contains('hidden')).toBe(true);
     });
   });
@@ -460,7 +459,7 @@ describe('repository-list-view', () => {
     test('should call onRemove when remove button is clicked', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
-      const removeBtn = repoList.querySelector('button.danger');
+      const removeBtn = repoList.querySelector('.remove-btn');
       removeBtn.click();
 
       expect(mockOnRemove).toHaveBeenCalledWith('facebook/react');
@@ -471,7 +470,7 @@ describe('repository-list-view', () => {
 
       const pinBtn = repoList.querySelector('.pin-btn');
       const muteBtn = repoList.querySelector('.mute-btn');
-      const removeBtn = repoList.querySelector('button.danger');
+      const removeBtn = repoList.querySelector('.remove-btn');
 
       // Should not throw
       pinBtn.click();

@@ -171,6 +171,13 @@ describe('state-manager', () => {
       expect(filtered.every(a => a.type === 'pr')).toBe(true);
     });
 
+    test('counts every type whichever filter is selected', () => {
+      stateManager.state.currentFilter = 'pr';
+
+      expect(stateManager.getFilterCounts()).toEqual({ all: 3, pr: 2, issue: 0, release: 1 });
+      expect(stateManager.state.currentFilter).toBe('pr');
+    });
+
     test('filters by search query', () => {
       stateManager.state.searchQuery = 'bug';
       const filtered = getFilteredActivities();

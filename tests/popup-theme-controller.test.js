@@ -1,17 +1,11 @@
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 
 // Import after jest is available
-const { toggleDarkMode, updateDarkModeIcon } = await import('../popup/controllers/theme-controller.js');
+const { toggleDarkMode, updateDarkModeLabel } = await import('../popup/controllers/theme-controller.js');
 
 describe('Theme Controller', () => {
   beforeEach(() => {
-    document.body.innerHTML = `
-      <button id="darkModeBtn">
-        <span class="system-icon">⚙️</span>
-        <span class="moon-icon">🌙</span>
-        <span class="sun-icon">☀️</span>
-      </button>
-    `;
+    document.body.innerHTML = '<button id="darkModeBtn">Light mode</button>';
 
     global.chrome = {
       storage: {
@@ -50,21 +44,22 @@ describe('Theme Controller', () => {
     });
   });
 
-  describe('updateDarkModeIcon', () => {
-    test('updates icon visibility based on theme', async () => {
-      await updateDarkModeIcon();
+  describe('updateDarkModeLabel', () => {
+    test.each([
+      ['light', 'Dark mode'],
+      ['dark', 'Light mode']
+    ])('names the look it switches to (%s)', async (theme, label) => {
+      chrome.storage.sync.get = jest.fn((keys, callback) => callback({ theme }));
 
-      const moonIcon = document.querySelector('.moon-icon');
-      const sunIcon = document.querySelector('.sun-icon');
+      await updateDarkModeLabel();
 
-      expect(moonIcon).toBeTruthy();
-      expect(sunIcon).toBeTruthy();
+      expect(document.getElementById('darkModeBtn').textContent).toBe(label);
     });
 
     test('handles missing button gracefully', async () => {
       document.body.innerHTML = '';
 
-      await expect(updateDarkModeIcon()).resolves.not.toThrow();
+      await expect(updateDarkModeLabel()).resolves.not.toThrow();
     });
   });
 });

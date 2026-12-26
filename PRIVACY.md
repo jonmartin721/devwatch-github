@@ -82,7 +82,7 @@ When you add a repository by NPM package name, the extension communicates with t
 
 ### Google Fonts
 
-The popup and settings pages load the Inter font from Google Fonts (fonts.googleapis.com and fonts.gstatic.com):
+The popup and settings pages load the Mona Sans font from Google Fonts (fonts.googleapis.com and fonts.gstatic.com):
 
 - Google receives the request, including your IP address
 - No GitHub data, settings or activity is sent

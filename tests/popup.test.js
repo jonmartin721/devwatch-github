@@ -4,6 +4,7 @@ const {
   toggleSearch,
   toggleArchive
 } = await import('../popup/popup.js');
+const { stateManager, useState } = await import('../shared/state-manager.js');
 
 describe('Popup Main Functions', () => {
   beforeEach(() => {
@@ -16,11 +17,7 @@ describe('Popup Main Functions', () => {
       <button id="archiveBtn"></button>
       <div id="activityList"></div>
       <div id="errorMessage"></div>
-      <div class="toolbar">
-        <div class="filter-buttons">
-          <button class="filter-btn active" data-type="all">All</button>
-        </div>
-      </div>
+      <button class="filter-btn active" data-type="all">All</button>
     `;
 
     // Mock state manager
@@ -97,24 +94,14 @@ describe('Popup Main Functions', () => {
   });
 
   describe('toggleArchive', () => {
-    test('enables archive mode when disabled', () => {
-      const archiveBtn = document.getElementById('archiveBtn');
+    test('switches between the feed and the archive', () => {
+      stateManager.initialized = true;
 
       toggleArchive();
+      expect(useState().showArchive).toBe(true);
 
-      expect(archiveBtn.classList.contains('active')).toBe(true);
-    });
-
-    test('toggles active class on button', () => {
-      const archiveBtn = document.getElementById('archiveBtn');
-
-      // Initially button should not be active
-      expect(archiveBtn.classList.contains('active')).toBe(false);
-
-      // First toggle - button state depends on state manager
       toggleArchive();
-      // The button class is toggled based on state, just verify it was called
-      expect(archiveBtn).toBeDefined();
+      expect(useState().showArchive).toBe(false);
     });
   });
 });

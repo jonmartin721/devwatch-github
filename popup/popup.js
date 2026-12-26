@@ -1,4 +1,4 @@
-import { applyTheme, applyColorTheme } from '../shared/utils.js';
+import { applyTheme, applyColorTheme, DEFAULT_THEME } from '../shared/utils.js';
 import { getSyncItem, getWatchedRepos } from '../shared/storage-helpers.js';
 import { showError } from '../shared/error-handler.js';
 import {
@@ -21,7 +21,6 @@ import {
   togglePinRepo as togglePinRepoController,
   snoozeRepo as snoozeRepoController,
   snoozeRepoWithAnimation as snoozeRepoWithAnimationController,
-  markAsRead,
   markAsReadWithAnimation,
   markRepoAsRead,
   handleMarkAllRead as handleMarkAllReadController,
@@ -31,19 +30,21 @@ import {
   setupKeyboardNavigation as setupKeyboardNavigationController,
   updateFilterButtonAria
 } from './controllers/keyboard-controller.js';
+import { closeMenu, isMenuOpen, setupMenu, updateMenu } from './controllers/menu-controller.js';
+import { toggleDarkMode, updateDarkModeLabel } from './controllers/theme-controller.js';
 
 // Import views
 import { renderActivities as renderActivitiesView } from './views/activity-list-view.js';
-import {
-  showOnboarding,
-  exitOnboarding
-} from './views/onboarding-view.js';
+import { showOnboarding } from './views/onboarding-view.js';
 
 // Onboarding manager
 const onboardingManager = new OnboardingManager();
 
 // Optimized DOM renderer
 let activityRenderer = null;
+
+// Watched repository names in list order, which decides each repository's color
+let watchedRepoNames = [];
 
 async function initializePopup() {
   try {
@@ -71,19 +72,8 @@ async function initializePopup() {
     if (await onboardingManager.isInOnboarding()) {
       await showOnboarding(() => loadActivities());
     } else {
-      // Show main UI elements when not in onboarding
-      const header = document.querySelector('header');
-      const toolbar = document.querySelector('.toolbar');
-      const activityList = document.getElementById('activityList');
-      if (header) header.classList.remove('hidden');
-      if (toolbar) toolbar.classList.remove('hidden');
-      if (activityList) activityList.classList.remove('hidden');
-
-      // Ensure skip button is hidden when not in onboarding
-      const footerSkipBtn = document.getElementById('footerSkipBtn');
-      if (footerSkipBtn) {
-        footerSkipBtn.classList.add('hidden');
-      }
+      document.querySelector('header')?.classList.remove('hidden');
+      document.getElementById('activityList')?.classList.remove('hidden');
 
       loadActivities();
     }
@@ -104,16 +94,14 @@ if (typeof document !== 'undefined') {
 }
 
 function setupEventListeners() {
-  const darkModeBtn = document.getElementById('darkModeBtn');
-
   document.getElementById('refreshBtn').addEventListener('click', handleRefresh);
+  document.getElementById('searchBtn').addEventListener('click', toggleSearch);
 
-  if (darkModeBtn) {
-    darkModeBtn.addEventListener('click', () => {
-      toggleDarkMode();
-    });
-  }
-
+  setupMenu();
+  document.getElementById('markAllReadBtn')?.addEventListener('click', handleMarkAllRead);
+  document.getElementById('collapseAllBtn')?.addEventListener('click', handleCollapseAll);
+  document.getElementById('archiveBtn').addEventListener('click', toggleArchive);
+  document.getElementById('darkModeBtn')?.addEventListener('click', () => toggleDarkMode());
   document.getElementById('settingsLink').addEventListener('click', () => {
     chrome.runtime.openOptionsPage();
   });
@@ -121,45 +109,27 @@ function setupEventListeners() {
     chrome.tabs.create({ url: 'https://github.com/jonmartin721/devwatch-github#readme' });
   });
 
-  // Footer skip setup button
-  const footerSkipBtn = document.getElementById('footerSkipBtn');
-  if (footerSkipBtn) {
-    footerSkipBtn.addEventListener('click', async () => {
-      await onboardingManager.completeOnboarding();
-      exitOnboarding(() => loadActivities());
-    });
-  }
-
-  // Toolbar buttons
-  document.getElementById('searchBtn').addEventListener('click', toggleSearch);
-  document.getElementById('archiveBtn').addEventListener('click', toggleArchive);
-
-  // Search input
   document.getElementById('searchInput').addEventListener('input', (e) => {
     setState({ searchQuery: e.target.value.toLowerCase() });
   });
 
   document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
+    btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-      e.target.classList.add('active');
-      setState({ currentFilter: e.target.dataset.type });
+      btn.classList.add('active');
+      setState({ currentFilter: btn.dataset.type });
     });
   });
 
-  // Load theme preference - detect system theme on first load
+  // Load the theme, and save the default the first time the popup opens
   loadAndApplyThemes().catch(error => {
     console.error('Failed to load theme preferences:', error);
   });
-
-  }
-
-// Theme functions now imported from controllers/theme-controller.js
-import { toggleDarkMode, updateDarkModeIcon } from './controllers/theme-controller.js';
+}
 
 async function loadAndApplyThemes() {
   const savedTheme = await getSyncItem('theme', null);
-  let theme = savedTheme ?? 'system';
+  const theme = savedTheme ?? DEFAULT_THEME;
 
   if (savedTheme === null) {
     await chrome.storage.sync.set({ theme });
@@ -170,10 +140,7 @@ async function loadAndApplyThemes() {
   const colorTheme = await getSyncItem('colorTheme', 'polar');
   applyColorTheme(colorTheme);
 
-  // Small delay so the icon swap runs after the theme class is on <body>
-  setTimeout(() => {
-    updateDarkModeIcon();
-  }, 50);
+  await updateDarkModeLabel();
 }
 
 // Wrapper for handleRefresh to pass loadActivities callback
@@ -181,10 +148,8 @@ async function handleRefresh() {
   await handleRefreshController((...args) => loadActivities(...args));
 }
 
-// Update repo count in header
-async function updateRepoCount() {
-  const watchedRepos = await getWatchedRepos();
-  const count = watchedRepos.length;
+function updateRepoCount() {
+  const count = watchedRepoNames.length;
   const repoCountEl = document.getElementById('repoCount');
   if (repoCountEl) {
     const repoLabel = count === 0 ? 'No repos' : `${count} ${count === 1 ? 'repo' : 'repos'}`;
@@ -198,33 +163,48 @@ async function updateRepoCount() {
 
 // Wrapper for loadActivities to pass callbacks and update global state
 async function loadActivities(options = {}) {
+  const watchedRepos = await getWatchedRepos();
+  watchedRepoNames = watchedRepos.map(repo => repo.fullName);
+  updateRepoCount();
+
   await loadActivitiesController(() => renderActivities(), options);
-  await updateRepoCount();
 }
 
 // Wrapper for renderActivities to pass all necessary callbacks
 function renderActivities() {
-  const currentState = useState();
+  const { collapsedRepos, pinnedRepos, readItems, showArchive } = useState();
 
-  renderActivitiesView(
-    activityRenderer,
-    currentState.collapsedRepos,
-    currentState.pinnedRepos,
-    (id) => markAsRead(id),
-    (id, item) => markAsReadWithAnimation(id, item, () => renderActivities()),
-    () => handleMarkAllRead(),
-    () => handleCollapseAll(),
-    () => clearArchive(),
-    (repo) => toggleRepoCollapse(repo),
-    (repo) => togglePinRepo(repo),
-    (repo) => handleSnoozeRepo(repo),
-    (repo) => markRepoAsRead(repo, () => renderActivities())
-  );
+  renderActivitiesView(activityRenderer, { collapsedRepos, pinnedRepos, watchedRepoNames }, {
+    markAsReadWithAnimation: (id, item) => markAsReadWithAnimation(id, item, () => renderActivities()),
+    clearArchive: () => clearArchive(),
+    toggleArchive: () => toggleArchive(),
+    toggleRepoCollapse: (repo) => toggleRepoCollapse(repo),
+    togglePinRepo: (repo) => togglePinRepo(repo),
+    snoozeRepo: (repo) => handleSnoozeRepo(repo),
+    markRepoAsRead: (repo) => markRepoAsRead(repo, () => renderActivities())
+  });
 
-  // Update ARIA attributes after rendering
+  const visible = stateManager.getFilteredActivities();
+  const visibleRepos = [...new Set(visible.map(activity => activity.repo))];
+  updateMenu({
+    unreadCount: visible.filter(activity => !readItems.includes(activity.id)).length,
+    repoCount: visibleRepos.length,
+    allCollapsed: visibleRepos.every(repo => collapsedRepos.has(repo)),
+    showArchive
+  });
+
+  updateFilterCounts();
   updateFilterButtonAria();
 }
 
+function updateFilterCounts() {
+  const counts = stateManager.getFilterCounts();
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    const countEl = btn.querySelector?.('.filter-count');
+    if (countEl) countEl.textContent = String(counts[btn.dataset.type] ?? 0);
+  });
+}
 
 function toggleSearch() {
   const searchBox = document.getElementById('searchBox');
@@ -234,10 +214,12 @@ function toggleSearch() {
   if (searchBox.classList.contains('hidden')) {
     searchBox.classList.remove('hidden');
     searchBtn.classList.add('active');
+    searchBtn.setAttribute('aria-expanded', 'true');
     searchInput.focus();
   } else {
     searchBox.classList.add('hidden');
     searchBtn.classList.remove('active');
+    searchBtn.setAttribute('aria-expanded', 'false');
     setState({ searchQuery: '' });
     searchInput.value = '';
     // Note: renderActivities() is called automatically by the state subscription
@@ -245,10 +227,7 @@ function toggleSearch() {
 }
 
 function toggleArchive() {
-  const archiveBtn = document.getElementById('archiveBtn');
-  const currentState = useState().showArchive;
-  setState({ showArchive: !currentState });
-  archiveBtn.classList.toggle('active', !currentState);
+  setState({ showArchive: !useState().showArchive });
   // Note: renderActivities() is called automatically by the state subscription
 }
 
@@ -306,7 +285,12 @@ function setupKeyboardNavigation() {
   setupKeyboardNavigationController(
     () => handleRefresh(),
     () => toggleSearch(),
-    () => toggleArchive()
+    () => toggleArchive(),
+    () => {
+      if (!isMenuOpen()) return false;
+      closeMenu({ returnFocus: true });
+      return true;
+    }
   );
 }
 
@@ -350,7 +334,7 @@ if (typeof module !== 'undefined' && module.exports) {
     snoozeRepo,
     handleSnoozeRepo,
     toggleDarkMode,
-    updateDarkModeIcon,
+    updateDarkModeLabel,
     showError,
     handleMarkAllRead,
     handleCollapseAll,
@@ -370,7 +354,7 @@ export {
   snoozeRepo,
   handleSnoozeRepo,
   toggleDarkMode,
-  updateDarkModeIcon,
+  updateDarkModeLabel,
   showError,
   handleMarkAllRead,
   handleCollapseAll,
