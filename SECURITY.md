@@ -61,7 +61,7 @@ The extension includes several concrete protections, but this project has not be
 
 ## Supported Versions
 
-Security fixes are targeted at the current `1.2.x` release line.
+Security fixes are targeted at the current `1.3.x` release line.
 
 ## Disclosure Policy
 
