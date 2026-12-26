@@ -128,9 +128,9 @@
   }
 
   getMediaQueryList()?.addEventListener?.('change', () => {
-    if (currentTheme === 'system') {
-      syncThemeToDocument();
-    }
+    // applyTheme and applyColorTheme save later choices to this cache
+    const latestPreferences = readCachedPreferences();
+    syncThemeToDocument(latestPreferences?.theme, latestPreferences?.colorTheme);
   });
 
   if (typeof chrome === 'undefined' || !chrome.storage?.sync?.get) {
