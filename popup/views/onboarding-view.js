@@ -1,6 +1,7 @@
 import {
   createGitHubAuthSession,
   fetchGitHubUser,
+  hasPrivateRepoAccess,
   openGitHubDevicePage,
   pollForGitHubAccessToken,
   requestGitHubDeviceCode
@@ -10,7 +11,7 @@ import {
   fetchGitHubRepoSource,
   getGitHubRepoSourceConfig
 } from '../../shared/github-repo-sources.js';
-import { getAccessToken, getWatchedRepos, setAuthSession, setWatchedRepos } from '../../shared/storage-helpers.js';
+import { getAccessToken, getAuthSession, getWatchedRepos, setAuthSession, setWatchedRepos } from '../../shared/storage-helpers.js';
 import { resolveWatchedRepoInput } from '../../shared/repo-service.js';
 import { CATEGORY_SETTINGS, createCategorySettings } from '../../shared/settings-schema.js';
 import { escapeHtml } from '../../shared/sanitize.js';
@@ -495,9 +496,9 @@ async function getPopularRepoPreview(watchedRepos) {
 }
 
 export async function renderReposStep() {
-  const githubToken = await getAccessToken();
+  const authSession = await getAuthSession();
   const watchedRepos = await getWatchedRepos();
-  const publicOnlyMode = !githubToken;
+  const publicOnlyMode = !authSession?.accessToken;
   const visiblePopularRepos = await getPopularRepoPreview(watchedRepos);
 
   if (!publicOnlyMode) {
@@ -505,7 +506,9 @@ export async function renderReposStep() {
     const selectedSource = ONBOARDING_REPO_SOURCE_TYPES.includes(sourceState?.selectedSource)
       ? sourceState.selectedSource
       : 'mine';
-    const sourceConfig = getGitHubRepoSourceConfig(selectedSource);
+    const sourceConfig = getGitHubRepoSourceConfig(selectedSource, {
+      includesPrivate: hasPrivateRepoAccess(authSession)
+    });
     const cachedPreview = Array.isArray(sourceState?.previews?.[selectedSource])
       ? filterSuggestedRepos(sourceState.previews[selectedSource], watchedRepos).slice(0, 3)
       : null;
@@ -885,13 +888,16 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
 
   try {
     const previewRepos = await loadAuthenticatedRepoSourcePreview(sourceType, options);
+    const { emptyState } = getGitHubRepoSourceConfig(sourceType, {
+      includesPrivate: hasPrivateRepoAccess(await getAuthSession())
+    });
     if (request !== latestRepoSourceRequest) {
       return;
     }
 
     repoSuggestions.dataset.loaded = 'true';
     repoSuggestions.innerHTML = renderRepoSuggestionsContent(previewRepos, {
-      emptyMessage: sourceConfig.emptyState
+      emptyMessage: emptyState
     });
     attachRepoButtonListeners();
   } catch (error) {

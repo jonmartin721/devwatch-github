@@ -53,12 +53,16 @@ function buildGitHubRepoSourceError(status) {
   return `GitHub API error: ${status}`;
 }
 
-export function getGitHubRepoSourceConfig(type) {
-  return GITHUB_REPO_SOURCE_CONFIG[type] || {
+export function getGitHubRepoSourceConfig(type, { includesPrivate = true } = {}) {
+  const config = GITHUB_REPO_SOURCE_CONFIG[type] || {
     label: 'Repositories',
     modalTitle: 'Import Repositories',
     emptyState: 'No repositories found.'
   };
+
+  return includesPrivate
+    ? config
+    : { ...config, emptyState: 'No public repositories found.' };
 }
 
 export async function fetchGitHubRepoSource(type, token, options = {}) {

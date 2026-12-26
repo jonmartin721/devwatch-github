@@ -2,13 +2,9 @@ import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 
 // Mock dependencies
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
-  getAccessToken: jest.fn(() => Promise.resolve('fake-token')),
+  getAuthSession: jest.fn(() => Promise.resolve({ accessToken: 'fake-token', scopes: ['repo', 'read:user'] })),
   getSyncItem: jest.fn(() => Promise.resolve(false)),
   setWatchedRepos: jest.fn(() => Promise.resolve())
-}));
-
-jest.unstable_mockModule('../shared/github-api.js', () => ({
-  createHeaders: jest.fn((token) => ({ 'Authorization': `Bearer ${token}` }))
 }));
 
 jest.unstable_mockModule('../shared/sanitize.js', () => ({
@@ -26,7 +22,7 @@ jest.unstable_mockModule('../shared/icons.js', () => ({
   createSvg: jest.fn(() => '<svg></svg>')
 }));
 
-const { getAccessToken, getSyncItem, setWatchedRepos } = await import('../shared/storage-helpers.js');
+const { getAuthSession, getSyncItem, setWatchedRepos } = await import('../shared/storage-helpers.js');
 const {
   openImportModal,
   closeImportModal,
@@ -131,7 +127,7 @@ describe('import-controller', () => {
 
   describe('openImportModal', () => {
     test('does not open modal if no GitHub connection is available', async () => {
-      getAccessToken.mockResolvedValueOnce(null);
+      getAuthSession.mockResolvedValueOnce(null);
 
       await openImportModal('starred', []);
 
@@ -149,6 +145,22 @@ describe('import-controller', () => {
 
       expect(modalTitle.textContent).toBe('Import Watched Repositories');
       expect(modal.classList.contains('show')).toBe(true);
+    });
+
+    test.each([
+      [['repo', 'read:user'], 'No repositories found in your account yet.'],
+      [['read:user'], 'No public repositories found.']
+    ])('explains an empty list for the scopes %j', async (scopes, message) => {
+      getAuthSession.mockResolvedValueOnce({ accessToken: 'fake-token', scopes });
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve([]),
+        headers: new Map()
+      });
+
+      await openImportModal('mine', []);
+
+      expect(reposContainer.textContent).toBe(message);
     });
 
     test('opens modal with correct title for starred type', async () => {

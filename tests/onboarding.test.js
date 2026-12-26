@@ -552,10 +552,14 @@ describe('Onboarding - token persistence', () => {
     expect(repoSource.previews.starred).toHaveLength(1);
   });
 
-  test('signed-in repos step shows an empty state when a source has no addable repos', async () => {
+  test.each([
+    [['repo', 'read:user'], 'No repositories found in your account yet.'],
+    [['read:user'], 'No public repositories found.']
+  ])('signed-in repos step shows an empty state for the scopes %j', async (scopes, message) => {
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',
-      authType: 'oauth_device'
+      authType: 'oauth_device',
+      scopes
     };
 
     const manager = new OnboardingManager();
@@ -572,7 +576,7 @@ describe('Onboarding - token persistence', () => {
 
     const html = await _renderReposStep();
 
-    expect(html).toContain('No repositories found in your account yet.');
+    expect(html).toContain(message);
   });
 
   test('getPopularRepos filters noisy meta repositories and backfills sane defaults', async () => {
