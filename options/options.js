@@ -13,6 +13,7 @@ import {
   setWatchedRepos,
   updateSettings
 } from '../shared/storage-helpers.js';
+import { hasPrivateRepoAccess } from '../shared/auth.js';
 import { STORAGE_CONFIG } from '../shared/config.js';
 import {
   resolveWatchedRepoInput,
@@ -384,8 +385,13 @@ function formatSidebarTimestamp(timestamp) {
 }
 
 function getSidebarAuthMeta(authSession) {
-  const scopes = authSession?.scopes;
-  return Array.isArray(scopes) && scopes.length > 0 ? `Permissions: ${scopes.join(', ')}` : '';
+  if (!authSession?.accessToken) {
+    return '';
+  }
+
+  return hasPrivateRepoAccess(authSession)
+    ? 'Private repositories included'
+    : 'Public repositories only';
 }
 
 function renderSidebarStatus(authSession, rateLimit) {

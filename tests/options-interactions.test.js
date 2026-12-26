@@ -491,6 +491,18 @@ describe('options interactions', () => {
     expect(mockRenderSnoozedRepos).toHaveBeenCalledWith([]);
   });
 
+  test.each([
+    [{ accessToken: 'token', scopes: ['repo', 'read:user'] }, 'Private repositories included'],
+    [{ accessToken: 'token', scopes: ['read:user'] }, 'Public repositories only'],
+    [null, '']
+  ])('sidebar shows the repository access of %j', async (session, message) => {
+    mockGetAuthSession.mockResolvedValue(session);
+
+    await loadSettings();
+
+    expect(document.getElementById('sidebarAuthMeta').textContent).toBe(message);
+  });
+
   test('keeps the installed version visible when GitHub cannot be reached', async () => {
     allowUnexpectedConsole('error');
     fetch.mockImplementation(async (url) => {
