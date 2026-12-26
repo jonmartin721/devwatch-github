@@ -141,6 +141,22 @@ describe('Background Service Worker', () => {
       expect(result).toEqual([]);
     });
 
+    test.each([
+      [404, null, 'If it is private, connect GitHub'],
+      [403, null, 'Anonymous GitHub access hit the rate limit'],
+      [401, mockToken, 'GitHub sign-in expired']
+    ])('explains a %s response to the user', async (status, token, message) => {
+      allowUnexpectedConsole('error');
+      fetch.mockResolvedValue({ ok: false, status, statusText: 'Error', headers: { get: () => null } });
+
+      await fetchRepoActivity(mockRepo, token, mockSince, { prs: false, issues: true, releases: false });
+
+      expect(chrome.storage.local.set).toHaveBeenCalledWith(
+        { lastError: expect.objectContaining({ message: expect.stringContaining(message) }) },
+        expect.any(Function)
+      );
+    });
+
     test('handles 404 repository not found', async () => {
       allowUnexpectedConsole('error');
 
@@ -970,6 +986,56 @@ describe('Background Service Worker', () => {
       // May or may not call storage.sync.set depending on execution path
       // This test mainly ensures no errors are thrown
       expect(chrome.storage.sync.set).toBeDefined();
+    });
+
+    test('repeats the same period after GitHub rate limits a check', async () => {
+      allowUnexpectedConsole('error');
+      fetch.mockResolvedValue({
+        ok: false,
+        status: 403,
+        statusText: 'Forbidden',
+        headers: { get: (header) => ({ 'X-RateLimit-Remaining': '0', 'X-RateLimit-Limit': '60', 'X-RateLimit-Reset': '1' })[header] }
+      });
+
+      await checkGitHubActivity();
+
+      expect(chrome.storage.sync.set).not.toHaveBeenCalledWith(
+        expect.objectContaining({ lastCheck: expect.any(String) })
+      );
+    });
+
+    test('does not notify again about activity already in the feed', async () => {
+      const release = (tag, id) => ({
+        id,
+        tag_name: tag,
+        name: tag,
+        html_url: `https://github.com/facebook/react/releases/tag/${tag}`,
+        published_at: '2025-01-10T12:00:00Z',
+        author: { login: 'octocat', avatar_url: '' }
+      });
+      const readLocal = chrome.storage.local.get.getMockImplementation();
+      chrome.storage.local.get.mockImplementation((keys, callback) => readLocal(keys, (result) => {
+        if ('activities' in result) {
+          result.activities = [{ id: 'release-facebook/react-1', type: 'release', repo: 'facebook/react' }];
+        }
+        if (keys.includes('watchedRepos')) {
+          result.watchedRepos = [{ fullName: 'facebook/react', addedAt: '2024-12-01T00:00:00Z' }];
+        }
+        callback(result);
+      }));
+      fetch.mockImplementation(async (url) => ({
+        ok: true,
+        headers: { get: () => null },
+        json: async () => (url.includes('facebook/react/releases') ? [release('v1', 1), release('v2', 2)] : [])
+      }));
+
+      await checkGitHubActivity();
+
+      expect(chrome.notifications.create).toHaveBeenCalledTimes(1);
+      expect(chrome.notifications.create).toHaveBeenCalledWith(
+        'https://github.com/facebook/react/releases/tag/v2',
+        expect.objectContaining({ message: '1 new release' })
+      );
     });
 
     test('handles errors gracefully without crashing', async () => {

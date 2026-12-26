@@ -126,6 +126,11 @@ async function checkGitHubActivity() {
     const enabledFilters = filters || { prs: true, issues: true, releases: true };
     const globalLastCheck = lastCheck ? new Date(lastCheck) : new Date(Date.now() - 24 * 60 * 60 * 1000);
 
+    let rateLimited = false;
+    const onRateLimited = () => {
+      rateLimited = true;
+    };
+
     // Fetch all repos in parallel for better performance
     const fetchPromises = watchedRepos.map(async (repo) => {
       const repoName = extractRepoName(repo);
@@ -156,7 +161,7 @@ async function checkGitHubActivity() {
       }
 
       try {
-        const activities = await fetchRepoActivity(repoName, githubToken, checkDate, enabledFilters);
+        const activities = await fetchRepoActivity(repoName, githubToken, checkDate, enabledFilters, onRateLimited);
         return activities;
       } catch (error) {
         // fetchRepoActivity should handle its own errors, but catch unexpected ones
@@ -169,9 +174,14 @@ async function checkGitHubActivity() {
     const results = await Promise.allSettled(fetchPromises);
 
     // Extract successful results and flatten activities
-    const newActivities = results
+    const fetchedActivities = results
       .filter(result => result.status === 'fulfilled')
       .flatMap(result => result.value);
+
+    // A check repeated after a rate limit can return items already in the feed
+    const { activities: storedActivities } = await getLocalItems(['activities']);
+    const storedIds = new Set((storedActivities || []).map(activity => activity.id));
+    const newActivities = fetchedActivities.filter(activity => !storedIds.has(activity.id));
 
     if (newActivities.length > 0) {
       await storeActivities(newActivities);
@@ -179,13 +189,17 @@ async function checkGitHubActivity() {
       showNotifications(newActivities, notifications);
     }
 
-    await chrome.storage.sync.set({ lastCheck: new Date().toISOString() });
+    // Keep the old lastCheck when GitHub cut the check short, so the next one
+    // covers the same period instead of skipping it.
+    if (!rateLimited) {
+      await chrome.storage.sync.set({ lastCheck: new Date().toISOString() });
+    }
   } catch (error) {
     console.error('[DevWatch] Error checking GitHub:', error);
   }
 }
 
-async function fetchRepoActivity(repo, token, since, filters) {
+async function fetchRepoActivity(repo, token, since, filters, onRateLimited = () => {}) {
   const activities = [];
   const headers = token
     ? createHeaders(token)
@@ -206,6 +220,7 @@ async function fetchRepoActivity(repo, token, since, filters) {
             const error = new Error(`Rate limit exceeded. Resets in ${minutesUntilReset} minutes.`);
             error.rateLimitExceeded = true;
             error.resetTime = reset;
+            onRateLimited();
             throw error;
           }
           // If reset time has passed, proceed with request
@@ -231,11 +246,15 @@ async function fetchRepoActivity(repo, token, since, filters) {
         }
       }
 
+      if (response.status === 429 || (response.status === 403 && remaining === '0')) {
+        onRateLimited();
+      }
+
       handleApiResponse(response, repo);
       return response;
     } catch (fetchError) {
-      // Re-throw rate limit errors as-is
-      if (fetchError.rateLimitExceeded) {
+      // Re-throw rate limit and HTTP status errors as-is
+      if (fetchError.rateLimitExceeded || fetchError.response) {
         throw fetchError;
       }
       console.error(`Network error fetching ${url}:`, fetchError.message);
@@ -305,14 +324,15 @@ async function fetchRepoActivity(repo, token, since, filters) {
     console.error(`Critical error in fetchRepoActivity for ${repo}:`, error.message);
 
     // Store error for user display but don't crash
+    const status = error.response?.status;
     let userMessage = 'Unable to fetch repository activity';
-    if (error.message.includes('401')) {
+    if (status === 401) {
       userMessage = 'GitHub sign-in expired or was revoked. Reconnect GitHub in settings.';
-    } else if (error.message.includes('403')) {
+    } else if (error.rateLimitExceeded || status === 403 || status === 429) {
       userMessage = token
         ? 'Access denied or rate limit exceeded.'
         : 'Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.';
-    } else if (error.message.includes('404')) {
+    } else if (status === 404) {
       userMessage = token
         ? 'Repository not found or access denied.'
         : 'Repository not found publicly. If it is private, connect GitHub and try again.';
