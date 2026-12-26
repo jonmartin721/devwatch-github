@@ -28,6 +28,7 @@ The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or 
 ### Fixed
 - The Track and Notify choices made during setup are saved
 - Activity is no longer skipped when GitHub's rate limit cuts a check short
+- Clear All Data keeps your repositories and GitHub connection
 - Errors for private, deleted and rate limited repositories now say what went wrong instead of blaming the network
 
 ### Security

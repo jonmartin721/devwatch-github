@@ -17,6 +17,7 @@ const {
   getWatchedRepos,
   getSettings,
   setAuthSession,
+  clearActivityData,
   clearAuthSession,
   getAccessToken,
   updateSettings
@@ -552,6 +553,27 @@ describe('Storage Helpers', () => {
         ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
+    });
+
+    it('clears activity data without touching the connection, repositories or setup', async () => {
+      const kept = {
+        githubAuthSession: { accessToken: 'oauth-token' },
+        watchedRepos: [{ fullName: 'owner/repo' }],
+        onboarding_state: { completed: true }
+      };
+      Object.assign(mockLocalStorage, kept, {
+        activities: [{ id: 'pr-1' }],
+        readItems: ['pr-1'],
+        collapsedRepos: ['owner/repo'],
+        rateLimit: { remaining: 0 },
+        lastError: { message: 'old error' },
+        activities_cache: { data: [] },
+        readItems_cache: { data: [] }
+      });
+
+      await clearActivityData();
+
+      expect(mockLocalStorage).toEqual(kept);
     });
 
     it('returns the access token from the current auth session', async () => {

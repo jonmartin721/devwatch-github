@@ -13,6 +13,15 @@ import { normalizeWatchedRepos } from './repo-service.js';
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
 const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
 const WATCHED_REPOS_STORAGE_KEY = 'watchedRepos';
+const ACTIVITY_DATA_KEYS = [
+  'activities',
+  'readItems',
+  'collapsedRepos',
+  'rateLimit',
+  'lastError',
+  'activities_cache',
+  'readItems_cache'
+];
 let legacyAuthStorageChecked = false;
 
 /**
@@ -333,6 +342,27 @@ export async function clearAuthSession() {
   await clearApiStatus();
   await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);
+}
+
+/**
+ * Remove stored activity and its caches. The GitHub connection, watched
+ * repositories and setup state share local storage, so it can't be cleared whole.
+ * @returns {Promise<void>}
+ */
+export function clearActivityData() {
+  if (!isChromeExtension()) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.remove(ACTIVITY_DATA_KEYS, () => {
+      if (chrome.runtime?.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve();
+      }
+    });
+  });
 }
 
 /**

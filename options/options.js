@@ -1,6 +1,7 @@
 import { applyTheme, applyColorTheme, formatDateVerbose } from '../shared/utils.js';
 import { escapeHtml } from '../shared/sanitize.js';
 import {
+  clearActivityData,
   clearAuthSession,
   getAuthSession,
   getAccessToken,
@@ -1199,8 +1200,7 @@ async function clearAllData() {
   }
 
   try {
-    // Clear local storage (activities, readItems, collapsedRepos, etc.)
-    await chrome.storage.local.clear();
+    await clearActivityData();
 
     // Reset badge count
     chrome.runtime.sendMessage({ action: 'clearBadge' });

@@ -8,6 +8,7 @@ const mockGetWatchedRepos = jest.fn();
 const mockGetLocalItem = jest.fn();
 const mockUpdateSettings = jest.fn();
 const mockGetAuthSession = jest.fn();
+const mockClearActivityData = jest.fn();
 const mockClearAuthSession = jest.fn();
 const mockSetLocalItem = jest.fn();
 const mockSetWatchedRepos = jest.fn();
@@ -45,6 +46,7 @@ jest.unstable_mockModule('../shared/utils.js', () => ({
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
+  clearActivityData: mockClearActivityData,
   clearAuthSession: mockClearAuthSession,
   getAuthSession: mockGetAuthSession,
   getAccessToken: mockGetAccessToken,
@@ -595,16 +597,17 @@ describe('options interactions', () => {
 
     global.confirm = jest.fn(() => false);
     await clearAllData();
-    expect(chrome.storage.local.clear).not.toHaveBeenCalled();
+    expect(mockClearActivityData).not.toHaveBeenCalled();
 
     global.confirm = jest.fn(() => true);
     await clearAllData();
-    expect(chrome.storage.local.clear).toHaveBeenCalled();
+    expect(mockClearActivityData).toHaveBeenCalledTimes(1);
+    expect(chrome.storage.local.clear).not.toHaveBeenCalled();
 
     await resetSettings();
     expect(mockClearAuthSession).toHaveBeenCalled();
     expect(chrome.storage.sync.clear).toHaveBeenCalled();
-    expect(chrome.storage.local.clear).toHaveBeenCalledTimes(2);
+    expect(chrome.storage.local.clear).toHaveBeenCalledTimes(1);
     expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 1000);
 
     setTimeoutSpy.mockRestore();
