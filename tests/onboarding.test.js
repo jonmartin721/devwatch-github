@@ -524,6 +524,61 @@ describe('Onboarding - token persistence', () => {
     expect(await waitForRepoSuggestion('starred/repo')).toBe(true);
   });
 
+  test.each([
+    ['finishes', (mine) => mine.resolve({
+      ok: true,
+      headers: new Map(),
+      json: async () => ([{ full_name: 'mine/repo', stargazers_count: 10, updated_at: '2026-04-20T00:00:00Z' }])
+    })],
+    ['fails', (mine) => mine.reject(new Error('Mine request failed'))]
+  ])('an older source request that %s late does not replace the selected source', async (_outcome, settleMine) => {
+    _localStorage.githubAuthSession = {
+      accessToken: 'gho_TEST_TOKEN',
+      authType: 'oauth_device'
+    };
+    _localStorage.onboarding_state = {
+      currentStep: 2,
+      completed: false,
+      skippedSteps: [],
+      data: {
+        popularRepos: [
+          { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' }
+        ]
+      }
+    };
+
+    const mine = {};
+    global.fetch = jest.fn()
+      .mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(mine, { resolve, reject })))
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Map(),
+        json: async () => ([{ full_name: 'starred/repo', stargazers_count: 20, updated_at: '2026-04-20T00:00:00Z' }])
+      });
+
+    document.body.innerHTML = `
+      <div id="onboardingView"></div>
+      <button id="footerSkipBtn" class="hidden"></button>
+    `;
+
+    const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+    await _renderOnboardingStep();
+    await settle();
+    document.querySelector('[data-source="starred"]').click();
+    await settle();
+    settleMine(mine);
+    await settle();
+
+    const suggestions = document.getElementById('repoSuggestions');
+    expect(suggestions.textContent).toContain('starred/repo');
+    expect(suggestions.textContent).not.toContain('mine/repo');
+    expect(suggestions.textContent).not.toContain('Mine request failed');
+
+    const { repoSource } = _localStorage.onboarding_state.data;
+    expect(repoSource.selectedSource).toBe('starred');
+    expect(repoSource.previews.starred).toHaveLength(1);
+  });
+
   test('signed-in repos step shows an empty state when a source has no addable repos', async () => {
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',

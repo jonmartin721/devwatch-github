@@ -503,16 +503,18 @@ async function loadAuthenticatedRepoSourcePreview(sourceType, options = {}) {
     .filter((repo) => !existingRepos.some(existing => existing?.fullName?.toLowerCase() === repo.fullName.toLowerCase()))
     .slice(0, 3);
 
+  // Another source may have been selected or loaded during the request
+  const latestState = await getSavedRepoSourceState();
   const nextState = {
-    ...sourceState,
-    selectedSource: sourceType,
+    ...latestState,
+    selectedSource: latestState.selectedSource || sourceType,
     previews: {
-      ...(sourceState.previews || {}),
+      ...(latestState.previews || {}),
       [sourceType]: filteredPreview
     },
-    loadedSources: Array.from(new Set([...(sourceState.loadedSources || []), sourceType])),
+    loadedSources: Array.from(new Set([...(latestState.loadedSources || []), sourceType])),
     errors: {
-      ...(sourceState.errors || {}),
+      ...(latestState.errors || {}),
       [sourceType]: null
     }
   };
@@ -1026,12 +1028,15 @@ async function loadPopularRepos() {
   }
 }
 
+let latestRepoSourceRequest = 0;
+
 async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
   const repoSuggestions = document.getElementById('repoSuggestions');
   if (!repoSuggestions) {
     return;
   }
 
+  const request = ++latestRepoSourceRequest;
   const sourceConfig = getGitHubRepoSourceConfig(sourceType);
   repoSuggestions.dataset.source = sourceType;
   repoSuggestions.dataset.loaded = 'false';
@@ -1039,6 +1044,10 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
 
   try {
     const previewRepos = await loadAuthenticatedRepoSourcePreview(sourceType, options);
+    if (request !== latestRepoSourceRequest) {
+      return;
+    }
+
     repoSuggestions.dataset.loaded = 'true';
     repoSuggestions.innerHTML = renderRepoSuggestionsContent(previewRepos, {
       emptyMessage: sourceConfig.emptyState
@@ -1048,12 +1057,15 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
     const sourceState = await getSavedRepoSourceState();
     await saveRepoSourceState({
       ...sourceState,
-      selectedSource: sourceType,
       errors: {
         ...(sourceState.errors || {}),
         [sourceType]: error?.message || 'Failed to load repositories'
       }
     });
+    if (request !== latestRepoSourceRequest) {
+      return;
+    }
+
     repoSuggestions.dataset.loaded = 'true';
     repoSuggestions.innerHTML = `<div class="repo-loading repo-error">${escapeHtml(error?.message || 'Failed to load repositories')}</div>`;
   }
