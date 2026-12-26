@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Your GitHub sign-in is encrypted before it's saved on your device. If you're already connected, you stay connected
+
+### Fixed
+- Importing a settings file skips invalid repository names and replaces invalid settings with the defaults
+- The privacy policy says that your repository list stays on your device. It used to say the list syncs through Chrome
+
 ## [1.2.0] - 2026-12-25
 
 The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
