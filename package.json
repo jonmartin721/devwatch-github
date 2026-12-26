@@ -1,6 +1,6 @@
 {
   "name": "github-devwatch-chrome",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Chrome extension for monitoring GitHub repository activity",
   "type": "module",
   "scripts": {
