@@ -7,20 +7,7 @@ global.requestAnimationFrame = jest.fn((cb) => {
 });
 
 // Import the modules under test
-import { DOMOptimizer, ActivityListRenderer, escapeHtml } from '../shared/dom-optimizer.js';
-
-describe('escapeHtml', () => {
-  test('escapes HTML special characters', () => {
-    expect(escapeHtml('<script>alert("xss")</script>')).toBe('&lt;script&gt;alert("xss")&lt;/script&gt;');
-    expect(escapeHtml('Test & Test')).toBe('Test &amp; Test');
-    expect(escapeHtml('"quotes"')).toBe('"quotes"');
-  });
-
-  test('handles plain text without changes', () => {
-    expect(escapeHtml('Hello World')).toBe('Hello World');
-    expect(escapeHtml('123')).toBe('123');
-  });
-});
+import { DOMOptimizer, ActivityListRenderer } from '../shared/dom-optimizer.js';
 
 describe('DOMOptimizer', () => {
   let optimizer;
@@ -454,9 +441,10 @@ describe('ActivityListRenderer', () => {
     test('generates HTML for activity', () => {
       const activity = {
         id: '123',
-        type: 'PullRequestEvent',
+        type: 'pr',
+        number: 1,
+        author: 'ada',
         title: 'Test PR',
-        description: 'Test description',
         createdAt: new Date().toISOString(),
         url: 'https://github.com/test/repo/pull/1'
       };
@@ -464,25 +452,23 @@ describe('ActivityListRenderer', () => {
       const html = renderer.generateSingleActivityHTML(activity);
 
       expect(html).toContain('Test PR');
-      expect(html).toContain('>PR<');
       expect(html).toContain('title="Pull Request"');
-      expect(html).toContain('Test description');
+      expect(html).toContain('#1 by ada');
+      expect(html).toContain('data-action="mark-read"');
       expect(html).toContain('https://github.com/test/repo/pull/1');
     });
 
-    test('handles activity without description', () => {
-      const activity = {
+    test('read activity has no mark as read button', () => {
+      const html = renderer.generateSingleActivityHTML({
         id: '124',
-        type: 'IssuesEvent',
+        type: 'issue',
         title: 'Test Issue',
         createdAt: new Date().toISOString(),
         url: 'https://github.com/test/repo/issues/1'
-      };
-
-      const html = renderer.generateSingleActivityHTML(activity);
+      }, true);
 
       expect(html).toContain('Test Issue');
-      expect(html).not.toContain('activity-description');
+      expect(html).not.toContain('data-action="mark-read"');
     });
 
     test('caches generated HTML', () => {
@@ -501,20 +487,22 @@ describe('ActivityListRenderer', () => {
       expect(renderer.itemCache.has('125-false')).toBe(true);
     });
 
-    test('falls back to a safe placeholder avatar for invalid image URLs', () => {
-      const activity = {
+    test('keeps markup and quotes in activity data as text', () => {
+      container.innerHTML = renderer.generateSingleActivityHTML({
         id: '126',
-        type: 'IssuesEvent',
-        title: 'Unsafe avatar',
+        type: 'issue',
+        number: 2,
+        title: '" onclick="alert(1)" x="<img src=x onerror=alert(1)>',
+        author: '<b>ada</b>',
         createdAt: new Date().toISOString(),
-        url: 'https://github.com/test/repo/issues/2',
-        authorAvatar: 'https://evil.com/avatar.png'
-      };
+        url: 'https://github.com/test/repo/issues/2?a="b"'
+      });
 
-      const html = renderer.generateSingleActivityHTML(activity);
-
-      expect(html).toContain('data:image/svg+xml');
-      expect(html).not.toContain('https://evil.com/avatar.png');
+      const item = container.querySelector('.activity-item');
+      expect(item.hasAttribute('onclick')).toBe(false);
+      expect(container.querySelector('img, b')).toBeNull();
+      expect(item.dataset.url).toBe('https://github.com/test/repo/issues/2?a="b"');
+      expect(item.querySelector('.activity-title').textContent).toContain('<img src=x onerror=alert(1)>');
     });
   });
 
@@ -542,7 +530,7 @@ describe('ActivityListRenderer', () => {
 
       expect(html).toContain('activities-list');
       expect(html).toContain('PR 1');
-      expect(html).not.toContain('repo-section');
+      expect(html).not.toContain('repo-group');
     });
 
     test('generates grouped HTML when groupByRepo is true', () => {
@@ -620,7 +608,7 @@ describe('ActivityListRenderer', () => {
 
       expect(html).toContain('activities-list');
       expect(html).toContain('PR 1');
-      expect(html).not.toContain('repo-section');
+      expect(html).not.toContain('repo-group');
     });
   });
 

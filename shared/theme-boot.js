@@ -1,6 +1,6 @@
 (() => {
   const THEME_CACHE_KEY = 'devwatch:theme-preferences';
-  const DEFAULT_THEME = 'system';
+  const DEFAULT_THEME = 'dark';
   const DEFAULT_COLOR_THEME = 'polar';
   const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 

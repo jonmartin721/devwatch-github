@@ -56,7 +56,6 @@ jest.mock('../shared/storage-helpers.js', () => ({
 }));
 
 // Import functions from popup modules
-import { groupByTime } from '../popup/views/activity-item-view.js';
 import { updateRateLimit } from '../popup/controllers/activity-controller.js';
 
 // Import error handling utilities
@@ -68,13 +67,6 @@ import { applyTheme } from '../shared/utils.js';
 describe('Dark Mode', () => {
   beforeEach(() => {
     document.body.className = '';
-    document.body.innerHTML = `
-      <button id="darkModeBtn">
-        <svg class="system-icon"></svg>
-        <svg class="moon-icon"></svg>
-        <svg class="sun-icon hidden"></svg>
-      </button>
-    `;
   });
 
   test('applies theme correctly', () => {
@@ -93,27 +85,6 @@ describe('Dark Mode', () => {
   });
 });
 
-describe('Activity Grouping', () => {
-  test('groups activities by time correctly', () => {
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    const activities = [
-      { createdAt: new Date(todayStart.getTime() + 3600000).toISOString() }, // Today
-      { createdAt: new Date(todayStart.getTime() - 12 * 3600000).toISOString() }, // Yesterday
-      { createdAt: new Date(todayStart.getTime() - 3 * 24 * 3600000).toISOString() }, // This week
-      { createdAt: new Date(todayStart.getTime() - 10 * 24 * 3600000).toISOString() } // Older
-    ];
-
-    const grouped = groupByTime(activities);
-
-    expect(grouped.today).toHaveLength(1);
-    expect(grouped.yesterday).toHaveLength(1);
-    expect(grouped.thisWeek).toHaveLength(1);
-    expect(grouped.older).toHaveLength(1);
-  });
-});
-
 describe('Rate Limit Display', () => {
   beforeEach(() => {
     document.body.innerHTML = '<span id="rateLimitInfo"></span>';
@@ -129,7 +100,7 @@ describe('Rate Limit Display', () => {
     updateRateLimit(rateLimit);
 
     const info = document.getElementById('rateLimitInfo');
-    expect(info.textContent).toContain('500/5000 API calls remaining');
+    expect(info.textContent).toContain('500 of 5000 GitHub requests left');
     expect(info.classList.contains('hidden')).toBe(false);
     expect(info.classList.contains('warning')).toBe(true);
     // Either SVG or text content should be present - the SVG might be rendered differently in test environment

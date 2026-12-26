@@ -9,7 +9,6 @@ const mockIsOffline = jest.fn();
 const mockShowOfflineStatus = jest.fn();
 const mockGetCachedData = jest.fn();
 const mockCacheForOffline = jest.fn();
-const mockShowCachedActivities = jest.fn();
 const mockSetState = jest.fn();
 const mockFilterVisibleActivities = jest.fn();
 
@@ -28,8 +27,7 @@ jest.unstable_mockModule('../shared/offline-manager.js', () => ({
   isOffline: mockIsOffline,
   showOfflineStatus: mockShowOfflineStatus,
   getCachedData: mockGetCachedData,
-  cacheForOffline: mockCacheForOffline,
-  showCachedActivities: mockShowCachedActivities
+  cacheForOffline: mockCacheForOffline
 }));
 
 jest.unstable_mockModule('../shared/state-manager.js', () => ({
@@ -111,7 +109,6 @@ describe('popup activity controller coverage', () => {
       pinnedRepos: ['facebook/react'],
       collapsedRepos: new Set()
     }, { persist: false });
-    expect(mockShowCachedActivities).toHaveBeenCalledWith(filteredActivities);
     expect(renderActivities).toHaveBeenCalled();
   });
 
@@ -124,7 +121,7 @@ describe('popup activity controller coverage', () => {
 
     await loadActivities(renderActivities);
 
-    expect(document.getElementById('activityList').textContent).toContain('No cached data available');
+    expect(document.getElementById('activityList').textContent).toContain("You're offline");
     expect(renderActivities).not.toHaveBeenCalled();
   });
 
@@ -188,7 +185,7 @@ describe('popup activity controller coverage', () => {
     expect(mockCacheForOffline).toHaveBeenCalledWith('activities_cache', filteredActivities, 3600000);
     expect(mockCacheForOffline).toHaveBeenCalledWith('readItems_cache', ['2'], 3600000);
     expect(renderActivities).toHaveBeenCalled();
-    expect(document.getElementById('rateLimitInfo').textContent).toContain('500/5000');
+    expect(document.getElementById('rateLimitInfo').textContent).toContain('500 of 5000 GitHub requests left');
     expect(document.getElementById('rateLimitInfo').textContent).toContain('resets in');
     expect(document.getElementById('lastUpdated').textContent).toMatch(/Updated \d{1,2}:\d{2}/);
     expect(mockShowError).toHaveBeenCalledWith(

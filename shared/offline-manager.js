@@ -31,15 +31,7 @@ export function showOfflineStatus(elementId, offline = isOffline()) {
   if (!element) return;
 
   if (offline) {
-    element.innerHTML = `
-      <div class="offline-status">
-        <div class="offline-icon">📡</div>
-        <div class="offline-content">
-          <strong>Offline Mode</strong>
-          <p>Showing cached data. New activities will sync when you're back online.</p>
-        </div>
-      </div>
-    `;
+    element.textContent = "You're offline. This is your saved activity.";
     element.classList.remove('hidden', 'toast-notification');
     element.classList.add('offline-message');
   } else {
@@ -137,48 +129,6 @@ export async function getCachedData(key) {
     console.warn('Failed to get cached data:', error);
     return null;
   }
-}
-
-/**
- * Shows cached activities when offline
- * @param {Array} activities - Cached activities to display
- * @param {Array} readItems - Cached read items
- */
-export function showCachedActivities(activities) {
-  const list = document.getElementById('activityList');
-  if (!list) return;
-
-  if (!activities || activities.length === 0) {
-    list.innerHTML = `
-      <div class="empty-state">
-        <div class="offline-empty">
-          <div class="offline-icon">📡</div>
-          <p>No cached data available</p>
-          <small>Check your connection and try again</small>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  // Show cached data indicator
-  const cachedInfo = document.createElement('div');
-  cachedInfo.className = 'cached-indicator';
-  cachedInfo.innerHTML = `
-    <span class="cached-icon">💾</span>
-    <span>Showing cached data from ${activities.length} activities</span>
-  `;
-
-  // Insert cached indicator at the top
-  list.insertBefore(cachedInfo, list.firstChild);
-
-  // Mark activities as cached
-  activities.forEach(activity => {
-    activity.isCached = true;
-  });
-
-  // Continue with normal rendering
-  return activities;
 }
 
 /**

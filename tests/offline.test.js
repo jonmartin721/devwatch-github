@@ -12,8 +12,7 @@ import {
   cacheForOffline,
   getCachedData,
   clearExpiredCache,
-  getStorageUsage,
-  showCachedActivities
+  getStorageUsage
 } from '../shared/offline-manager.js';
 
 // Mock DOM
@@ -85,7 +84,7 @@ describe('Offline Manager', () => {
 
       const element = document.getElementById('offlineStatus');
       expect(element.classList.contains('hidden')).toBe(false);
-      expect(element.innerHTML).toContain('Offline Mode');
+      expect(element.innerHTML).toContain("You're offline");
       expect(element.classList.contains('offline-message')).toBe(true);
     });
 
@@ -340,47 +339,6 @@ describe('Offline Manager', () => {
       expect(result.totalBytes).toBe(0);
       expect(result.usagePercent).toBe(0);
       expect(result.itemCount).toBe(0);
-    });
-  });
-
-  describe('showCachedActivities', () => {
-    it('should show cached indicator and return activities', () => {
-      const activities = [
-        { id: 1, title: 'Test activity' },
-        { id: 2, title: 'Another activity' }
-      ];
-
-      const result = showCachedActivities(activities);
-
-      const list = document.getElementById('activityList');
-      expect(list.innerHTML).toContain('cached-indicator');
-      expect(list.innerHTML).toContain('Showing cached data from 2 activities');
-      expect(result).toEqual(activities);
-
-      // Check that activities are marked as cached
-      activities.forEach(activity => {
-        expect(activity.isCached).toBe(true);
-      });
-    });
-
-    it('should show empty state when no cached activities', () => {
-      const result = showCachedActivities([]);
-
-      const list = document.getElementById('activityList');
-      expect(list.innerHTML).toContain('No cached data available');
-      expect(result).toBeUndefined();
-    });
-
-    it('should handle missing element gracefully', () => {
-      const originalElement = document.getElementById('activityList');
-      document.getElementById = jest.fn().mockReturnValue(null);
-
-      const activities = [{ id: 1 }];
-      expect(() => {
-        showCachedActivities(activities);
-      }).not.toThrow();
-
-      document.getElementById = originalElement;
     });
   });
 });

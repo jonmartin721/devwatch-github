@@ -3,7 +3,7 @@
  */
 
 const THEME_CACHE_KEY = 'devwatch:theme-preferences';
-const DEFAULT_THEME = 'system';
+export const DEFAULT_THEME = 'dark';
 const DEFAULT_COLOR_THEME = 'polar';
 
 function getThemeTargets() {

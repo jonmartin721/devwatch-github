@@ -4,11 +4,13 @@
  */
 
 import { UI_CONFIG } from './config.js';
-import { SNOOZE_ICON, CHECK_ICON } from './icons.js';
-import { sanitizeImageUrl } from './sanitize.js';
+import { SNOOZE_ICON, CHECK_ICON, createSvg, getActivityTypeIcon, getPinIcon } from './icons.js';
+import { escapeHtml } from './sanitize.js';
+import { getRepoColorClass, getRepoDisplayParts } from './repo-colors.js';
 import {
-  getActivityTypeBadgeLabel as getSharedActivityTypeBadgeLabel,
+  formatCompactTime,
   formatRelativeTime as formatSharedRelativeTime,
+  getActivityByline,
   getActivityTypeLabel as getSharedActivityTypeLabel,
   getSortedRepoGroups
 } from './feed-presentation.js';
@@ -278,7 +280,8 @@ class ActivityListRenderer {
       maxItems = UI_CONFIG.MAX_VISIBLE_ACTIVITIES,
       collapsedRepos = new Set(),
       pinnedRepos = [],
-      readItems = []
+      readItems = [],
+      watchedRepoNames = []
     } = options;
 
     // Limit activities to prevent performance issues
@@ -300,7 +303,8 @@ class ActivityListRenderer {
       groupByRepo,
       collapsedRepos,
       pinnedRepos,
-      readItems
+      readItems,
+      watchedRepoNames
     });
     this.container.innerHTML = html;
     return true; // HTML was updated, event listeners should be re-attached
@@ -345,7 +349,8 @@ class ActivityListRenderer {
       groupByRepo = true,
       collapsedRepos = new Set(),
       pinnedRepos = [],
-      readItems = []
+      readItems = [],
+      watchedRepoNames = []
     } = options;
 
     if (activities.length === 0) {
@@ -357,7 +362,7 @@ class ActivityListRenderer {
     }
 
     if (groupByRepo) {
-      return this.generateGroupedHTML(activities, collapsedRepos, pinnedRepos, readItems);
+      return this.generateGroupedHTML(activities, collapsedRepos, pinnedRepos, readItems, watchedRepoNames);
     } else {
       return this.generateFlatHTML(activities, readItems);
     }
@@ -369,9 +374,10 @@ class ActivityListRenderer {
    * @param {Set} collapsedRepos - Set of collapsed repository names
    * @param {Array} pinnedRepos - Array of pinned repository names
    * @param {Array} readItems - Array of read activity IDs
+   * @param {Array} watchedRepoNames - Watched repository names, used to pick colors
    * @returns {string} Generated HTML
    */
-  generateGroupedHTML(activities, collapsedRepos = new Set(), pinnedRepos = [], readItems = []) {
+  generateGroupedHTML(activities, collapsedRepos = new Set(), pinnedRepos = [], readItems = [], watchedRepoNames = []) {
     const grouped = getSortedRepoGroups(activities, pinnedRepos);
     let html = '';
 
@@ -379,47 +385,43 @@ class ActivityListRenderer {
       const repoUnreadCount = repoActivities.filter(a => !readItems.includes(a.id)).length;
       const isCollapsed = collapsedRepos.has(repo);
       const isPinned = pinnedRepos.includes(repo);
+      const safeRepo = escapeHtml(repo);
+      const { owner, name, initial } = getRepoDisplayParts(repo);
 
       html += `
-        <div class="repo-group">
-          <div class="repo-group-header ${isPinned ? 'pinned' : ''}" data-repo="${escapeHtml(repo)}">
-            <div class="repo-group-title">
-              <button class="repo-collapse-btn" data-repo="${escapeHtml(repo)}" title="${isCollapsed ? 'Expand' : 'Collapse'}" aria-label="${isCollapsed ? 'Expand' : 'Collapse'} ${escapeHtml(repo)} activities">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron ${isCollapsed ? 'collapsed' : ''}">
-                  <path d="m6 9 6 6 6-6"/>
-                </svg>
-              </button>
-              <span class="repo-group-name">${escapeHtml(repo)}</span>
+        <section class="repo-group ${getRepoColorClass(repo, watchedRepoNames)}">
+          <div class="repo-group-header" data-repo="${safeRepo}">
+            <button class="repo-collapse-btn" data-repo="${safeRepo}" title="${safeRepo}" aria-expanded="${!isCollapsed}">
+              <span class="repo-tile" aria-hidden="true">${escapeHtml(initial)}</span>
+              <span class="repo-group-title">
+                <span class="repo-group-name">${escapeHtml(name)}</span>
+                <span class="repo-group-owner">${escapeHtml(owner)}</span>
+              </span>
+            </button>
+            <div class="repo-group-status">
+              ${isPinned ? `<span class="repo-pinned-mark" title="Pinned">${getPinIcon(true)}</span>` : ''}
               ${repoUnreadCount > 0 ? `<span class="repo-unread-count">${repoUnreadCount}</span>` : ''}
             </div>
             <div class="repo-group-actions">
-              <button class="repo-pin-btn ${isPinned ? 'pinned' : ''}" data-repo="${escapeHtml(repo)}" title="${isPinned ? 'Unpin repository' : 'Pin repository'}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${escapeHtml(repo)} repository">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  ${isPinned
-                    ? '<line x1="12" x2="12" y1="17" y2="22"/><path fill="currentColor" d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>'
-                    : '<line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>'}
-                </svg>
+              <button class="repo-pin-btn ${isPinned ? 'pinned' : ''}" data-repo="${safeRepo}" title="${isPinned ? 'Unpin repository' : 'Pin repository'}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${safeRepo} repository">
+                ${getPinIcon(isPinned)}
+              </button>
+              <button class="repo-snooze-btn" data-repo="${safeRepo}" title="Snooze this repository" aria-label="Snooze ${safeRepo} repository">
+                ${createSvg(SNOOZE_ICON)}
               </button>
               ${repoUnreadCount > 0 ? `
-              <button class="repo-mark-read-btn" data-repo="${escapeHtml(repo)}" title="Mark all as read" aria-label="Mark all ${escapeHtml(repo)} activities as read">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  ${CHECK_ICON}
-                </svg>
+              <button class="repo-mark-read-btn" data-repo="${safeRepo}" title="Mark all as read" aria-label="Mark all ${safeRepo} activities as read">
+                ${createSvg(CHECK_ICON)}
               </button>` : ''}
-              <button class="repo-snooze-btn" data-repo="${escapeHtml(repo)}" title="Snooze this repository" aria-label="Snooze ${escapeHtml(repo)} repository">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  ${SNOOZE_ICON}
-                </svg>
-              </button>
             </div>
           </div>
-          <div class="repo-activities ${isCollapsed ? 'collapsed' : ''}" data-repo="${escapeHtml(repo)}">
+          <div class="repo-activities ${isCollapsed ? 'collapsed' : ''}" data-repo="${safeRepo}">
             ${repoActivities.map(activity => {
               const isRead = readItems.includes(activity.id);
               return this.generateSingleActivityHTML(activity, isRead);
             }).join('')}
           </div>
-        </div>
+        </section>
       `;
     }
 
@@ -458,37 +460,22 @@ class ActivityListRenderer {
     // Sanitize all user-generated content
     const sanitizedTitle = escapeHtml(activity.title);
     const sanitizedAuthor = escapeHtml(activity.author);
-    const sanitizedRepo = escapeHtml(activity.repo);
-    const sanitizedType = escapeHtml(activity.type);
     const sanitizedTypeLabel = escapeHtml(getSharedActivityTypeLabel(activity.type));
-    const sanitizedTypeBadgeLabel = escapeHtml(getSharedActivityTypeBadgeLabel(activity.type));
-    const sanitizedDescription = activity.description ? escapeHtml(activity.description) : '';
-    const sanitizedAvatar = sanitizeImageUrl(activity.authorAvatar)
-      || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg"%3E%3C/svg%3E';
     const sanitizedUrl = escapeHtml(activity.url);
     const sanitizedId = escapeHtml(activity.id);
+    const relativeTime = escapeHtml(formatSharedRelativeTime(activity.createdAt));
 
     const html = `
-      <div class="activity-item ${isRead ? 'read' : 'unread'}" data-id="${sanitizedId}" data-url="${sanitizedUrl}" role="button" tabindex="0" aria-label="Open ${sanitizedTypeLabel}: ${sanitizedTitle} by ${sanitizedAuthor}">
-        <img src="${sanitizedAvatar}" class="activity-avatar" alt="${sanitizedAuthor}">
+      <div class="activity-item ${isRead ? 'read' : 'unread'}" data-id="${sanitizedId}" data-url="${sanitizedUrl}" role="button" tabindex="0" aria-label="Open ${sanitizedTypeLabel}: ${sanitizedTitle}${sanitizedAuthor ? ` by ${sanitizedAuthor}` : ''}">
+        <span class="activity-node" title="${sanitizedTypeLabel}">${createSvg(getActivityTypeIcon(activity.type), 13, 13)}</span>
         <div class="activity-content">
-          <div class="activity-header">
-            <span class="activity-type ${sanitizedType}" title="${sanitizedTypeLabel}">${sanitizedTypeBadgeLabel}</span>
-            <span class="activity-repo">${sanitizedRepo}</span>
-          </div>
           <div class="activity-title">${sanitizedTitle}</div>
-          ${sanitizedDescription ? `<p class="activity-description">${sanitizedDescription}</p>` : ''}
-          <div class="activity-meta">
-            by ${sanitizedAuthor} • ${formatSharedRelativeTime(activity.createdAt)}
-          </div>
+          <div class="activity-meta">${escapeHtml(getActivityByline(activity))}</div>
         </div>
-        <div class="activity-actions">
-          ${!isRead ? `<button class="action-btn mark-read-btn" data-action="mark-read" title="Mark as done" aria-label="Mark ${sanitizedTitle} as done">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 6 9 17l-5-5"/>
-            </svg>
-          </button>` : ''}
-        </div>
+        <span class="activity-time" title="${relativeTime}">${escapeHtml(formatCompactTime(activity.createdAt))}</span>
+        ${!isRead ? `<button class="action-btn mark-read-btn" data-action="mark-read" title="Mark as read" aria-label="Mark ${sanitizedTitle} as read">
+          ${createSvg(CHECK_ICON)}
+        </button>` : ''}
       </div>
     `;
 
@@ -513,12 +500,5 @@ class ActivityListRenderer {
   }
 }
 
-// Utility function to escape HTML
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
-// Export classes and utilities
-export { DOMOptimizer, ActivityListRenderer, escapeHtml };
+// Export classes
+export { DOMOptimizer, ActivityListRenderer };

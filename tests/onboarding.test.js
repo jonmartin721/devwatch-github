@@ -92,7 +92,6 @@ async function renderTokenStep(stateOverrides = {}) {
 
   document.body.innerHTML = `
     <div id="onboardingView"></div>
-    <button id="footerSkipBtn" class="hidden"></button>
   `;
 
   await _renderOnboardingStep();
@@ -329,12 +328,8 @@ describe('Onboarding - token persistence', () => {
       }
     });
 
-    const onboardingHtml = document.getElementById('onboardingView').innerHTML;
-    const tokenStatus = document.getElementById('tokenStatus');
-
-    expect(tokenStatus.textContent).toContain('GitHub connected');
-    expect(tokenStatus.textContent).toContain("You're done here");
-    expect(onboardingHtml).toContain('Ready');
+    expect(document.getElementById('tokenStatus').textContent).toContain('GitHub connected');
+    expect(document.querySelector('.token-instructions')).toBeNull();
   });
 
   test('connect step renders without a dedicated copy button', async () => {
@@ -417,7 +412,7 @@ describe('Onboarding - token persistence', () => {
 
     const html = await _renderReposStep();
 
-    expect(html).toContain('You can add public repositories now');
+    expect(html).toContain('Public repositories work without GitHub');
   });
 
   test('signed-in repos step shows GitHub source buttons and defaults to Mine', async () => {
@@ -442,13 +437,13 @@ describe('Onboarding - token persistence', () => {
 
     const html = await _renderReposStep();
 
-    expect(html).toContain('Add from GitHub');
+    expect(html).toContain('From your GitHub account');
     expect(html).toContain('Popular repositories');
     expect(html).toContain('data-source="mine"');
     expect(html).toContain('repo-source-btn active');
     expect(html).toContain('owner/repo');
     expect(html).toContain('popular/starter');
-    expect(html).not.toContain('You can add public repositories now');
+    expect(html).not.toContain('Public repositories work without GitHub');
   });
 
   test('signed-in repos step lets you switch GitHub preview sources', async () => {
@@ -495,7 +490,6 @@ describe('Onboarding - token persistence', () => {
 
     document.body.innerHTML = `
       <div id="onboardingView"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     await _renderOnboardingStep();
@@ -558,7 +552,6 @@ describe('Onboarding - token persistence', () => {
 
     document.body.innerHTML = `
       <div id="onboardingView"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     const settle = () => new Promise(resolve => setTimeout(resolve, 50));
@@ -847,11 +840,9 @@ describe('Onboarding - token persistence', () => {
 
     document.body.innerHTML = `
       <header></header>
-      <div class="toolbar"></div>
       <div id="searchBox"></div>
       <div id="activityList"></div>
       <div id="onboardingView" class="hidden"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     const loadActivitiesCallback = jest.fn();
@@ -860,14 +851,12 @@ describe('Onboarding - token persistence', () => {
 
     expect(document.getElementById('onboardingView').classList.contains('hidden')).toBe(false);
     expect(document.getElementById('activityList').classList.contains('hidden')).toBe(true);
-    expect(document.querySelector('.toolbar').classList.contains('hidden')).toBe(true);
     expect(document.querySelector('header').classList.contains('hidden')).toBe(true);
 
     _exitOnboarding(loadActivitiesCallback);
 
     expect(document.getElementById('onboardingView').classList.contains('hidden')).toBe(true);
     expect(document.getElementById('activityList').classList.contains('hidden')).toBe(false);
-    expect(document.querySelector('.toolbar').classList.contains('hidden')).toBe(false);
     expect(document.querySelector('header').classList.contains('hidden')).toBe(false);
     expect(loadActivitiesCallback).toHaveBeenCalled();
   });
@@ -904,14 +893,13 @@ describe('Onboarding - token persistence', () => {
 
     document.body.innerHTML = `
       <div id="onboardingView"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     await _renderOnboardingStep();
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(document.getElementById('footerSkipBtn').classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('skipSetupBtn')).not.toBeNull();
     expect(document.getElementById('repoSuggestions').innerHTML).toContain('owner/repo');
     expect(document.querySelector('.add-repo-btn').dataset.listenerAttached).toBe('true');
   });
@@ -933,7 +921,6 @@ describe('Onboarding - token persistence', () => {
 
     document.body.innerHTML = `
       <div id="onboardingView"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     await _renderOnboardingStep();
@@ -953,13 +940,14 @@ describe('Onboarding - token persistence', () => {
     expect(notifyLabel.classList.contains('disabled')).toBe(true);
   });
 
-  test('Open Feed saves the category choices before setup ends', async () => {
+  test('Open Feed saves the category choices and loads the feed', async () => {
     _localStorage = {
       onboarding_state: { currentStep: 3, completed: false, skippedSteps: [], data: {} }
     };
     document.body.innerHTML = '<div id="onboardingView"></div>';
 
-    await _renderOnboardingStep();
+    const loadActivitiesCallback = jest.fn();
+    await _renderOnboardingStep(loadActivitiesCallback);
     document.getElementById('issues').checked = false;
     document.getElementById('releasesNotifications').checked = true;
     document.getElementById('finishBtn').click();
@@ -970,6 +958,7 @@ describe('Onboarding - token persistence', () => {
       notifications: { prs: false, issues: false, releases: true }
     });
     expect(_localStorage.onboarding_state.completed).toBe(true);
+    expect(loadActivitiesCallback).toHaveBeenCalled();
   });
 
   test('navigation buttons move backward and finish onboarding from the shell flow', async () => {
@@ -986,10 +975,8 @@ describe('Onboarding - token persistence', () => {
 
     document.body.innerHTML = `
       <header class="hidden"></header>
-      <div class="toolbar hidden"></div>
       <div id="activityList" class="hidden"></div>
       <div id="onboardingView"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     await _renderOnboardingStep();
@@ -1006,10 +993,8 @@ describe('Onboarding - token persistence', () => {
     _localStorage.onboarding_state.currentStep = 4;
     document.body.innerHTML = `
       <header class="hidden"></header>
-      <div class="toolbar hidden"></div>
       <div id="activityList" class="hidden"></div>
       <div id="onboardingView"></div>
-      <button id="footerSkipBtn" class="hidden"></button>
     `;
 
     const loadActivitiesCallback = jest.fn();

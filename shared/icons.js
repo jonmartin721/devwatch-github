@@ -48,6 +48,45 @@ export const PIN_FILLED_ICON = '<line x1="12" x2="12" y1="17" y2="22"/><path fil
 export const LINK_ICON = '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>';
 
 /**
+ * Pull request icon - Lucide git-pull-request
+ */
+export const PULL_REQUEST_ICON = '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>';
+
+/**
+ * Issue icon - Lucide circle-dot
+ */
+export const ISSUE_ICON = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>';
+
+/**
+ * Release icon - Lucide tag
+ */
+export const RELEASE_ICON = '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>';
+
+/**
+ * Arrow left icon - Lucide arrow-left
+ */
+export const TRASH_ICON = '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>';
+export const ARROW_LEFT_ICON = '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>';
+
+const ACTIVITY_TYPE_ICONS = {
+  pr: PULL_REQUEST_ICON,
+  PullRequestEvent: PULL_REQUEST_ICON,
+  issue: ISSUE_ICON,
+  IssuesEvent: ISSUE_ICON,
+  release: RELEASE_ICON,
+  ReleaseEvent: RELEASE_ICON
+};
+
+/**
+ * Get the icon path for an activity type
+ * @param {string} type - Activity type
+ * @returns {string} SVG path data
+ */
+export function getActivityTypeIcon(type) {
+  return ACTIVITY_TYPE_ICONS[type] ?? ISSUE_ICON;
+}
+
+/**
  * Helper to create a complete SVG element (Lucide stroke-based)
  * @param {string} path - SVG path data
  * @param {number} width - Width in pixels (default: 16)

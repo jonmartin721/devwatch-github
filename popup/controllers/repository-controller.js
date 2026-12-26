@@ -1,6 +1,5 @@
 import { showError } from '../../shared/error-handler.js';
 import { stateManager, useState, setState } from '../../shared/state-manager.js';
-import { groupByRepo } from '../../shared/feed-presentation.js';
 import {
   clearArchivedFeedData,
   getAllActivityIds,
@@ -164,19 +163,17 @@ export async function handleMarkAllRead(renderActivitiesCallback) {
  * @param {Function} renderActivitiesCallback - Callback to re-render activities
  */
 export async function handleCollapseAll(collapsedRepos, renderActivitiesCallback) {
-  const state = useState();
-  const grouped = groupByRepo(state.allActivities, state.pinnedRepos);
-  const allRepos = Object.keys(grouped);
+  const visibleRepos = [...new Set(stateManager.getFilteredActivities().map(activity => activity.repo))];
   const updatedCollapsedRepos = new Set(collapsedRepos);
-  const allCollapsed = updatedCollapsedRepos.size === allRepos.length;
+  const allCollapsed = visibleRepos.every(repo => updatedCollapsedRepos.has(repo));
 
-  if (allCollapsed) {
-    // Expand all
-    updatedCollapsedRepos.clear();
-  } else {
-    // Collapse all
-    allRepos.forEach(repo => updatedCollapsedRepos.add(repo));
-  }
+  visibleRepos.forEach(repo => {
+    if (allCollapsed) {
+      updatedCollapsedRepos.delete(repo);
+    } else {
+      updatedCollapsedRepos.add(repo);
+    }
+  });
 
   await setState({ collapsedRepos: updatedCollapsedRepos });
   renderActivitiesCallback?.();

@@ -392,7 +392,7 @@ describe('export-import-controller', () => {
       expect(setCall.mutedRepos).toEqual([]);
       expect(setCall.pinnedRepos).toEqual([]);
       expect(setCall.filters).toEqual({ prs: true, issues: true, releases: true });
-      expect(setCall.theme).toBe('system');
+      expect(setCall.theme).toBe('dark');
       expect(setCall.checkInterval).toBe(15);
     });
 

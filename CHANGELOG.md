@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Filter tabs in the popup show how many items each type has
+- "Mark all as read", "Collapse all" and the GitHub requests left, in a new menu in the popup
+
+### Changed
+- New popup design. Every repository has its own block, color and letter tile, with its activity on a branch line
+- Setup, the settings page and all six color themes match the new popup
+- New installs start in dark mode. If you already use DevWatch, your theme stays the same
+- The settings page has shorter text, and the color themes show a preview
+- Click anywhere on an item to open it on GitHub
+
+### Fixed
+- Finishing setup opens your feed instead of an empty popup
+- Quotes in a title no longer break the item in the feed
+- "Collapse all" works when some of your repositories have no activity
+- Settings says that muting a repository also hides it from your feed
+
 ## [1.1.0] - 2026-12-25
 
 The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.

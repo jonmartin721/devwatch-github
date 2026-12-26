@@ -111,7 +111,7 @@ export const VALIDATION_PATTERNS = {
 // Default Values
 export const DEFAULTS = {
   CHECK_INTERVAL: 15, // minutes
-  THEME: 'system',
+  THEME: 'dark',
   FONT_SIZE: 14,
   NOTIFICATIONS_ENABLED: true,
   NOTIFICATIONS_SOUND: false,
