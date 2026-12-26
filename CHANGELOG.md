@@ -7,10 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
+
+### Added
+- Public repositories can be watched without connecting GitHub
+- Setup can suggest repositories from your GitHub account
+- Popular repositories can be added from the settings page
+- Six color themes in the appearance settings
+- The settings sidebar shows the connected account and the API requests left
+
+### Changed
+- GitHub stays connected after Chrome restarts, until you disconnect it or reset DevWatch
+- The GitHub sign-in code is copied to the clipboard for you
+- New design for the popup, setup and settings pages, with a new icon
+- The theme follows your system unless you pick one
+- The help page shows the notes for the latest release
+
+### Fixed
+- The Track and Notify choices made during setup are saved
+- Activity is no longer skipped when GitHub's rate limit cuts a check short
+- Clear All Data keeps your repositories and GitHub connection
+- Errors for private, deleted and rate limited repositories now say what went wrong instead of blaming the network
+
 ### Security
-- GitHub sign-in sessions now stay in Chrome session storage only instead of persisting to local extension storage
-- Added validation for the GitHub device-flow verification URL before opening a browser tab
-- Tightened remote image handling for activity avatars and extension page CSP rules
+- Access tokens saved by 1.0.2 and earlier are removed from extension storage
+
+## [1.0.3] - 2026-03-14
+
+Released on GitHub only.
+
+### Added
+- GitHub sign-in through the OAuth device flow, replacing personal access tokens
+- Full keyboard navigation and ARIA labels for the settings tabs
+
+### Security
+- GitHub sign-in sessions stay in Chrome session storage only
+- The GitHub verification URL is checked before a browser tab opens
+- Stricter rules for remote avatar images and extension page content
+- Repository details are sanitized before setup displays them
 
 ## [1.0.2] - 2025-11-19
 
@@ -195,4 +231,9 @@ Features planned for upcoming versions:
 
 ---
 
+[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.1.0
+[1.0.3]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.3
+[1.0.2]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.2
+[1.0.1]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.1
 [1.0.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.0

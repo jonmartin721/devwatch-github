@@ -28,9 +28,9 @@ Best for people who follow several repos and want one local review queue instead
 ## Requirements
 
 - Chrome or another Chromium-based browser that supports Manifest V3 extensions
-- A GitHub account to connect during setup
+- A GitHub account for private repositories and a higher API limit (public repositories work without one)
 - No separate hosted DevWatch account or backend service
-- GitHub sign-in lasts for the current browser session and is cleared when that session ends
+- GitHub sign-in persists in the current Chrome profile until you disconnect it or reset DevWatch
 
 ## Installation
 
@@ -41,7 +41,7 @@ Best for people who follow several repos and want one local review queue instead
 3. Grant permissions when prompted
 4. Follow the guided setup wizard on first launch
 
-**GitHub Sign-In Permissions**: DevWatch uses GitHub OAuth device flow and requests `repo` plus `read:user` so it can monitor private repositories and show the connected account in the UI. The current build uses one sign-in path for both public and private monitoring, so there is not a separate public-only permission mode yet.
+**GitHub Sign-In Permissions**: DevWatch uses GitHub OAuth device flow and requests `repo` plus `read:user` so it can monitor private repositories and show the connected account in the UI. GitHub has no read-only version of `repo`, so skip sign-in if you only watch public repositories.
 
 ### Manual Installation (For Development)
 
@@ -101,10 +101,6 @@ Settings are split into a few practical jobs:
 - Tune filters, notifications, refresh interval, snooze behavior, and item expiry
 - Change theme/color theme, export or import settings, and enable advanced repo-limit options
 
-<div align="center">
-  <img src="screenshots/settings-page.png" alt="Settings page for configuring repositories" width="600">
-</div>
-
 ## Typical Workflow
 
 Here's what using the extension looks like day-to-day:
@@ -123,9 +119,9 @@ That said, this project has not gone through a formal accessibility audit or doc
 
 ## Privacy & Security Notes
 
-The extension talks directly to GitHub's API and does not use a separate analytics or sync backend. It stores settings and cached activity in Chrome extension storage, while the current GitHub auth session stays in Chrome session storage so it is not persisted to disk. Legacy encrypted auth data from older builds is cleared when accessed.
+The extension talks directly to GitHub's API and does not use a separate analytics or sync backend. It stores settings, cached activity, and the current GitHub auth session in Chrome extension storage for the current browser profile. Legacy encrypted auth data from older builds is cleared when accessed.
 
-- **Direct network access** - Requests go to `api.github.com` for activity checks, `github.com` for OAuth device-flow sign-in, and `registry.npmjs.org` only when you use package-name lookup
+- **Direct network access** - Requests go to `api.github.com` for activity checks, `github.com` for OAuth device-flow sign-in, `registry.npmjs.org` only when you use package-name lookup, and Google Fonts for the interface font
 - **Scoped browser permissions** - The manifest asks for `storage`, `alarms`, and `notifications`
 - **Defensive client code** - The codebase includes URL validation, content security policy rules, and sanitization tests
 - **No formal audit claim** - These measures improve the local handling of data, but they are not a substitute for securing the browser profile and GitHub account you use with the extension
@@ -186,6 +182,8 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+For the same full local validation pass used in this repo before packaging or release prep, run `npm run validate`.
 
 The automated checks cover shared logic, UI behavior, and a range of mocked extension flows. They do not replace manual testing in Chrome for permissions, service worker lifecycle behavior, or end-to-end interactions against live GitHub data.
 

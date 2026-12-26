@@ -35,6 +35,19 @@ describe('Theme Controller', () => {
 
       expect(chrome.storage.sync.set).toHaveBeenCalled();
     });
+
+    test.each([
+      [true, 'light'],
+      [false, 'dark']
+    ])('leaves the system theme for the opposite look (system dark: %s)', async (systemIsDark, expected) => {
+      window.matchMedia = jest.fn(() => ({ matches: systemIsDark }));
+      chrome.storage.sync.get = jest.fn((keys, callback) => callback({ theme: 'system' }));
+
+      await toggleDarkMode();
+
+      expect(chrome.storage.sync.set).toHaveBeenCalledWith({ theme: expected }, expect.any(Function));
+      expect(document.body.classList.contains('dark-mode')).toBe(expected === 'dark');
+    });
   });
 
   describe('updateDarkModeIcon', () => {

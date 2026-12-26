@@ -141,6 +141,22 @@ describe('Background Service Worker', () => {
       expect(result).toEqual([]);
     });
 
+    test.each([
+      [404, null, 'If it is private, connect GitHub'],
+      [403, null, 'Anonymous GitHub access hit the rate limit'],
+      [401, mockToken, 'GitHub sign-in expired']
+    ])('explains a %s response to the user', async (status, token, message) => {
+      allowUnexpectedConsole('error');
+      fetch.mockResolvedValue({ ok: false, status, statusText: 'Error', headers: { get: () => null } });
+
+      await fetchRepoActivity(mockRepo, token, mockSince, { prs: false, issues: true, releases: false });
+
+      expect(chrome.storage.local.set).toHaveBeenCalledWith(
+        { lastError: expect.objectContaining({ message: expect.stringContaining(message) }) },
+        expect.any(Function)
+      );
+    });
+
     test('handles 404 repository not found', async () => {
       allowUnexpectedConsole('error');
 
@@ -205,6 +221,29 @@ describe('Background Service Worker', () => {
       expect(fetch).toHaveBeenCalledWith(
         expect.stringContaining('/pulls'),
         expect.any(Object)
+      );
+    });
+
+    test('uses unauthenticated headers when no token is available', async () => {
+      fetch.mockResolvedValue({
+        ok: true,
+        headers: { get: () => null },
+        json: async () => []
+      });
+
+      await fetchRepoActivity(mockRepo, null, mockSince, {
+        prs: true,
+        issues: false,
+        releases: false
+      });
+
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/pulls'),
+        expect.objectContaining({
+          headers: {
+            Accept: 'application/vnd.github.v3+json'
+          }
+        })
       );
     });
 
@@ -853,24 +892,17 @@ describe('Background Service Worker', () => {
         callback(result);
       });
 
-      chrome.storage.session.get.mockImplementation((keys, callback) => {
-        const result = {};
-        if (Array.isArray(keys) && keys.includes('githubAuthSession')) {
-          result.githubAuthSession = { accessToken: mockToken };
-        } else if (keys === 'githubAuthSession') {
-          result.githubAuthSession = { accessToken: mockToken };
-        }
-        callback(result);
-      });
-
       chrome.storage.local.get.mockImplementation((keys, callback) => {
         const result = {};
         if (Array.isArray(keys)) {
           keys.forEach(key => {
-            if (key === 'encryptedGithubAuthSession') result[key] = null;
+            if (key === 'githubAuthSession') result[key] = { accessToken: mockToken };
+            else if (key === 'encryptedGithubAuthSession') result[key] = null;
             else if (key === 'activities') result[key] = [];
             else if (key === 'rateLimit') result[key] = null;
           });
+        } else if (keys === 'githubAuthSession') {
+          result.githubAuthSession = { accessToken: mockToken };
         } else if (keys === 'encryptedGithubAuthSession') {
           result.encryptedGithubAuthSession = null;
         }
@@ -888,22 +920,35 @@ describe('Background Service Worker', () => {
       });
     });
 
-    test('returns early if no token found', async () => {
-      allowUnexpectedConsole('warn');
-      chrome.storage.session.get.mockImplementation((keys, callback) => {
+    test('continues checking public repositories when no token is found', async () => {
+      chrome.storage.local.get.mockImplementation((keys, callback) => {
         const result = {};
-        if (typeof keys === 'string' && keys === 'githubAuthSession') {
+        if (Array.isArray(keys)) {
+          keys.forEach(key => {
+            if (key === 'githubAuthSession') result[key] = null;
+            else if (key === 'activities') result[key] = [];
+            else if (key === 'rateLimit') result[key] = null;
+          });
+        } else if (keys === 'githubAuthSession') {
           result.githubAuthSession = null;
-        } else if (Array.isArray(keys) && keys.includes('githubAuthSession')) {
-          result.githubAuthSession = null;
+        } else if (keys === 'activities') {
+          result.activities = [];
+        } else if (keys === 'rateLimit') {
+          result.rateLimit = null;
         }
         callback(result);
       });
 
       await checkGitHubActivity();
 
-      // Verify that no fetch was made
-      expect(fetch).not.toHaveBeenCalled();
+      expect(fetch).toHaveBeenCalled();
+      expect(fetch.mock.calls[0][1]).toEqual(
+        expect.objectContaining({
+          headers: {
+            Accept: 'application/vnd.github.v3+json'
+          }
+        })
+      );
     });
 
     test('returns early if no watched repos', async () => {
@@ -943,6 +988,56 @@ describe('Background Service Worker', () => {
       expect(chrome.storage.sync.set).toBeDefined();
     });
 
+    test('repeats the same period after GitHub rate limits a check', async () => {
+      allowUnexpectedConsole('error');
+      fetch.mockResolvedValue({
+        ok: false,
+        status: 403,
+        statusText: 'Forbidden',
+        headers: { get: (header) => ({ 'X-RateLimit-Remaining': '0', 'X-RateLimit-Limit': '60', 'X-RateLimit-Reset': '1' })[header] }
+      });
+
+      await checkGitHubActivity();
+
+      expect(chrome.storage.sync.set).not.toHaveBeenCalledWith(
+        expect.objectContaining({ lastCheck: expect.any(String) })
+      );
+    });
+
+    test('does not notify again about activity already in the feed', async () => {
+      const release = (tag, id) => ({
+        id,
+        tag_name: tag,
+        name: tag,
+        html_url: `https://github.com/facebook/react/releases/tag/${tag}`,
+        published_at: '2025-01-10T12:00:00Z',
+        author: { login: 'octocat', avatar_url: '' }
+      });
+      const readLocal = chrome.storage.local.get.getMockImplementation();
+      chrome.storage.local.get.mockImplementation((keys, callback) => readLocal(keys, (result) => {
+        if ('activities' in result) {
+          result.activities = [{ id: 'release-facebook/react-1', type: 'release', repo: 'facebook/react' }];
+        }
+        if (keys.includes('watchedRepos')) {
+          result.watchedRepos = [{ fullName: 'facebook/react', addedAt: '2024-12-01T00:00:00Z' }];
+        }
+        callback(result);
+      }));
+      fetch.mockImplementation(async (url) => ({
+        ok: true,
+        headers: { get: () => null },
+        json: async () => (url.includes('facebook/react/releases') ? [release('v1', 1), release('v2', 2)] : [])
+      }));
+
+      await checkGitHubActivity();
+
+      expect(chrome.notifications.create).toHaveBeenCalledTimes(1);
+      expect(chrome.notifications.create).toHaveBeenCalledWith(
+        'https://github.com/facebook/react/releases/tag/v2',
+        expect.objectContaining({ message: '1 new release' })
+      );
+    });
+
     test('handles errors gracefully without crashing', async () => {
       allowUnexpectedConsole('error');
       fetch.mockRejectedValue(new Error('Network error'));
@@ -967,15 +1062,12 @@ describe('Background Service Worker', () => {
         callback(result);
       });
 
-      chrome.storage.session.get.mockImplementation((keys, callback) => {
-        callback({ githubAuthSession: { accessToken: mockToken } });
-      });
-
       chrome.storage.local.get.mockImplementation((keys, callback) => {
         const result = {};
         if (Array.isArray(keys)) {
           keys.forEach(key => {
-            if (key === 'activities') result[key] = [];
+            if (key === 'githubAuthSession') result[key] = { accessToken: mockToken };
+            else if (key === 'activities') result[key] = [];
             else if (key === 'rateLimit') result[key] = null;
             else if (key === 'watchedRepos') {
               result[key] = [

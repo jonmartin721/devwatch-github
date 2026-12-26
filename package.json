@@ -1,6 +1,6 @@
 {
   "name": "github-devwatch-chrome",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Chrome extension for monitoring GitHub repository activity",
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "lint": "node node_modules/eslint/bin/eslint.js .",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p jsconfig.json",
     "build": "node scripts/build.js",
+    "package": "node scripts/package.js",
     "validate": "npm run lint && npm run typecheck && npm run test:coverage && npm run build",
     "format": "prettier --write \"**/*.{js,json,md}\"",
     "prepare": "husky"

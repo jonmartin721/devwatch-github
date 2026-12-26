@@ -46,7 +46,7 @@ Only maintainers can create releases. If you're a maintainer, follow this proces
 
 ### Creating a Release
 
-1. **Update version** in `manifest.json`
+1. **Update version** in `manifest.json` and `package.json` (`npm version X.Y.Z --no-git-tag-version` updates `package.json` and the lockfile)
 2. **Update CHANGELOG.md** with release notes:
    ```markdown
    ## [X.Y.Z] - YYYY-MM-DD
@@ -62,7 +62,7 @@ Only maintainers can create releases. If you're a maintainer, follow this proces
    ```
 3. **Commit changes**:
    ```bash
-   git add manifest.json CHANGELOG.md
+   git add manifest.json package.json package-lock.json CHANGELOG.md
    git commit -m "Bump version to X.Y.Z"
    git push
    ```
@@ -72,12 +72,10 @@ Only maintainers can create releases. If you're a maintainer, follow this proces
    git push origin vX.Y.Z
    ```
 5. **GitHub Actions will**:
-   - Validate the extension
-   - Check CHANGELOG.md has an entry for the version (blocks release if missing)
-   - Run all tests
-   - Build the extension
-   - Create a GitHub release with the zip file
-   - Automatically publish to Chrome Web Store
+   - Check the tag matches `manifest.json`
+   - Run `npm run validate`, which also checks that both version numbers match and CHANGELOG.md has an entry for them
+   - Create a GitHub release with the zip file and the changelog entry
+   - Publish to the Chrome Web Store if the `CHROME_PUBLISHER_ID` repository variable is set. Without it, upload the zip in the developer dashboard
 
 ### Version Guidelines
 

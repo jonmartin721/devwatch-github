@@ -1,6 +1,6 @@
 # Privacy Policy for GitHub Devwatch
 
-**Last Updated: March 8, 2026**
+**Last Updated: December 25, 2026**
 
 ## Overview
 
@@ -14,8 +14,9 @@ GitHub Devwatch collects and stores the following data **locally on your device 
 
 1. **GitHub OAuth Session**
    - Created when you connect GitHub through the built-in device-flow sign-in
-   - Stored by the extension in Chrome session storage for the current browser session only
-   - Cleared when the browser session ends or when you disconnect GitHub in DevWatch
+   - Optional. You can watch public repositories without connecting GitHub
+   - Stored unencrypted in Chrome's local extension storage on your device, and kept after Chrome restarts
+   - Cleared when you disconnect GitHub in DevWatch, reset DevWatch or uninstall the extension
    - Used only to authenticate with GitHub's API
    - Not sent to third-party services operated by this project
    - Never shared with anyone
@@ -56,7 +57,7 @@ All data collected is used exclusively to provide the extension's functionality:
 
 - The extension uses Chrome storage APIs for settings, cached activity, and GitHub sign-in handling
 - Settings and repository lists can optionally sync across your Chrome browsers if you use Chrome Sync
-- GitHub sign-in data uses session storage rather than Chrome sync and is not persisted across browser restarts
+- GitHub sign-in data uses local storage rather than Chrome sync, so it stays on this device
 - You can clear all data at any time by uninstalling the extension or using Chrome's "Clear extension data" feature
 
 ## Third-Party Services
@@ -66,7 +67,7 @@ All data collected is used exclusively to provide the extension's functionality:
 This extension communicates with GitHub's API (api.github.com) to fetch repository activity. When you use this extension:
 
 - API requests are made directly from your browser to GitHub
-- Requests include your GitHub OAuth access token for authentication
+- Requests include your GitHub OAuth access token if you connected GitHub
 - GitHub's privacy policy and terms of service apply to these interactions
 - See GitHub's privacy policy at: https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement
 
@@ -78,6 +79,14 @@ When you add a repository by NPM package name, the extension communicates with t
 - Used to look up the GitHub repository associated with an NPM package
 - No authentication or personal data is sent to NPM
 - NPM's privacy policy applies to these interactions
+
+### Google Fonts
+
+The popup and settings pages load the Inter font from Google Fonts (fonts.googleapis.com and fonts.gstatic.com):
+
+- Google receives the request, including your IP address
+- No GitHub data, settings or activity is sent
+- Google's privacy policy applies to these requests
 
 ### No Other Third Parties
 
@@ -95,6 +104,7 @@ The extension requests the following Chrome permissions:
 - **alarms**: To periodically check for new repository activity
 - **notifications**: To show you browser notifications for new activity
 - **Host permission for api.github.com**: To fetch repository activity from GitHub's API
+- **Host permission for github.com**: To sign in to GitHub from the extension
 
 These permissions are used only for the stated functionality and nothing else.
 
@@ -103,7 +113,7 @@ These permissions are used only for the stated functionality and nothing else.
 You have complete control over your data:
 
 - **View Your Data**: All settings are visible in the extension's options page
-- **Delete Your Data**: Uninstall the extension to remove all data, or use the "Clear All Data" option in settings
+- **Delete Your Data**: Uninstall the extension to remove all data, or use the "Reset to Defaults" option in settings
 - **Export Your Data**: Use the backup/restore feature to export your settings
 - **Revoke Access**: Disconnect locally in DevWatch, and revoke the OAuth app in GitHub's authorized applications settings at any time
 
@@ -112,7 +122,7 @@ You have complete control over your data:
 Current builds include several concrete safeguards:
 
 - All API requests use HTTPS
-- The GitHub auth session is kept in session storage for the current browser session only
+- The GitHub auth session stays in local extension storage on your device and is only sent to GitHub
 - The codebase includes input sanitization and GitHub URL validation checks
 - Extension pages use a Content Security Policy
 

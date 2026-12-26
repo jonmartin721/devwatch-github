@@ -11,8 +11,17 @@ import {
 import { normalizeWatchedRepos } from './repo-service.js';
 
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
-const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubAuthSession', 'encryptionKey'];
+const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
 const WATCHED_REPOS_STORAGE_KEY = 'watchedRepos';
+const ACTIVITY_DATA_KEYS = [
+  'activities',
+  'readItems',
+  'collapsedRepos',
+  'rateLimit',
+  'lastError',
+  'activities_cache',
+  'readItems_cache'
+];
 let legacyAuthStorageChecked = false;
 
 /**
@@ -42,6 +51,40 @@ function clearLegacyAuthStorage(force = false) {
       legacyAuthStorageChecked = true;
       resolve();
     });
+  });
+}
+
+// GitHub counts signed-in and anonymous requests separately, so a stored
+// limit or error from before a sign-in change no longer applies.
+function clearApiStatus() {
+  if (!isChromeExtension() || !chrome.storage.local?.remove) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    chrome.storage.local.remove(['rateLimit', 'lastError'], resolve);
+  });
+}
+
+function getSessionAuthStorageItem() {
+  if (!isChromeExtension() || !chrome.storage.session?.get) {
+    return Promise.resolve(null);
+  }
+
+  return new Promise((resolve) => {
+    chrome.storage.session.get([AUTH_SESSION_CACHE_KEY], (result) => {
+      resolve(result?.[AUTH_SESSION_CACHE_KEY] ?? null);
+    });
+  });
+}
+
+function clearSessionAuthStorage() {
+  if (!isChromeExtension() || !chrome.storage.session?.remove) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], resolve);
   });
 }
 
@@ -244,20 +287,24 @@ export function getExcludedRepos(mutedRepos = [], snoozedRepos = []) {
 
 /**
  * Get the stored GitHub auth session
- * Auth sessions are kept in session storage only so they do not persist to disk.
- * Legacy encrypted local storage is cleared opportunistically on access.
+ * Auth sessions are kept in persistent local storage for this browser profile.
+ * Legacy session and encrypted auth data are migrated/cleared opportunistically on access.
  * @returns {Promise<Object|null>} Auth session or null
  */
 export async function getAuthSession() {
-  if (isChromeExtension() && chrome.storage.session) {
-    const cachedSession = await new Promise(resolve => {
-      chrome.storage.session.get([AUTH_SESSION_CACHE_KEY], result => resolve(result[AUTH_SESSION_CACHE_KEY]));
-    });
+  const persistedSession = await getLocalItem(AUTH_SESSION_CACHE_KEY, null);
+  if (persistedSession && typeof persistedSession === 'object') {
+    await clearSessionAuthStorage();
+    await clearLegacyAuthStorage();
+    return persistedSession;
+  }
 
-    if (cachedSession && typeof cachedSession === 'object') {
-      await clearLegacyAuthStorage();
-      return cachedSession;
-    }
+  const sessionSession = await getSessionAuthStorageItem();
+  if (sessionSession && typeof sessionSession === 'object') {
+    await setLocalItem(AUTH_SESSION_CACHE_KEY, sessionSession);
+    await clearSessionAuthStorage();
+    await clearLegacyAuthStorage(true);
+    return sessionSession;
   }
 
   await clearLegacyAuthStorage();
@@ -275,13 +322,9 @@ export async function setAuthSession(session) {
     return;
   }
 
-  if (!isChromeExtension() || !chrome.storage.session) {
-    throw new Error('Session storage is unavailable for GitHub sign-in.');
-  }
-
-  await new Promise(resolve => {
-    chrome.storage.session.set({ [AUTH_SESSION_CACHE_KEY]: session }, resolve);
-  });
+  await setLocalItem(AUTH_SESSION_CACHE_KEY, session);
+  await clearApiStatus();
+  await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);
 }
 
@@ -290,13 +333,36 @@ export async function setAuthSession(session) {
  * @returns {Promise<void>}
  */
 export async function clearAuthSession() {
-  if (isChromeExtension() && chrome.storage.session) {
+  if (isChromeExtension() && chrome.storage.local?.remove) {
     await new Promise(resolve => {
-      chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], resolve);
+      chrome.storage.local.remove([AUTH_SESSION_CACHE_KEY], resolve);
     });
   }
 
+  await clearApiStatus();
+  await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);
+}
+
+/**
+ * Remove stored activity and its caches. The GitHub connection, watched
+ * repositories and setup state share local storage, so it can't be cleared whole.
+ * @returns {Promise<void>}
+ */
+export function clearActivityData() {
+  if (!isChromeExtension()) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.remove(ACTIVITY_DATA_KEYS, () => {
+      if (chrome.runtime?.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve();
+      }
+    });
+  });
 }
 
 /**

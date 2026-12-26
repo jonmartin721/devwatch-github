@@ -19,56 +19,46 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
+
+      - name: Check the tag matches manifest.json
+        run: |
+          VERSION="v$(jq -r .version manifest.json)"
+          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest.json ($VERSION)"
+            exit 1
+          fi
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate Extension
+      - name: Validate extension
         run: npm run validate
 
-      - name: Get version from tag
-        id: get_version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-
-      - name: Validate CHANGELOG.md
+      - name: Package extension
         run: |
-          VERSION="${{ steps.get_version.outputs.VERSION }}"
-          if ! grep -q "## \[$VERSION\]" CHANGELOG.md; then
-            echo "❌ Error: CHANGELOG.md does not contain an entry for version $VERSION"
-            echo "Please add a changelog entry with the format: ## [$VERSION] - YYYY-MM-DD"
-            exit 1
-          fi
-          echo "✅ CHANGELOG.md contains entry for version $VERSION"
+          npm run package
+          node scripts/release-notes.js > release-notes.md
 
-      - name: Create Release Zip
-        run: |
-          zip -r devwatch-github-v${{ steps.get_version.outputs.VERSION }}.zip \
-            manifest.json \
-            background.js \
-            popup \
-            options \
-            icons \
-            shared \
-            LICENSE \
-            README.md \
-            CHANGELOG.md
-
-      - name: Create Release
+      - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
-          files: devwatch-github-v${{ steps.get_version.outputs.VERSION }}.zip
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+          files: devwatch-github-${{ github.ref_name }}.zip
+          fail_on_unmatched_files: true
+          body_path: release-notes.md
 
       - name: Publish to Chrome Web Store
-        uses: mnao305/chrome-extension-upload@v6.0.0
+        if: vars.CHROME_PUBLISHER_ID != ''
+        uses: mnao305/chrome-extension-upload@v7.0.0
         with:
-          file-path: devwatch-github-v${{ steps.get_version.outputs.VERSION }}.zip
+          file-path: devwatch-github-${{ github.ref_name }}.zip
           extension-id: ${{ secrets.CHROME_EXTENSION_ID }}
+          publisher-id: ${{ vars.CHROME_PUBLISHER_ID }}
           client-id: ${{ secrets.CHROME_CLIENT_ID }}
           client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}
           refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
-          publish: true
+
+      - name: Warn about manual upload
+        if: vars.CHROME_PUBLISHER_ID == ''
+        run: echo "::warning::Not sent to the Chrome Web Store because CHROME_PUBLISHER_ID is not set. Upload the release zip in the developer dashboard."

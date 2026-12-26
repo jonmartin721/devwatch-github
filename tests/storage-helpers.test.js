@@ -17,6 +17,7 @@ const {
   getWatchedRepos,
   getSettings,
   setAuthSession,
+  clearActivityData,
   clearAuthSession,
   getAccessToken,
   updateSettings
@@ -450,7 +451,29 @@ describe('Storage Helpers', () => {
   });
 
   describe('auth session helpers', () => {
-    it('returns auth session from session storage when available', async () => {
+    it('returns auth session from persistent local storage when available', async () => {
+      mockLocalStorage.githubAuthSession = {
+        accessToken: 'oauth-token',
+        username: 'octocat'
+      };
+
+      const result = await getAuthSession();
+
+      expect(result).toEqual({
+        accessToken: 'oauth-token',
+        username: 'octocat'
+      });
+      expect(chrome.storage.session.remove).toHaveBeenCalledWith(
+        ['githubAuthSession'],
+        expect.any(Function)
+      );
+      expect(chrome.storage.local.remove).toHaveBeenCalledWith(
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
+        expect.any(Function)
+      );
+    });
+
+    it('migrates a session-stored auth session into persistent local storage', async () => {
       mockSessionStorage.githubAuthSession = {
         accessToken: 'oauth-token',
         username: 'octocat'
@@ -462,10 +485,11 @@ describe('Storage Helpers', () => {
         accessToken: 'oauth-token',
         username: 'octocat'
       });
-      expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
-        expect.any(Function)
-      );
+      expect(mockLocalStorage.githubAuthSession).toEqual({
+        accessToken: 'oauth-token',
+        username: 'octocat'
+      });
+      expect(mockSessionStorage.githubAuthSession).toBeUndefined();
     });
 
     it('clears legacy persisted auth data when no session exists', async () => {
@@ -477,46 +501,83 @@ describe('Storage Helpers', () => {
       expect(result).toBeNull();
     });
 
-    it('stores auth session in session storage only', async () => {
+    it.each([
+      ['connecting', () => setAuthSession({ accessToken: 'oauth-token' })],
+      ['disconnecting', () => clearAuthSession()]
+    ])('drops the previous rate limit and error when %s GitHub', async (_label, changeSession) => {
+      mockLocalStorage.rateLimit = { remaining: 0, limit: 60, reset: Date.now() + 3600000 };
+      mockLocalStorage.lastError = { message: 'limit', timestamp: Date.now() };
+
+      await changeSession();
+
+      expect(mockLocalStorage.rateLimit).toBeUndefined();
+      expect(mockLocalStorage.lastError).toBeUndefined();
+    });
+
+    it('stores auth session in persistent local storage', async () => {
       await setAuthSession({
         accessToken: 'oauth-token',
         username: 'octocat'
       });
 
-      expect(mockSessionStorage.githubAuthSession).toEqual({
+      expect(mockLocalStorage.githubAuthSession).toEqual({
         accessToken: 'oauth-token',
         username: 'octocat'
       });
+      expect(mockSessionStorage.githubAuthSession).toBeUndefined();
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
     });
 
     it('clears the session when the payload is invalid', async () => {
-      mockSessionStorage.githubAuthSession = { accessToken: 'old-token' };
+      mockLocalStorage.githubAuthSession = { accessToken: 'old-token' };
 
       await setAuthSession({ username: 'octocat' });
 
-      expect(mockSessionStorage.githubAuthSession).toBeUndefined();
+      expect(mockLocalStorage.githubAuthSession).toBeUndefined();
     });
 
-    it('clears auth session from session storage and removes legacy persisted data', async () => {
+    it('clears auth session from local and session storage and removes legacy persisted data', async () => {
+      mockLocalStorage.githubAuthSession = { accessToken: 'oauth-token' };
       mockSessionStorage.githubAuthSession = { accessToken: 'oauth-token' };
       mockLocalStorage.encryptedGithubAuthSession = { iv: [], data: [] };
       mockLocalStorage.encryptionKey = [1, 2, 3];
 
       await clearAuthSession();
 
+      expect(mockLocalStorage.githubAuthSession).toBeUndefined();
       expect(mockSessionStorage.githubAuthSession).toBeUndefined();
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubAuthSession', 'encryptionKey'],
+        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
       );
     });
 
+    it('clears activity data without touching the connection, repositories or setup', async () => {
+      const kept = {
+        githubAuthSession: { accessToken: 'oauth-token' },
+        watchedRepos: [{ fullName: 'owner/repo' }],
+        onboarding_state: { completed: true }
+      };
+      Object.assign(mockLocalStorage, kept, {
+        activities: [{ id: 'pr-1' }],
+        readItems: ['pr-1'],
+        collapsedRepos: ['owner/repo'],
+        rateLimit: { remaining: 0 },
+        lastError: { message: 'old error' },
+        activities_cache: { data: [] },
+        readItems_cache: { data: [] }
+      });
+
+      await clearActivityData();
+
+      expect(mockLocalStorage).toEqual(kept);
+    });
+
     it('returns the access token from the current auth session', async () => {
-      mockSessionStorage.githubAuthSession = {
+      mockLocalStorage.githubAuthSession = {
         accessToken: 'oauth-token',
         username: 'octocat'
       };
