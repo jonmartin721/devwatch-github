@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
+
 ### Added
 - Filter tabs in the popup show how many items each type has
 - "Mark all as read", "Collapse all" and the GitHub requests left, in a new menu in the popup
@@ -26,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.0] - 2026-12-25
 
-The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
+Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
 
 ### Added
 - Public repositories can be watched without connecting GitHub
@@ -248,7 +252,8 @@ Features planned for upcoming versions:
 
 ---
 
-[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.1.0
 [1.0.3]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.3
 [1.0.2]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.2
