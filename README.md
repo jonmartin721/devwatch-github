@@ -28,7 +28,7 @@ Best for people who follow several repos and want one local review queue instead
 ## Requirements
 
 - Chrome or another Chromium-based browser that supports Manifest V3 extensions
-- A GitHub account to connect during setup
+- A GitHub account for private repositories and a higher API limit (public repositories work without one)
 - No separate hosted DevWatch account or backend service
 - GitHub sign-in persists in the current Chrome profile until you disconnect it or reset DevWatch
 
@@ -41,7 +41,7 @@ Best for people who follow several repos and want one local review queue instead
 3. Grant permissions when prompted
 4. Follow the guided setup wizard on first launch
 
-**GitHub Sign-In Permissions**: DevWatch uses GitHub OAuth device flow and requests `repo` plus `read:user` so it can monitor private repositories and show the connected account in the UI. The current build uses one sign-in path for both public and private monitoring, so there is not a separate public-only permission mode yet.
+**GitHub Sign-In Permissions**: DevWatch uses GitHub OAuth device flow and requests `repo` plus `read:user` so it can monitor private repositories and show the connected account in the UI. GitHub has no read-only version of `repo`, so skip sign-in if you only watch public repositories.
 
 ### Manual Installation (For Development)
 
@@ -121,7 +121,7 @@ That said, this project has not gone through a formal accessibility audit or doc
 
 The extension talks directly to GitHub's API and does not use a separate analytics or sync backend. It stores settings, cached activity, and the current GitHub auth session in Chrome extension storage for the current browser profile. Legacy encrypted auth data from older builds is cleared when accessed.
 
-- **Direct network access** - Requests go to `api.github.com` for activity checks, `github.com` for OAuth device-flow sign-in, and `registry.npmjs.org` only when you use package-name lookup
+- **Direct network access** - Requests go to `api.github.com` for activity checks, `github.com` for OAuth device-flow sign-in, `registry.npmjs.org` only when you use package-name lookup, and Google Fonts for the interface font
 - **Scoped browser permissions** - The manifest asks for `storage`, `alarms`, and `notifications`
 - **Defensive client code** - The codebase includes URL validation, content security policy rules, and sanitization tests
 - **No formal audit claim** - These measures improve the local handling of data, but they are not a substitute for securing the browser profile and GitHub account you use with the extension

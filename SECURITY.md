@@ -33,13 +33,13 @@ These are better suited for regular issues:
 The extension includes several concrete protections, but this project has not been through a formal external security audit.
 
 ### GitHub Sign-In Storage
-- GitHub auth sessions are kept in `chrome.storage.session` for the current browser session only
+- GitHub auth sessions are kept unencrypted in `chrome.storage.local` for the current browser profile until you disconnect GitHub or reset DevWatch
 - Legacy on-disk auth storage is cleared by current builds during sign-in handling
 - Never transmitted to third-party servers
 
 ### Content Security Policy
 - Extension pages use a CSP that limits script sources and network destinations
-- The current policy allows connections to the GitHub API and npm registry
+- The current policy allows connections to GitHub, the npm registry and Google Fonts
 - No inline scripts or eval()
 
 ### Input Validation
@@ -54,7 +54,7 @@ The extension includes several concrete protections, but this project has not be
 
 ## Supported Versions
 
-Security fixes are targeted at the current `1.0.x` release line.
+Security fixes are targeted at the current `1.1.x` release line.
 
 ## Disclosure Policy
 
