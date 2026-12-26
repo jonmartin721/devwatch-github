@@ -20,7 +20,10 @@ export const API_CONFIG = {
 export const OAUTH_CONFIG = {
   CLIENT_ID: 'Ov23li7Mi1dWEgmZTOzB',
   CLIENT_ID_STORAGE_KEY: 'githubOAuthClientId',
-  SCOPES: ['repo', 'read:user'],
+  // Never empty: GitHub answers a sign-in without scopes with every scope the
+  // person granted before, so an earlier `repo` grant would come back.
+  SCOPES: ['read:user'],
+  PRIVATE_REPO_SCOPE: 'repo',
   DEVICE_CODE_URL: 'https://github.com/login/device/code',
   ACCESS_TOKEN_URL: 'https://github.com/login/oauth/access_token',
   DEVICE_VERIFY_URL: 'https://github.com/login/device',
@@ -102,7 +105,8 @@ export const ERROR_MESSAGES = {
 
 // Validation Patterns
 export const VALIDATION_PATTERNS = {
-  REPOSITORY_NAME: /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/,
+  // "." and ".." would change which API address a request goes to
+  REPOSITORY_NAME: /^(?!\.{1,2}\/)[a-zA-Z0-9_.-]+\/(?!\.{1,2}$)[a-zA-Z0-9_.-]+$/,
   USERNAME: /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,38})[a-zA-Z0-9]$/,
   URL: /^https?:\/\/.+/,
   EMAIL: /^[^\s@]+@[^\s@]+\.[^\s@]+$/

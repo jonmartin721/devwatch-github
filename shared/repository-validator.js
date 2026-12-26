@@ -4,7 +4,7 @@
  */
 
 import { API_CONFIG, VALIDATION_PATTERNS, ERROR_MESSAGES } from './config.js';
-import { createHeaders } from './github-api.js';
+import { createHeaders, isPublicOnlyToken, isRateLimitResponse } from './github-api.js';
 
 /**
  * Validate repository format (owner/repo)
@@ -71,11 +71,12 @@ export async function validateRepository(repo, token = null) {
       case 404:
         return {
           valid: false,
-          error: `Repository "${repo}" not found or access denied.`
+          error: isPublicOnlyToken(response)
+            ? `Repository "${repo}" not found. If it's private, reconnect GitHub with private repositories included.`
+            : `Repository "${repo}" not found or access denied.`
         };
-      case 403: {
-        const rateLimitRemaining = response.headers.get('X-RateLimit-Remaining');
-        if (rateLimitRemaining === '0') {
+      case 403:
+        if (isRateLimitResponse(response)) {
           return {
             valid: false,
             error: 'GitHub rate limit exceeded. Please try again later.'
@@ -83,9 +84,8 @@ export async function validateRepository(repo, token = null) {
         }
         return {
           valid: false,
-          error: `Access denied to repository "${repo}". Check permissions.`
+          error: `Access denied to repository "${repo}". Its organization may restrict outside apps.`
         };
-      }
       case 401:
         return {
           valid: false,

@@ -81,8 +81,20 @@ function normalizeScopes(scopeValue = '') {
     .filter(Boolean);
 }
 
-function getScopeString(scopes = OAUTH_CONFIG.SCOPES) {
+function getScopeString(includePrivate) {
+  const scopes = includePrivate
+    ? [OAUTH_CONFIG.PRIVATE_REPO_SCOPE, ...OAUTH_CONFIG.SCOPES]
+    : OAUTH_CONFIG.SCOPES;
+
   return scopes.join(' ');
+}
+
+/**
+ * Whether GitHub granted this session private repositories. People can change
+ * the scopes while approving, so go by the grant and not by what was requested.
+ */
+export function hasPrivateRepoAccess(authSession) {
+  return Boolean(authSession?.scopes?.includes(OAUTH_CONFIG.PRIVATE_REPO_SCOPE));
 }
 
 function isConfiguredClientId(clientId) {
@@ -147,7 +159,7 @@ export function createGitHubAuthSession(tokenData, user) {
   };
 }
 
-export async function requestGitHubDeviceCode() {
+export async function requestGitHubDeviceCode({ includePrivate = false } = {}) {
   const clientId = await requireGitHubOAuthClientId();
 
   const response = await fetch(OAUTH_CONFIG.DEVICE_CODE_URL, {
@@ -155,7 +167,7 @@ export async function requestGitHubDeviceCode() {
     headers: getOAuthHeaders(),
     body: buildFormBody({
       client_id: clientId,
-      scope: getScopeString()
+      scope: getScopeString(includePrivate)
     })
   });
 
@@ -272,7 +284,9 @@ export async function fetchGitHubUser(accessToken) {
 }
 
 export async function completeGitHubDeviceAuth(options = {}) {
-  const deviceCodeData = await requestGitHubDeviceCode();
+  const deviceCodeData = await requestGitHubDeviceCode({
+    includePrivate: options.includePrivate
+  });
 
   options.onCode?.(deviceCodeData);
   openGitHubDevicePage(deviceCodeData);

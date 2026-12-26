@@ -223,7 +223,7 @@ describe('repo-service', () => {
 
     expect(result).toEqual({
       valid: false,
-      error: 'Repository "owner/private-repo" was not found publicly. If it\'s private, connect GitHub and try again.'
+      error: 'Repository "owner/private-repo" was not found publicly. If it\'s private, connect GitHub with private repositories included.'
     });
   });
 });

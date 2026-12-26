@@ -881,6 +881,39 @@ header {
   letter-spacing: 0;
 }
 
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent-color);
+}
+
+.checkbox-label:has(:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.private-repos-choice {
+  margin: 4px 0;
+}
+
+.private-repos-choice p {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+/* Leaves room for the sign-in status without scrolling */
+.private-repos-choice:has(:disabled) p {
+  display: none;
+}
+
 .validate-btn {
   width: 100%;
 }

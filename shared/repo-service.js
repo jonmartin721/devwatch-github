@@ -119,7 +119,7 @@ export async function validateWatchedRepo(repo, githubToken) {
       ) {
         return {
           valid: false,
-          error: `Repository "${repo}" was not found publicly. If it's private, connect GitHub and try again.`
+          error: `Repository "${repo}" was not found publicly. If it's private, connect GitHub with private repositories included.`
         };
       }
     }

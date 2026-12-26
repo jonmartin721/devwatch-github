@@ -1,5 +1,5 @@
 import { jest, describe, beforeEach, test, expect } from '@jest/globals';
-import { TextEncoder } from 'node:util';
+import { waitFor } from './wait-for.js';
 
 // Simple mock storage to simulate chrome.storage.local for onboarding flows
 let _localStorage = {};
@@ -116,26 +116,6 @@ describe('Onboarding - token persistence', () => {
 
     jest.clearAllMocks();
     document.body.innerHTML = '';
-    Object.defineProperty(globalThis, 'crypto', {
-      configurable: true,
-      value: {
-        getRandomValues: jest.fn((array) => {
-          array.fill(1);
-          return array;
-        }),
-        subtle: {
-          generateKey: jest.fn(async () => ({ mockKey: true })),
-          importKey: jest.fn(async () => ({ mockKey: true })),
-          exportKey: jest.fn(async () => new Uint8Array([1, 2, 3, 4]).buffer),
-          encrypt: jest.fn(async () => new Uint8Array([9, 8, 7]).buffer),
-          decrypt: jest.fn(async () => new TextEncoder().encode('decrypted-token').buffer)
-        }
-      }
-    });
-    Object.defineProperty(globalThis, 'TextEncoder', {
-      configurable: true,
-      value: TextEncoder
-    });
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,
       value: {
@@ -572,10 +552,14 @@ describe('Onboarding - token persistence', () => {
     expect(repoSource.previews.starred).toHaveLength(1);
   });
 
-  test('signed-in repos step shows an empty state when a source has no addable repos', async () => {
+  test.each([
+    [['repo', 'read:user'], 'No repositories found in your account yet.'],
+    [['read:user'], 'No public repositories found.']
+  ])('signed-in repos step shows an empty state for the scopes %j', async (scopes, message) => {
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',
-      authType: 'oauth_device'
+      authType: 'oauth_device',
+      scopes
     };
 
     const manager = new OnboardingManager();
@@ -592,7 +576,7 @@ describe('Onboarding - token persistence', () => {
 
     const html = await _renderReposStep();
 
-    expect(html).toContain('No repositories found in your account yet.');
+    expect(html).toContain(message);
   });
 
   test('getPopularRepos filters noisy meta repositories and backfills sane defaults', async () => {
@@ -665,6 +649,44 @@ describe('Onboarding - token persistence', () => {
     expect(document.getElementById('tokenInput').value).toBe('ABCD-EFGH');
     expect(document.getElementById('tokenStatus').textContent).toContain('ABCD-EFGH');
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://github.com/login/device' });
+  });
+
+  test.each([
+    [false, 'read:user'],
+    [true, 'repo read:user']
+  ])('connect step with private repositories set to %s requests %s', async (includePrivate, scope) => {
+    global.fetch = jest.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () => JSON.stringify({
+          device_code: 'device-code',
+          user_code: 'ABCD-EFGH',
+          verification_uri: 'https://github.com/login/device',
+          expires_in: 900,
+          interval: 0
+        })
+      })
+      .mockResolvedValue({
+        ok: true,
+        text: async () => JSON.stringify({ error: 'expired_token' })
+      });
+
+    await renderTokenStep();
+    const checkbox = document.getElementById('includePrivateRepos');
+    expect(checkbox.checked).toBe(false);
+    checkbox.checked = includePrivate;
+
+    document.getElementById('validateTokenBtn').click();
+    expect(checkbox.disabled).toBe(true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    const body = new URLSearchParams(global.fetch.mock.calls[0][1].body);
+    expect(body.get('scope')).toBe(scope);
+    expect(document.getElementById('tokenStatus').textContent).toContain('expired');
+    expect(checkbox.disabled).toBe(false);
+
+    await _renderOnboardingStep();
+    expect(document.getElementById('includePrivateRepos').checked).toBe(includePrivate);
   });
 
   test('connect step handles cancelled sign-in', async () => {
@@ -746,13 +768,9 @@ describe('Onboarding - token persistence', () => {
     await renderTokenStep();
 
     document.getElementById('validateTokenBtn').click();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
 
     const tokenStatus = document.getElementById('tokenStatus');
-    expect(tokenStatus.textContent).toContain('Connected as <img src=x onerror=alert(1)>');
+    await waitFor(() => expect(tokenStatus.textContent).toContain('Connected as <img src=x onerror=alert(1)>'));
     expect(tokenStatus.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(document.getElementById('tokenInput')).toBeNull();
     expect(document.getElementById('validateTokenBtn')).toBeNull();

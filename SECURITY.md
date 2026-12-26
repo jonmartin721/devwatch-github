@@ -33,9 +33,16 @@ These are better suited for regular issues:
 The extension includes several concrete protections, but this project has not been through a formal external security audit.
 
 ### GitHub Sign-In Storage
-- GitHub auth sessions are kept unencrypted in `chrome.storage.local` for the current browser profile until you disconnect GitHub or reset DevWatch
+- GitHub auth sessions are encrypted with AES-256-GCM in `chrome.storage.local` for the current browser profile until you disconnect GitHub or reset DevWatch
+- The key is kept in IndexedDB as a non-extractable key, so scripts can use it but can't read or export it
+- This doesn't protect against someone who can open your browser profile or run programs as you
 - Legacy on-disk auth storage is cleared by current builds during sign-in handling
 - Never transmitted to third-party servers
+
+### GitHub Permissions
+- Sign-in asks for `read:user` only, so the token can't open private repositories
+- The `repo` permission is added only when you choose to include private repositories. It allows changes to them, because GitHub has no read-only version for OAuth apps
+- Reconnecting without private repositories replaces the token stored in Chrome. GitHub keeps the earlier token valid until you revoke DevWatch in your [authorized applications](https://github.com/settings/applications)
 
 ### Content Security Policy
 - Extension pages use a CSP that limits script sources and network destinations
@@ -54,7 +61,7 @@ The extension includes several concrete protections, but this project has not be
 
 ## Supported Versions
 
-Security fixes are targeted at the current `1.1.x` release line.
+Security fixes are targeted at the current `1.3.x` release line.
 
 ## Disclosure Policy
 

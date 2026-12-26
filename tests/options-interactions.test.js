@@ -76,7 +76,8 @@ jest.unstable_mockModule('../options/controllers/theme-controller.js', () => ({
 jest.unstable_mockModule('../options/controllers/token-controller.js', () => ({
   applyStoredConnection: mockApplyStoredConnection,
   clearToken: mockClearToken,
-  connectGitHub: mockConnectGitHub
+  connectGitHub: mockConnectGitHub,
+  updatePrivateReposHelp: jest.fn()
 }));
 
 jest.unstable_mockModule('../options/controllers/repository-controller.js', () => ({
@@ -120,6 +121,7 @@ const optionsStyles = readFileSync(new URL('../options/options.css', import.meta
 
 function renderOptionsDom() {
   document.body.innerHTML = `
+    <input type="checkbox" id="includePrivateRepos">
     <button id="connectGitHubBtn">Connect GitHub</button>
     <div id="tokenStatus"></div>
     <button id="clearTokenBtn"></button>
@@ -322,6 +324,33 @@ describe('options interactions', () => {
     expect(repoInput.focus).toHaveBeenCalled();
   });
 
+  test.each([
+    ['https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3', 'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3'],
+    ['javascript:alert(1)', 'https://github.com/jonmartin721/devwatch-github/releases'],
+    ['https://github.com.example.com/', 'https://github.com/jonmartin721/devwatch-github/releases']
+  ])('release notes given the link %s open %s', async (htmlUrl, expectedUrl) => {
+    fetch.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({ tag_name: 'v1.2.3', body: '- Added tests', html_url: htmlUrl })
+    }));
+
+    await fireOptionsLoad();
+    await jest.advanceTimersByTimeAsync(100);
+
+    expect(document.querySelector('.changelog-footer a').getAttribute('href')).toBe(expectedUrl);
+  });
+
+  test('reads the sign-in again when the saved one changes', async () => {
+    await fireOptionsLoad();
+    await jest.advanceTimersByTimeAsync(100);
+    mockGetAuthSession.mockResolvedValue({ accessToken: 'token', username: 'octocat', scopes: ['repo'] });
+
+    const changes = { githubAuthSession: { newValue: { iv: 'aXY=', data: 'ZGF0YQ==' } } };
+    await Promise.all(chrome.storage.onChanged.addListener.mock.calls.map(([listener]) => listener(changes, 'local')));
+
+    expect(document.getElementById('sidebarAuthAccount').textContent).toBe('@octocat');
+  });
+
   test('supports keyboard tab navigation and persists the selected tab', () => {
     const buttons = document.querySelectorAll('.tab-button');
     buttons[1].focus = jest.fn();
@@ -460,6 +489,18 @@ describe('options interactions', () => {
     expect(document.getElementById('sidebarAuthAccount').textContent).toBe('@octocat');
     expect(document.getElementById('sidebarRateLimitValue').textContent).toBe('1234 of 5000 requests left');
     expect(mockRenderSnoozedRepos).toHaveBeenCalledWith([]);
+  });
+
+  test.each([
+    [{ accessToken: 'token', scopes: ['repo', 'read:user'] }, 'Private repositories included'],
+    [{ accessToken: 'token', scopes: ['read:user'] }, 'Public repositories only'],
+    [null, '']
+  ])('sidebar shows the repository access of %j', async (session, message) => {
+    mockGetAuthSession.mockResolvedValue(session);
+
+    await loadSettings();
+
+    expect(document.getElementById('sidebarAuthMeta').textContent).toBe(message);
   });
 
   test('keeps the installed version visible when GitHub cannot be reached', async () => {

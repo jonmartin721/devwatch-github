@@ -1,6 +1,8 @@
 import { jest } from '@jest/globals';
-import { inspect } from 'node:util';
+import { webcrypto } from 'node:crypto';
+import { inspect, TextDecoder, TextEncoder } from 'node:util';
 import '@testing-library/jest-dom';
+import { createFakeIndexedDB } from './fake-indexed-db.js';
 
 function createStorageArea() {
   return {
@@ -19,6 +21,12 @@ function createStorageArea() {
     })
   };
 }
+
+// jsdom has no encryption or IndexedDB
+Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
+global.TextEncoder = TextEncoder;
+global.TextDecoder = TextDecoder;
+global.indexedDB = createFakeIndexedDB();
 
 // Mock Chrome APIs globally
 global.chrome = {

@@ -1,4 +1,4 @@
-import { completeGitHubDeviceAuth } from '../../shared/auth.js';
+import { completeGitHubDeviceAuth, hasPrivateRepoAccess } from '../../shared/auth.js';
 import {
   clearAuthSession,
   getAuthSession,
@@ -31,6 +31,29 @@ function setDeviceCode(userCode = '') {
   deviceCodeSection.classList.toggle('hidden', !userCode);
 }
 
+function getPrivateReposCheckbox() {
+  return document.getElementById('includePrivateRepos');
+}
+
+// The default state holds what GitHub granted. A different checked state is a
+// choice that takes effect on the next sign-in.
+function setPrivateReposChoice(isGranted, isChecked = isGranted) {
+  const checkbox = getPrivateReposCheckbox();
+
+  if (!checkbox) {
+    return;
+  }
+
+  checkbox.disabled = false;
+  checkbox.defaultChecked = isGranted;
+  checkbox.checked = isChecked;
+}
+
+function hasPendingPrivateReposChoice() {
+  const checkbox = getPrivateReposCheckbox();
+  return Boolean(checkbox) && checkbox.checked !== checkbox.defaultChecked;
+}
+
 function setHelpText(message = '') {
   const helpEl = document.getElementById('token-help');
 
@@ -56,11 +79,20 @@ function getHelpText({ isConnected = false, isWaiting = false } = {}) {
     return 'Approve access in the GitHub tab, then come back here.';
   }
 
+  if (isConnected && hasPendingPrivateReposChoice()) {
+    return 'Reconnect GitHub to change access to private repositories.';
+  }
+
   if (isConnected) {
     return 'Your GitHub sign-in stays in this Chrome profile until you disconnect it.';
   }
 
   return 'GitHub opens in a new tab and your code is copied. Paste it if GitHub asks, then approve access.';
+}
+
+export async function updatePrivateReposHelp() {
+  const authSession = await getAuthSession();
+  setHelpText(getHelpText({ isConnected: Boolean(authSession?.accessToken) }));
 }
 
 function setStatus(message = '', statusClass = '') {
@@ -82,6 +114,7 @@ export function applyStoredConnection(authSession, options = {}) {
   const hasStatusMessage = Boolean(options.statusMessage);
 
   setRepoAccessState(isConnected);
+  setPrivateReposChoice(hasPrivateRepoAccess(authSession), options.includePrivate);
   setDeviceCode(options.userCode || '');
   setHelpText(options.helpText || getHelpText({
     isConnected,
@@ -145,11 +178,17 @@ function getErrorMessage(error) {
 export async function connectGitHub(_toastManager) {
   const previousSession = await getAuthSession();
   const connectBtn = document.getElementById('connectGitHubBtn');
+  const privateReposCheckbox = getPrivateReposCheckbox();
+  const includePrivate = Boolean(privateReposCheckbox?.checked);
   let nextButtonLabel = previousSession?.accessToken ? 'Reconnect GitHub' : 'Connect GitHub';
 
   if (connectBtn) {
     connectBtn.disabled = true;
     connectBtn.textContent = 'Waiting for GitHub...';
+  }
+
+  if (privateReposCheckbox) {
+    privateReposCheckbox.disabled = true;
   }
 
   setRepoAccessState(Boolean(previousSession?.accessToken));
@@ -159,6 +198,7 @@ export async function connectGitHub(_toastManager) {
 
   try {
     const result = await completeGitHubDeviceAuth({
+      includePrivate,
       onCode: async ({ userCode }) => {
         setDeviceCode(userCode || '');
         const copied = navigator.clipboard?.writeText
@@ -176,12 +216,18 @@ export async function connectGitHub(_toastManager) {
 
     await setAuthSession(result.authSession);
 
-    applyStoredConnection(result.authSession);
+    const keptPrivateAccess = !includePrivate && hasPrivateRepoAccess(result.authSession);
+    applyStoredConnection(result.authSession, {
+      helpText: keptPrivateAccess
+        ? 'GitHub kept access to private repositories. Remove DevWatch at github.com/settings/applications, then connect again.'
+        : ''
+    });
     nextButtonLabel = 'Reconnect GitHub';
     notifications.success(`Connected to GitHub as ${result.user.login}`);
     return { isValid: true, user: result.user.login, authSession: result.authSession };
   } catch (error) {
     applyStoredConnection(previousSession, {
+      includePrivate,
       statusMessage: getErrorMessage(error),
       statusClass: 'invalid'
     });

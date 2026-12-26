@@ -1,6 +1,8 @@
 export default {
   testEnvironment: 'jsdom',
   testMatch: ['**/tests/**/*.test.js'],
+  // Worktrees under .claude have their own copy of the tests
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.claude/'],
   collectCoverageFrom: [
     'background.js',
     'popup/*.js',

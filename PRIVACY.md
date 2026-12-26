@@ -15,7 +15,9 @@ GitHub Devwatch collects and stores the following data **locally on your device 
 1. **GitHub OAuth Session**
    - Created when you connect GitHub through the built-in device-flow sign-in
    - Optional. You can watch public repositories without connecting GitHub
-   - Stored unencrypted in Chrome's local extension storage on your device, and kept after Chrome restarts
+   - Gives no access to private repositories unless you choose to include them
+   - Includes your GitHub username, which DevWatch shows in its settings
+   - Encrypted in Chrome's local extension storage on your device, and kept after Chrome restarts
    - Cleared when you disconnect GitHub in DevWatch, reset DevWatch or uninstall the extension
    - Used only to authenticate with GitHub's API
    - Not sent to third-party services operated by this project
@@ -23,11 +25,11 @@ GitHub Devwatch collects and stores the following data **locally on your device 
 
 2. **Repository Watch List**
    - List of GitHub repositories you choose to monitor
-   - Stored in Chrome's sync storage for convenience across your Chrome browsers
+   - Stored in Chrome's local extension storage on your device, and not synced
    - Only used to fetch activity from those repositories
 
 3. **Extension Settings**
-   - Your preferences (check interval, notification settings, theme, etc.)
+   - Your preferences (check interval, notification settings, theme, etc.) and the names of your favorite, muted and snoozed repositories
    - Stored in Chrome's sync storage
    - Synced across your Chrome browsers if you're signed into Chrome
 
@@ -38,11 +40,10 @@ GitHub Devwatch collects and stores the following data **locally on your device 
 
 ### What We DON'T Collect
 
-- We do **NOT** collect personal information
+- We do **NOT** receive any of the data above. There is no DevWatch server
 - We do **NOT** track your browsing activity
 - We do **NOT** use analytics or telemetry
-- We do **NOT** share any data with third parties
-- We do **NOT** transmit your data to external servers
+- We do **NOT** sell your data, or share it beyond the requests listed under Third-Party Services
 
 ## How Data is Used
 
@@ -56,9 +57,9 @@ All data collected is used exclusively to provide the extension's functionality:
 ## Data Storage
 
 - The extension uses Chrome storage APIs for settings, cached activity, and GitHub sign-in handling
-- Settings and repository lists can optionally sync across your Chrome browsers if you use Chrome Sync
-- GitHub sign-in data uses local storage rather than Chrome sync, so it stays on this device
-- You can clear all data at any time by uninstalling the extension or using Chrome's "Clear extension data" feature
+- Settings sync across your Chrome browsers if you use Chrome Sync
+- Your GitHub sign-in, repository list and activity use local storage rather than Chrome sync, so they stay on this device
+- You can clear all data at any time by uninstalling the extension or using "Reset DevWatch" in settings
 
 ## Third-Party Services
 
@@ -98,6 +99,11 @@ GitHub Devwatch does **NOT**:
 
 ## Permissions Explained
 
+When you connect GitHub, the extension asks GitHub for:
+
+- **read:user**: To show which account is connected
+- **repo**: Only if you choose to include private repositories. GitHub has no read-only version of this permission, so it also allows changes. The extension only reads activity
+
 The extension requests the following Chrome permissions:
 
 - **storage**: To save your settings, GitHub sign-in state, and activity data locally
@@ -113,8 +119,9 @@ These permissions are used only for the stated functionality and nothing else.
 You have complete control over your data:
 
 - **View Your Data**: All settings are visible in the extension's options page
-- **Delete Your Data**: Uninstall the extension to remove all data, or use the "Reset to Defaults" option in settings
+- **Delete Your Data**: Uninstall the extension to remove all data, or use "Reset DevWatch" in settings
 - **Export Your Data**: Use the backup/restore feature to export your settings
+- **Remove Private Access**: Untick "Include private repositories" under Setup in settings and reconnect GitHub
 - **Revoke Access**: Disconnect locally in DevWatch, and revoke the OAuth app in GitHub's authorized applications settings at any time
 
 ## Security
@@ -122,7 +129,7 @@ You have complete control over your data:
 Current builds include several concrete safeguards:
 
 - All API requests use HTTPS
-- The GitHub auth session stays in local extension storage on your device and is only sent to GitHub
+- The GitHub auth session is encrypted in local extension storage on your device and is only sent to GitHub
 - The codebase includes input sanitization and GitHub URL validation checks
 - Extension pages use a Content Security Policy
 

@@ -1,6 +1,7 @@
 import {
   createGitHubAuthSession,
   fetchGitHubUser,
+  hasPrivateRepoAccess,
   openGitHubDevicePage,
   pollForGitHubAccessToken,
   requestGitHubDeviceCode
@@ -10,7 +11,7 @@ import {
   fetchGitHubRepoSource,
   getGitHubRepoSourceConfig
 } from '../../shared/github-repo-sources.js';
-import { getAccessToken, getWatchedRepos, setAuthSession, setWatchedRepos } from '../../shared/storage-helpers.js';
+import { getAccessToken, getAuthSession, getWatchedRepos, setAuthSession, setWatchedRepos } from '../../shared/storage-helpers.js';
 import { resolveWatchedRepoInput } from '../../shared/repo-service.js';
 import { CATEGORY_SETTINGS, createCategorySettings } from '../../shared/settings-schema.js';
 import { escapeHtml } from '../../shared/sanitize.js';
@@ -140,11 +141,12 @@ async function completePendingDeviceAuth(tokenData, elements, options = {}) {
     return null;
   }
 
-  const { tokenStatus, validateBtn, nextBtn } = elements;
+  const { tokenStatus, validateBtn, privateReposCheckbox, nextBtn } = elements;
   if (options.showCheckingStatus) {
     tokenStatus.innerHTML = getStatusMarkup('loading', 'Checking GitHub connection...');
   }
   validateBtn.disabled = true;
+  privateReposCheckbox.disabled = true;
 
   try {
     const tokenDataResult = await pollForGitHubAccessToken(pendingDeviceCodeData);
@@ -172,7 +174,8 @@ async function completePendingDeviceAuth(tokenData, elements, options = {}) {
     if (error?.code === 'access_denied' || error?.code === 'expired_token') {
       await onboardingManager.saveStepData('token', {
         validated: false,
-        authType: 'oauth_device'
+        authType: 'oauth_device',
+        includePrivate: tokenData.includePrivate
       });
     }
 
@@ -365,6 +368,10 @@ async function renderTokenStep() {
             >
           </div>
           <p id="tokenCopyHint" class="token-copy-hint ${safeUserCode ? '' : 'hidden'}">Click the code field to copy it again.</p>
+          <div class="private-repos-choice">
+            <label class="checkbox-label"><input type="checkbox" id="includePrivateRepos" aria-describedby="privateReposHint"${tokenData?.includePrivate ? ' checked' : ''}>Include private repositories</label>
+            <p id="privateReposHint">Uses GitHub's <code>repo</code> permission, which also allows changes.</p>
+          </div>
           <div class="token-action-row">
             <button id="validateTokenBtn" class="validate-btn">Connect GitHub</button>
           </div>
@@ -489,9 +496,9 @@ async function getPopularRepoPreview(watchedRepos) {
 }
 
 export async function renderReposStep() {
-  const githubToken = await getAccessToken();
+  const authSession = await getAuthSession();
   const watchedRepos = await getWatchedRepos();
-  const publicOnlyMode = !githubToken;
+  const publicOnlyMode = !authSession?.accessToken;
   const visiblePopularRepos = await getPopularRepoPreview(watchedRepos);
 
   if (!publicOnlyMode) {
@@ -499,7 +506,9 @@ export async function renderReposStep() {
     const selectedSource = ONBOARDING_REPO_SOURCE_TYPES.includes(sourceState?.selectedSource)
       ? sourceState.selectedSource
       : 'mine';
-    const sourceConfig = getGitHubRepoSourceConfig(selectedSource);
+    const sourceConfig = getGitHubRepoSourceConfig(selectedSource, {
+      includesPrivate: hasPrivateRepoAccess(authSession)
+    });
     const cachedPreview = Array.isArray(sourceState?.previews?.[selectedSource])
       ? filterSuggestedRepos(sourceState.previews[selectedSource], watchedRepos).slice(0, 3)
       : null;
@@ -685,10 +694,11 @@ function setupTokenStepListeners(loadActivitiesCallback) {
   const tokenInput = document.getElementById('tokenInput');
   const tokenCopyHint = document.getElementById('tokenCopyHint');
   const validateBtn = document.getElementById('validateTokenBtn');
+  const privateReposCheckbox = document.getElementById('includePrivateRepos');
   const skipTokenStepBtn = document.getElementById('skipTokenStepBtn');
   const tokenStatus = document.getElementById('tokenStatus');
   const nextBtn = document.getElementById('nextBtn');
-  const tokenElements = { tokenInput, validateBtn, tokenStatus, nextBtn };
+  const tokenElements = { tokenInput, validateBtn, privateReposCheckbox, tokenStatus, nextBtn };
   let lastTokenCopyAttemptAt = 0;
 
   const tryCopyDisplayedCode = async () => {
@@ -761,16 +771,19 @@ function setupTokenStepListeners(loadActivitiesCallback) {
         );
         validateBtn.disabled = false;
         validateBtn.textContent = 'Connect GitHub';
+        privateReposCheckbox.disabled = false;
       }
     }
   })();
 
   validateBtn?.addEventListener('click', async () => {
+    const includePrivate = privateReposCheckbox.checked;
     validateBtn.disabled = true;
+    privateReposCheckbox.disabled = true;
     tokenStatus.innerHTML = getStatusMarkup('loading', 'Starting GitHub connection...');
 
     try {
-      const deviceCodeData = await requestGitHubDeviceCode();
+      const deviceCodeData = await requestGitHubDeviceCode({ includePrivate });
       const pendingDeviceAuth = createPendingDeviceAuthState(deviceCodeData);
 
       tokenInput.value = deviceCodeData.userCode || '';
@@ -785,20 +798,17 @@ function setupTokenStepListeners(loadActivitiesCallback) {
           : `If GitHub asks for a code, enter ${deviceCodeData.userCode}.`
       );
 
-      await onboardingManager.saveStepData('token', {
+      const pendingTokenData = {
         userCode: deviceCodeData.userCode,
         validated: false,
         authType: 'oauth_device',
+        includePrivate,
         pendingDeviceAuth
-      });
+      };
+      await onboardingManager.saveStepData('token', pendingTokenData);
 
       openGitHubDevicePage(deviceCodeData);
-      const result = await completePendingDeviceAuth({
-        userCode: deviceCodeData.userCode,
-        validated: false,
-        authType: 'oauth_device',
-        pendingDeviceAuth
-      }, tokenElements, {
+      const result = await completePendingDeviceAuth(pendingTokenData, tokenElements, {
         showCheckingStatus: false
       });
 
@@ -822,6 +832,7 @@ function setupTokenStepListeners(loadActivitiesCallback) {
       );
       validateBtn.disabled = false;
       validateBtn.textContent = 'Connect GitHub';
+      privateReposCheckbox.disabled = false;
     }
   });
 
@@ -877,13 +888,16 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
 
   try {
     const previewRepos = await loadAuthenticatedRepoSourcePreview(sourceType, options);
+    const { emptyState } = getGitHubRepoSourceConfig(sourceType, {
+      includesPrivate: hasPrivateRepoAccess(await getAuthSession())
+    });
     if (request !== latestRepoSourceRequest) {
       return;
     }
 
     repoSuggestions.dataset.loaded = 'true';
     repoSuggestions.innerHTML = renderRepoSuggestionsContent(previewRepos, {
-      emptyMessage: sourceConfig.emptyState
+      emptyMessage: emptyState
     });
     attachRepoButtonListeners();
   } catch (error) {

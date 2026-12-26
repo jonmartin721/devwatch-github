@@ -2,7 +2,7 @@ import js from "@eslint/js";
 
 export default [
   {
-    ignores: ["coverage/**", "node_modules/**"]
+    ignores: [".claude/**", "coverage/**", "node_modules/**"]
   },
   js.configs.recommended,
   {
@@ -29,6 +29,9 @@ export default [
         URLSearchParams: "readonly",
         CustomEvent: "readonly",
         crypto: "readonly",
+        indexedDB: "readonly",
+        atob: "readonly",
+        btoa: "readonly",
         TextEncoder: "readonly",
         TextDecoder: "readonly",
         requestAnimationFrame: "readonly",

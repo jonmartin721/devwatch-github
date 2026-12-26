@@ -4,7 +4,8 @@ import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 const mockNotifications = {
   success: jest.fn(),
   error: jest.fn(),
-  info: jest.fn()
+  info: jest.fn(),
+  warning: jest.fn()
 };
 
 jest.unstable_mockModule('../shared/ui/notification-manager.js', () => ({
@@ -42,6 +43,7 @@ describe('export-import-controller', () => {
     mockNotifications.success.mockClear();
     mockNotifications.error.mockClear();
     mockNotifications.info.mockClear();
+    mockNotifications.warning.mockClear();
     getSettings.mockClear();
     setWatchedRepos.mockClear();
     updateSettings.mockClear();
@@ -396,6 +398,23 @@ describe('export-import-controller', () => {
       expect(setCall.checkInterval).toBe(15);
     });
 
+    test('skips invalid repository names and replaces invalid settings', async () => {
+      mockFile.text.mockResolvedValueOnce(JSON.stringify({
+        settings: {
+          watchedRepos: ['owner/repo1', { fullName: 'owner/repo2' }, '../user', 'owner/..', 'owner/repo?x=1', null],
+          checkInterval: 0.0001,
+          theme: 'neon'
+        }
+      }));
+
+      await handleImportFile(mockEvent);
+
+      expect(setWatchedRepos).toHaveBeenCalledWith(['owner/repo1', { fullName: 'owner/repo2' }]);
+      expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ checkInterval: 15, theme: 'dark' }));
+      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'updateInterval', interval: 15 });
+      expect(mockNotifications.warning).toHaveBeenCalledWith('Settings imported. Skipped 4 invalid repository names.');
+    });
+
     test('sends message to update check interval', async () => {
       const importData = {
         settings: {
@@ -562,9 +581,9 @@ describe('export-import-controller', () => {
           filters: { prs: false, issues: true, releases: false },
           notifications: { prs: true, issues: false, releases: true },
           theme: 'light',
-          checkInterval: 45,
-          snoozeHours: 3,
-          snoozedRepos: ['owner/snoozed1']
+          checkInterval: 30,
+          snoozeHours: 4,
+          snoozedRepos: [{ repo: 'owner/snoozed1', expiresAt: 1800000000000 }]
         }
       };
 
@@ -579,9 +598,9 @@ describe('export-import-controller', () => {
         filters: { prs: false, issues: true, releases: false },
         notifications: { prs: true, issues: false, releases: true },
         theme: 'light',
-        checkInterval: 45,
-        snoozeHours: 3,
-        snoozedRepos: ['owner/snoozed1']
+        checkInterval: 30,
+        snoozeHours: 4,
+        snoozedRepos: [{ repo: 'owner/snoozed1', expiresAt: 1800000000000 }]
       }));
     });
   });

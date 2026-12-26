@@ -1,5 +1,6 @@
+import { hasPrivateRepoAccess } from '../../shared/auth.js';
 import { STORAGE_CONFIG } from '../../shared/config.js';
-import { getAccessToken, getSyncItem, setWatchedRepos } from '../../shared/storage-helpers.js';
+import { getAuthSession, getSyncItem, setWatchedRepos } from '../../shared/storage-helpers.js';
 import {
   fetchGitHubRepoSource,
   getGitHubRepoSourceConfig
@@ -14,6 +15,7 @@ let importModalState = {
   type: null,
   repos: [],
   filteredRepos: [],
+  emptyState: '',
   previousFocusElement: null
 };
 
@@ -59,17 +61,20 @@ function setupModalFocusTrap(modal) {
 }
 
 export async function openImportModal(type, watchedRepos) {
-  const token = await getAccessToken();
-  if (!token) {
+  const authSession = await getAuthSession();
+  if (!authSession?.accessToken) {
     return;
   }
 
   importModalState.type = type;
   const modal = document.getElementById('importModal');
   const title = document.getElementById('importModalTitle');
-  const sourceConfig = getGitHubRepoSourceConfig(type);
+  const sourceConfig = getGitHubRepoSourceConfig(type, {
+    includesPrivate: hasPrivateRepoAccess(authSession)
+  });
 
   title.textContent = sourceConfig.modalTitle;
+  importModalState.emptyState = sourceConfig.emptyState;
   importModalState.previousFocusElement = document.activeElement;
 
   modal.classList.add('show');
@@ -86,7 +91,7 @@ export async function openImportModal(type, watchedRepos) {
   }, 100);
 
   try {
-    const repos = await fetchGitHubRepoSource(type, token);
+    const repos = await fetchGitHubRepoSource(type, authSession.accessToken);
 
     const alreadyAdded = new Set(
       (watchedRepos || [])
@@ -129,7 +134,7 @@ export function closeImportModal() {
     importModalState.previousFocusElement.focus();
   }
 
-  importModalState = { type: null, repos: [], filteredRepos: [], previousFocusElement: null };
+  importModalState = { type: null, repos: [], filteredRepos: [], emptyState: '', previousFocusElement: null };
 }
 
 function renderImportReposList() {
@@ -139,7 +144,8 @@ function renderImportReposList() {
   countEl.textContent = importModalState.filteredRepos.length;
 
   if (importModalState.filteredRepos.length === 0) {
-    container.innerHTML = '<li class="empty-message">No repositories found</li>';
+    const message = importModalState.repos.length === 0 ? importModalState.emptyState : 'No repositories found.';
+    container.innerHTML = `<li class="empty-message">${escapeHtml(message)}</li>`;
     return;
   }
 

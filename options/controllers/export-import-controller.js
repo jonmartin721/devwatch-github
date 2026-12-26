@@ -1,6 +1,8 @@
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { getSettings, setWatchedRepos, updateSettings } from '../../shared/storage-helpers.js';
 import { normalizeSettings, pickSyncSettings } from '../../shared/settings-schema.js';
+import { getRepoFullName } from '../../shared/repo-service.js';
+import { isValidRepoFormat } from '../../shared/repository-validator.js';
 
 const notifications = NotificationManager.getInstance();
 
@@ -57,22 +59,28 @@ export async function handleImportFile(event, loadSettingsCallback) {
       return;
     }
 
-    const settings = importData.settings;
-    await setWatchedRepos(settings.watchedRepos || []);
-    await updateSettings(normalizeSettings(settings));
+    const settings = normalizeSettings(importData.settings);
+    const importedRepos = importData.settings.watchedRepos ?? [];
+    const validRepos = importedRepos.filter(repo => isValidRepoFormat(getRepoFullName(repo)));
+    const skippedCount = importedRepos.length - validRepos.length;
 
-    if (settings.checkInterval) {
-      chrome.runtime.sendMessage({
-        action: 'updateInterval',
-        interval: settings.checkInterval
-      });
-    }
+    await setWatchedRepos(validRepos);
+    await updateSettings(settings);
+
+    chrome.runtime.sendMessage({
+      action: 'updateInterval',
+      interval: settings.checkInterval
+    });
 
     if (loadSettingsCallback) {
       await loadSettingsCallback();
     }
 
-    notifications.success('Settings imported successfully - reloading page...');
+    if (skippedCount > 0) {
+      notifications.warning(`Settings imported. Skipped ${skippedCount} invalid repository ${skippedCount === 1 ? 'name' : 'names'}.`);
+    } else {
+      notifications.success('Settings imported successfully - reloading page...');
+    }
 
     setTimeout(() => {
       window.location.reload();

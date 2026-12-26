@@ -1,5 +1,6 @@
 import { applyTheme, applyColorTheme, formatDateVerbose } from '../shared/utils.js';
 import { escapeHtml } from '../shared/sanitize.js';
+import { isValidGitHubUrl } from '../shared/security.js';
 import {
   clearActivityData,
   clearAuthSession,
@@ -12,6 +13,7 @@ import {
   setWatchedRepos,
   updateSettings
 } from '../shared/storage-helpers.js';
+import { hasPrivateRepoAccess } from '../shared/auth.js';
 import { STORAGE_CONFIG } from '../shared/config.js';
 import {
   resolveWatchedRepoInput,
@@ -26,7 +28,12 @@ import { OnboardingManager } from '../shared/onboarding.js';
 
 // Controllers
 import { setupThemeListener } from './controllers/theme-controller.js';
-import { applyStoredConnection, clearToken, connectGitHub } from './controllers/token-controller.js';
+import {
+  applyStoredConnection,
+  clearToken,
+  connectGitHub,
+  updatePrivateReposHelp
+} from './controllers/token-controller.js';
 import { toggleMuteRepo, togglePinRepo } from './controllers/repository-controller.js';
 import { openImportModal, closeImportModal, filterImportRepos, importSelectedRepos, updateSelectedCount } from './controllers/import-controller.js';
 import { exportSettings, handleImportFile } from './controllers/export-import-controller.js';
@@ -378,8 +385,13 @@ function formatSidebarTimestamp(timestamp) {
 }
 
 function getSidebarAuthMeta(authSession) {
-  const scopes = authSession?.scopes;
-  return Array.isArray(scopes) && scopes.length > 0 ? `Permissions: ${scopes.join(', ')}` : '';
+  if (!authSession?.accessToken) {
+    return '';
+  }
+
+  return hasPrivateRepoAccess(authSession)
+    ? 'Private repositories included'
+    : 'Public repositories only';
 }
 
 function renderSidebarStatus(authSession, rateLimit) {
@@ -442,7 +454,6 @@ function setupSidebarStatusAutoRefresh() {
 
     try {
       await refreshSidebarStatus({
-        authSession: authChanged ? changes.githubAuthSession.newValue ?? null : undefined,
         rateLimit: rateLimitChanged ? changes.rateLimit.newValue ?? null : undefined
       });
     } catch (error) {
@@ -533,6 +544,7 @@ function setupEventListeners() {
       authSession: result?.authSession ?? undefined
     });
   });
+  document.getElementById('includePrivateRepos').addEventListener('change', updatePrivateReposHelp);
   document.getElementById('clearTokenBtn').addEventListener('click', async () => {
     const cleared = await clearToken();
     if (cleared) {
@@ -1266,6 +1278,7 @@ async function buildBundledReleaseNotesHtml(installedVersion) {
 }
 
 function buildReleaseNotesHtml(release) {
+  const releaseUrl = isValidGitHubUrl(release.html_url) ? release.html_url : CHANGELOG_GITHUB_URL;
   const sections = parseReleaseSections(release.body, release.tag_name)
     .map((section, index) => `
       ${index === 0 && section.title === DEFAULT_RELEASE_SECTION_TITLE ? '' : `<h3>${escapeHtml(section.title)}</h3>`}
@@ -1279,7 +1292,7 @@ function buildReleaseNotesHtml(release) {
   return `
     ${sections || "<p>Couldn't load release notes.</p>"}
     <p class="changelog-footer">
-      <a href="${escapeHtml(release.html_url || CHANGELOG_GITHUB_URL)}" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+      <a href="${escapeHtml(releaseUrl)}" target="_blank" rel="noopener noreferrer">View on GitHub</a>
     </p>
   `;
 }

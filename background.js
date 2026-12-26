@@ -1,4 +1,11 @@
-import { createHeaders, handleApiResponse, mapActivity, filterActivitiesByDate } from './shared/github-api.js';
+import {
+  createHeaders,
+  filterActivitiesByDate,
+  handleApiResponse,
+  isPublicOnlyToken,
+  isRateLimitResponse,
+  mapActivity
+} from './shared/github-api.js';
 import {
   getSyncItems,
   getLocalItems,
@@ -246,7 +253,7 @@ async function fetchRepoActivity(repo, token, since, filters, onRateLimited = ()
         }
       }
 
-      if (response.status === 429 || (response.status === 403 && remaining === '0')) {
+      if (isRateLimitResponse(response)) {
         onRateLimited();
       }
 
@@ -329,13 +336,21 @@ async function fetchRepoActivity(repo, token, since, filters, onRateLimited = ()
     if (status === 401) {
       userMessage = 'GitHub sign-in expired or was revoked. Reconnect GitHub in settings.';
     } else if (error.rateLimitExceeded || status === 403 || status === 429) {
-      userMessage = token
-        ? 'Access denied or rate limit exceeded.'
-        : 'Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.';
+      if (!token) {
+        userMessage = 'Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.';
+      } else if (error.rateLimitExceeded || isRateLimitResponse(error.response)) {
+        userMessage = 'GitHub rate limit exceeded.';
+      } else {
+        userMessage = "You don't have permission to see this repository. Its organization may restrict outside apps.";
+      }
     } else if (status === 404) {
-      userMessage = token
-        ? 'Repository not found or access denied.'
-        : 'Repository not found publicly. If it is private, connect GitHub and try again.';
+      if (!token) {
+        userMessage = 'Repository not found publicly. If it is private, connect GitHub with private repositories included.';
+      } else if (isPublicOnlyToken(error.response)) {
+        userMessage = 'Repository not found. If it is private, reconnect GitHub with private repositories included.';
+      } else {
+        userMessage = 'Repository not found or access denied.';
+      }
     } else if (error.message.includes('Network error')) {
       userMessage = 'Network connection error. Please check your internet connection.';
     }
