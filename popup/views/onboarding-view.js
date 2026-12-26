@@ -818,6 +818,9 @@ export async function setupOnboardingStepListeners(currentStep, loadActivitiesCa
   });
 
   finishBtn?.addEventListener('click', async () => {
+    if (currentStep === 'categories') {
+      await saveCategoriesStep();
+    }
     await onboardingManager.completeOnboarding();
     exitOnboarding(loadActivitiesCallback);
   });
@@ -1217,6 +1220,25 @@ function setupCategoriesStepListeners() {
   })();
 }
 
+async function saveCategoriesStep() {
+  const stepData = {};
+  const filters = {};
+  const notifications = {};
+
+  CATEGORY_SETTINGS.forEach(({ key, onboardingTrackId, onboardingNotifyId }) => {
+    const trackingEnabled = document.getElementById(onboardingTrackId)?.checked || false;
+    const notificationsEnabled = document.getElementById(onboardingNotifyId)?.checked || false;
+
+    stepData[onboardingTrackId] = trackingEnabled;
+    stepData[onboardingNotifyId] = notificationsEnabled;
+    filters[key] = trackingEnabled;
+    notifications[key] = notificationsEnabled;
+  });
+
+  await onboardingManager.saveStepData('categories', stepData);
+  await chrome.storage.sync.set(createCategorySettings(filters, notifications));
+}
+
 export async function handleNextStep() {
   const currentStep = await onboardingManager.getCurrentStep();
 
@@ -1235,25 +1257,9 @@ export async function handleNextStep() {
       }
       break;
     }
-    case 'categories': {
-      const stepData = {};
-      const filters = {};
-      const notifications = {};
-
-      CATEGORY_SETTINGS.forEach(({ key, onboardingTrackId, onboardingNotifyId }) => {
-        const trackingEnabled = document.getElementById(onboardingTrackId)?.checked || false;
-        const notificationsEnabled = document.getElementById(onboardingNotifyId)?.checked || false;
-
-        stepData[onboardingTrackId] = trackingEnabled;
-        stepData[onboardingNotifyId] = notificationsEnabled;
-        filters[key] = trackingEnabled;
-        notifications[key] = notificationsEnabled;
-      });
-
-      await onboardingManager.saveStepData('categories', stepData);
-      await chrome.storage.sync.set(createCategorySettings(filters, notifications));
+    case 'categories':
+      await saveCategoriesStep();
       break;
-    }
   }
 
   await onboardingManager.nextStep();

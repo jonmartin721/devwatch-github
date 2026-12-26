@@ -898,6 +898,25 @@ describe('Onboarding - token persistence', () => {
     expect(notifyLabel.classList.contains('disabled')).toBe(true);
   });
 
+  test('Open Feed saves the category choices before setup ends', async () => {
+    _localStorage = {
+      onboarding_state: { currentStep: 3, completed: false, skippedSteps: [], data: {} }
+    };
+    document.body.innerHTML = '<div id="onboardingView"></div>';
+
+    await _renderOnboardingStep();
+    document.getElementById('issues').checked = false;
+    document.getElementById('releasesNotifications').checked = true;
+    document.getElementById('finishBtn').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(chrome.storage.sync.set).toHaveBeenCalledWith({
+      filters: { prs: true, issues: false, releases: true },
+      notifications: { prs: false, issues: false, releases: true }
+    });
+    expect(_localStorage.onboarding_state.completed).toBe(true);
+  });
+
   test('navigation buttons move backward and finish onboarding from the shell flow', async () => {
     _localStorage = {
       onboarding_state: {
