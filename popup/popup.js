@@ -121,7 +121,7 @@ function setupEventListeners() {
     });
   });
 
-  // Load theme preference - detect system theme on first load
+  // Load the theme, and save the default the first time the popup opens
   loadAndApplyThemes().catch(error => {
     console.error('Failed to load theme preferences:', error);
   });

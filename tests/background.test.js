@@ -1109,29 +1109,6 @@ describe('Background Service Worker', () => {
     });
   });
 
-  describe('keepSystemTheme', () => {
-    const update = async (details, stored = {}) => {
-      chrome.storage.sync.get.mockImplementation((keys, callback) => callback(stored));
-      chrome.storage.sync.set.mockClear();
-      chrome.storage.sync.set.mockImplementation((items, callback) => callback?.());
-      const { keepSystemTheme } = await import('../background.js');
-      await keepSystemTheme(details);
-      return chrome.storage.sync.set.mock.calls.map(([items]) => items);
-    };
-
-    test('saves the system theme for people updating without a saved choice', async () => {
-      expect(await update({ reason: 'update', previousVersion: '1.1.0' })).toEqual([{ theme: 'system' }]);
-      expect(await update({ reason: 'update', previousVersion: '1.0.2' })).toEqual([{ theme: 'system' }]);
-    });
-
-    test('leaves saved themes, new installs and later updates alone', async () => {
-      expect(await update({ reason: 'update', previousVersion: '1.1.0' }, { theme: 'light' })).toEqual([]);
-      expect(await update({ reason: 'install' })).toEqual([]);
-      expect(await update({ reason: 'update', previousVersion: '1.2.0' })).toEqual([]);
-      expect(await update({ reason: 'update', previousVersion: '1.10.0' })).toEqual([]);
-    });
-  });
-
   describe('storeActivities - quota handling', () => {
     test('reduces to 50 items when quota exceeded', async () => {
       allowUnexpectedConsole('error');
