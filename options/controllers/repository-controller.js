@@ -17,9 +17,9 @@ export async function toggleMuteRepo(repoFullName, mute, state, renderCallback) 
   if (renderCallback) renderCallback();
 
   if (mute) {
-    notifications.info(`Muted notifications for ${repoFullName}`);
+    notifications.info(`Muted ${repoFullName}. It won't show in your feed.`);
   } else {
-    notifications.info(`Unmuted notifications for ${repoFullName}`);
+    notifications.info(`Unmuted ${repoFullName}`);
   }
 }
 

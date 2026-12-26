@@ -6,8 +6,8 @@ import {
 } from '../../shared/github-repo-sources.js';
 import { getRepoFullName, normalizeWatchedRepoRecord } from '../../shared/repo-service.js';
 import { escapeHtml, unescapeHtml } from '../../shared/sanitize.js';
-import { formatDateVerbose } from '../../shared/utils.js';
-import { STAR_ICON, createSvg } from '../../shared/icons.js';
+import { CHECK_ICON, createSvg } from '../../shared/icons.js';
+import { renderRepoSummary } from '../views/repository-summary.js';
 
 // Import modal state
 let importModalState = {
@@ -56,14 +56,6 @@ function handleModalFocusTrap(e) {
 
 function setupModalFocusTrap(modal) {
   modal.addEventListener('keydown', handleModalFocusTrap);
-}
-
-// Format number with K suffix
-function formatNumber(num) {
-  if (num >= 1000) {
-    return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
-  }
-  return num.toString();
 }
 
 export async function openImportModal(type, watchedRepos) {
@@ -147,7 +139,7 @@ function renderImportReposList() {
   countEl.textContent = importModalState.filteredRepos.length;
 
   if (importModalState.filteredRepos.length === 0) {
-    container.innerHTML = '<p class="empty-message">No repositories found</p>';
+    container.innerHTML = '<li class="empty-message">No repositories found</li>';
     return;
   }
 
@@ -157,28 +149,14 @@ function renderImportReposList() {
     return 0;
   });
 
-  container.innerHTML = sortedRepos.map(repo => {
-    const isDisabled = repo.isAdded;
-    const sanitizedFullName = escapeHtml(repo.fullName);
-    const sanitizedDescription = escapeHtml(repo.description || '');
-    const sanitizedLanguage = escapeHtml(repo.language || '');
-    const sanitizedRepoData = escapeHtml(JSON.stringify(repo));
-
-    return `
-      <li class="repo-item import-variant ${isDisabled ? 'already-added' : ''}" ${!isDisabled ? 'tabindex="0"' : ''} data-repo="${sanitizedRepoData}">
-        <div class="repo-content">
-          <div class="repo-name">${sanitizedFullName}</div>
-          <div class="repo-description">${sanitizedDescription}</div>
-          <div class="repo-meta">
-            <span class="meta-item">${createSvg(STAR_ICON, 16, 16, 'star-icon')}${formatNumber(repo.stars)}</span>
-            ${sanitizedLanguage && sanitizedLanguage !== 'Unknown' ? `<span class="meta-item">${sanitizedLanguage}</span>` : ''}
-            <span class="meta-item">Updated ${formatDateVerbose(repo.updatedAt)}</span>
-          </div>
-        </div>
-        ${isDisabled ? '<div class="repo-actions"><span class="already-added-badge">Already added</span></div>' : ''}
-      </li>
-    `;
-  }).join('');
+  container.innerHTML = sortedRepos.map(repo => `
+    <li class="repo-item import-variant ${repo.isAdded ? 'already-added' : ''}" ${repo.isAdded ? '' : 'tabindex="0"'} data-repo="${escapeHtml(JSON.stringify(repo))}">
+      ${renderRepoSummary(repo)}
+      ${repo.isAdded
+        ? '<span class="already-added-badge">Already added</span>'
+        : `<span class="import-check" aria-hidden="true">${createSvg(CHECK_ICON, 14, 14)}</span>`}
+    </li>
+  `).join('');
 
   container.querySelectorAll('.repo-item.import-variant:not(.already-added)').forEach(card => {
     const toggleSelection = () => {

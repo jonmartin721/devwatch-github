@@ -336,24 +336,17 @@ describe('Options Main Functions', () => {
     test('restores authenticated UI when a stored session exists', () => {
       const clearBtn = document.getElementById('clearTokenBtn');
       const connectBtn = document.getElementById('connectGitHubBtn');
-      const repoInput = document.getElementById('repoInput');
-      const addBtn = document.getElementById('addRepoBtn');
       const helpText = document.getElementById('repoHelpText');
       const importSection = document.getElementById('importReposSection');
       const importMineBtn = document.getElementById('importMineBtn');
 
-      repoInput.disabled = true;
-      addBtn.disabled = true;
-      helpText.textContent = 'GitHub sign-in expired or was revoked. Reconnect GitHub and try again.';
       importMineBtn.classList.add('hidden');
 
       syncTokenUiWithStoredCredential(true);
 
       expect(connectBtn.textContent).toBe('Reconnect GitHub');
       expect(clearBtn.classList.contains('hidden')).toBe(false);
-      expect(repoInput.disabled).toBe(false);
-      expect(addBtn.disabled).toBe(false);
-      expect(helpText.textContent).toContain('Add repositories to monitor');
+      expect(helpText.classList.contains('hidden')).toBe(true);
       expect(importSection).not.toBeNull();
       expect(importMineBtn.classList.contains('hidden')).toBe(false);
     });
@@ -361,8 +354,6 @@ describe('Options Main Functions', () => {
     test('restores unauthenticated UI when no stored token is available', () => {
       const clearBtn = document.getElementById('clearTokenBtn');
       const connectBtn = document.getElementById('connectGitHubBtn');
-      const repoInput = document.getElementById('repoInput');
-      const addBtn = document.getElementById('addRepoBtn');
       const helpText = document.getElementById('repoHelpText');
       const importSection = document.getElementById('importReposSection');
       const importMineBtn = document.getElementById('importMineBtn');
@@ -371,9 +362,7 @@ describe('Options Main Functions', () => {
 
       expect(connectBtn.textContent).toBe('Connect GitHub');
       expect(clearBtn.classList.contains('hidden')).toBe(true);
-      expect(repoInput.disabled).toBe(false);
-      expect(addBtn.disabled).toBe(false);
-      expect(helpText.textContent).toContain('Add public repositories manually now');
+      expect(helpText.classList.contains('hidden')).toBe(false);
       expect(importSection).not.toBeNull();
       expect(importMineBtn.classList.contains('hidden')).toBe(true);
     });

@@ -24,12 +24,6 @@ const {
 describe('Token Controller', () => {
   beforeEach(() => {
     document.body.innerHTML = `
-      <div class="github-connect-card">
-        <p id="githubConnectIntroText"></p>
-        <p id="githubConnectConnectedNote"></p>
-        <h4 id="githubConnectPanelHeading"></h4>
-        <p id="githubConnectPanelCopy"></p>
-      </div>
       <button id="connectGitHubBtn">Connect GitHub</button>
       <button id="clearTokenBtn" class="hidden">Disconnect</button>
       <div class="github-connect-status-row">
@@ -39,8 +33,6 @@ describe('Token Controller', () => {
         <input id="githubToken" type="text" value="" />
       </div>
       <div id="token-help"></div>
-      <input id="repoInput" />
-      <button id="addRepoBtn">Add</button>
       <div id="repoHelpText"></div>
       <div id="importReposSection"></div>
       <button id="togglePopularReposBtn"></button>
@@ -65,13 +57,9 @@ describe('Token Controller', () => {
 
     expect(document.getElementById('connectGitHubBtn').textContent).toBe('Connect GitHub');
     expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(true);
-    expect(document.getElementById('repoInput').disabled).toBe(false);
-    expect(document.getElementById('addRepoBtn').disabled).toBe(false);
-    expect(document.getElementById('repoHelpText').textContent).toContain('Add public repositories manually now');
-    expect(document.getElementById('token-help').textContent).toContain('copy the code for you');
+    expect(document.getElementById('repoHelpText').classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('token-help').textContent).toContain('your code is copied');
     expect(document.querySelector('.github-connect-status-row').classList.contains('hidden')).toBe(true);
-    expect(document.querySelector('.github-connect-card').classList.contains('is-connected')).toBe(false);
-    expect(document.getElementById('githubConnectPanelHeading').textContent).toContain('Connect once');
   });
 
   test('applyStoredConnection restores connected state', () => {
@@ -83,12 +71,10 @@ describe('Token Controller', () => {
     expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub');
     expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(false);
     expect(document.getElementById('tokenStatus').textContent).toContain('octocat');
-    expect(document.getElementById('repoInput').disabled).toBe(false);
     expect(document.getElementById('importMineBtn').classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('token-help').textContent).toContain('just paste the one DevWatch copies for you');
+    expect(document.getElementById('repoHelpText').classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('token-help').textContent).toContain('until you disconnect it');
     expect(document.querySelector('.github-connect-status-row').classList.contains('hidden')).toBe(false);
-    expect(document.querySelector('.github-connect-card').classList.contains('is-connected')).toBe(true);
-    expect(document.getElementById('githubConnectPanelHeading').textContent).toContain('Reconnect only if GitHub asks again');
   });
 
   test('clearToken does nothing when cancelled', async () => {
@@ -111,8 +97,7 @@ describe('Token Controller', () => {
     expect(result).toBe(true);
     expect(mockClearAuthSession).toHaveBeenCalled();
     expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(true);
-    expect(document.getElementById('repoInput').disabled).toBe(false);
-    expect(document.getElementById('repoHelpText').textContent).toContain('Add public repositories manually now');
+    expect(document.getElementById('repoHelpText').classList.contains('hidden')).toBe(false);
   });
 
   test('connectGitHub stores auth session after a successful device flow', async () => {
@@ -144,10 +129,9 @@ describe('Token Controller', () => {
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ABCD-EFGH');
     expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub');
     expect(document.getElementById('tokenStatus').textContent).toContain('octocat');
-    expect(document.getElementById('token-help').textContent).toContain('just paste the one DevWatch copies for you');
+    expect(document.getElementById('token-help').textContent).toContain('until you disconnect it');
     expect(document.getElementById('githubToken').value).toBe('');
     expect(document.querySelector('.github-connect-status-row').classList.contains('hidden')).toBe(false);
-    expect(document.querySelector('.github-connect-card').classList.contains('is-connected')).toBe(true);
   });
 
   test('connectGitHub keeps the existing session enabled when reconnect fails', async () => {
@@ -163,7 +147,6 @@ describe('Token Controller', () => {
 
     expect(result).toEqual({ isValid: false, reason: 'access_denied' });
     expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('repoInput').disabled).toBe(false);
     expect(document.getElementById('tokenStatus').textContent).toContain('cancelled');
   });
 });
