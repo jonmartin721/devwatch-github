@@ -29,6 +29,15 @@ export const CATEGORY_SETTINGS = Object.freeze([
   }
 ]);
 
+// The values the settings page offers
+const ALLOWED_VALUES = Object.freeze({
+  checkInterval: [5, 15, 30, 60],
+  snoozeHours: [1, 2, 4, 8, 24],
+  theme: ['light', 'dark', 'system'],
+  colorTheme: ['polar', 'graphite', 'nightfall', 'obsidian', 'sand', 'terminal-ledger']
+});
+const MAX_ITEM_EXPIRY_HOURS = 168;
+
 function createDefaultFilters() {
   return {
     prs: true,
@@ -95,30 +104,40 @@ function normalizeCategoryValues(value, defaults) {
   return normalized;
 }
 
-function normalizeArrayValue(value) {
-  return Array.isArray(value) ? [...value] : [];
+function normalizeRepoNames(value) {
+  return Array.isArray(value) ? value.filter(repo => typeof repo === 'string') : [];
+}
+
+function normalizeSnoozedRepos(value) {
+  return Array.isArray(value)
+    ? value.filter(entry => typeof entry?.repo === 'string' && Number.isFinite(entry.expiresAt))
+    : [];
+}
+
+function normalizeChoice(key, value, defaultValue) {
+  const choice = typeof defaultValue === 'number' ? Number(value) : value;
+  return ALLOWED_VALUES[key].includes(choice) ? choice : defaultValue;
+}
+
+function normalizeItemExpiryHours(value) {
+  const hours = Number(value);
+  return hours >= 1 && hours <= MAX_ITEM_EXPIRY_HOURS ? hours : null;
 }
 
 export function normalizeSettings(rawSettings = {}) {
   const defaults = getDefaultSettings();
 
   return {
-    mutedRepos: normalizeArrayValue(rawSettings.mutedRepos ?? defaults.mutedRepos),
-    snoozedRepos: normalizeArrayValue(rawSettings.snoozedRepos ?? defaults.snoozedRepos),
-    pinnedRepos: normalizeArrayValue(rawSettings.pinnedRepos ?? defaults.pinnedRepos),
+    mutedRepos: normalizeRepoNames(rawSettings.mutedRepos),
+    snoozedRepos: normalizeSnoozedRepos(rawSettings.snoozedRepos),
+    pinnedRepos: normalizeRepoNames(rawSettings.pinnedRepos),
     filters: normalizeCategoryValues(rawSettings.filters, defaults.filters),
     notifications: normalizeCategoryValues(rawSettings.notifications, defaults.notifications),
-    checkInterval: Number.isFinite(Number(rawSettings.checkInterval))
-      ? Number(rawSettings.checkInterval)
-      : defaults.checkInterval,
-    snoozeHours: Number.isFinite(Number(rawSettings.snoozeHours))
-      ? Number(rawSettings.snoozeHours)
-      : defaults.snoozeHours,
-    theme: rawSettings.theme || defaults.theme,
-    colorTheme: rawSettings.colorTheme || defaults.colorTheme,
-    itemExpiryHours: rawSettings.itemExpiryHours !== undefined
-      ? rawSettings.itemExpiryHours
-      : defaults.itemExpiryHours,
+    checkInterval: normalizeChoice('checkInterval', rawSettings.checkInterval, defaults.checkInterval),
+    snoozeHours: normalizeChoice('snoozeHours', rawSettings.snoozeHours, defaults.snoozeHours),
+    theme: normalizeChoice('theme', rawSettings.theme, defaults.theme),
+    colorTheme: normalizeChoice('colorTheme', rawSettings.colorTheme, defaults.colorTheme),
+    itemExpiryHours: normalizeItemExpiryHours(rawSettings.itemExpiryHours),
     markReadOnSnooze: rawSettings.markReadOnSnooze === true,
     allowUnlimitedRepos: rawSettings.allowUnlimitedRepos === true
   };

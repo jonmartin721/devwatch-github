@@ -102,7 +102,8 @@ export const ERROR_MESSAGES = {
 
 // Validation Patterns
 export const VALIDATION_PATTERNS = {
-  REPOSITORY_NAME: /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/,
+  // "." and ".." would change which API address a request goes to
+  REPOSITORY_NAME: /^(?!\.{1,2}\/)[a-zA-Z0-9_.-]+\/(?!\.{1,2}$)[a-zA-Z0-9_.-]+$/,
   USERNAME: /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,38})[a-zA-Z0-9]$/,
   URL: /^https?:\/\/.+/,
   EMAIL: /^[^\s@]+@[^\s@]+\.[^\s@]+$/

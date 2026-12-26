@@ -33,6 +33,15 @@ describe('repository-validator', () => {
       expect(isValidRepoFormat('')).toBe(false);
     });
 
+    test('rejects names that would change the API address', () => {
+      expect(isValidRepoFormat('../user')).toBe(false);
+      expect(isValidRepoFormat('./repo')).toBe(false);
+      expect(isValidRepoFormat('owner/..')).toBe(false);
+      expect(isValidRepoFormat('owner/.')).toBe(false);
+      expect(isValidRepoFormat('owner/.github')).toBe(true);
+      expect(isValidRepoFormat('owner/..repo')).toBe(true);
+    });
+
     test('rejects formats with invalid characters', () => {
       expect(isValidRepoFormat('face book/react')).toBe(false);
       expect(isValidRepoFormat('facebook/re act')).toBe(false);
