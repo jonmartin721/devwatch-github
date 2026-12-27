@@ -1,3 +1,4 @@
+import { getInput } from '../../shared/dom.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { getSettings, setWatchedRepos, updateSettings } from '../../shared/storage-helpers.js';
 import { pickSyncSettings } from '../../shared/settings-schema.js';
@@ -6,7 +7,7 @@ import { isValidRepoFormat } from '../../shared/repository-validator.js';
 
 const notifications = NotificationManager.getInstance();
 
-export async function exportSettings() {
+async function exportSettings() {
   try {
     const settings = await getSettings();
 
@@ -83,7 +84,7 @@ async function saveImport({ settings, repos }, previousSettings) {
   }
 }
 
-export async function handleImportFile(event) {
+async function importSettings(event) {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -92,7 +93,6 @@ export async function handleImportFile(event) {
     const previousSettings = await getSettings();
 
     if (!confirm(getImportQuestion(imported.repos, previousSettings.watchedRepos))) {
-      event.target.value = '';
       notifications.info('Import cancelled');
       return;
     }
@@ -124,4 +124,12 @@ export async function handleImportFile(event) {
   } finally {
     event.target.value = '';
   }
+}
+
+export function setupBackup() {
+  const fileInput = getInput('importFileInput');
+
+  document.getElementById('exportBtn').addEventListener('click', exportSettings);
+  document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', importSettings);
 }

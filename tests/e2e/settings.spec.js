@@ -36,6 +36,12 @@ test('adds repositories by name and by npm package, and removes one', async ({
   expect(await getRepoNames(storage)).toEqual(['expressjs/express']);
 });
 
+test('is ready for a repository when the popup asks for one', async ({ open }) => {
+  const page = await open('options/options.html?showAdd=true#repositories');
+
+  await expect(page.getByLabel('Repository name, GitHub link or npm package')).toBeFocused();
+});
+
 test('imports starred repositories in a dialog that fits the window', async ({
   openSettings,
   storage,
@@ -45,6 +51,7 @@ test('imports starred repositories in a dialog that fits the window', async ({
   const page = await openSettings('repositories', { local: signedIn });
   await page.locator('#importStarredBtn').click();
   const dialog = page.getByRole('dialog', { name: 'Import Starred Repositories' });
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
   await expect(dialog.getByText('repo-59', { exact: true })).toBeAttached();
 
   const { height } = page.viewportSize();
@@ -56,6 +63,7 @@ test('imports starred repositories in a dialog that fits the window', async ({
   await dialog.getByText('repo-42', { exact: true }).click();
   await dialog.locator('#confirmImportBtn').click();
   await expect(dialog).toBeHidden();
+  await expect(page.locator('#importStarredBtn')).toBeFocused();
   expect(await getRepoNames(storage)).toEqual(['octo/repo-42']);
 });
 

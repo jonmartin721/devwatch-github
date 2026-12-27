@@ -35,18 +35,19 @@ describe('adding a repository', () => {
     expect(storage.local.read().watchedRepos[0].addedAt).toEqual(expect.any(String));
     expect(getListed()).toEqual(['octo/one']);
     await vi.waitFor(() => expect(byId('repoInput').value).toBe(''));
-    expect(byId('repoValidationStatus').className).toBe('repo-validation-status');
+    expect(byId('repoValidationStatus').className).not.toMatch(/checking|success|error/);
   });
 
   test('works with Enter, and does nothing without a name', async () => {
     const storage = await openSettings();
     const press = (key) => byId('repoInput').dispatchEvent(new KeyboardEvent('keypress', { key }));
-    fetch.mockClear();
+    const isChecking = () => byId('repoValidationStatus').classList.contains('checking');
     byId('repoInput').value = '  ';
     press('Enter');
+    expect(isChecking()).toBe(false);
     byId('repoInput').value = 'octo/one';
     press('a');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(isChecking()).toBe(false);
 
     press('Enter');
     await vi.waitFor(() => expect(getWatched(storage)).toEqual(['octo/one']));
@@ -129,6 +130,9 @@ describe('adding a repository', () => {
   });
 
   test('is ready to type when the popup asked to add one', async () => {
+    await openSettings({ address: '#repositories' });
+    expect(document.activeElement).toBe(document.body);
+
     await openSettings({ address: '?showAdd=true#repositories' });
 
     await vi.waitFor(() => expect(document.activeElement).toBe(byId('repoInput')));
@@ -178,7 +182,7 @@ describe('removing a repository', () => {
     expect(getListed()).toEqual(['octo/one']);
   });
 
-  test('works when its activity could not be cleaned up', async () => {
+  test('works when its activity cannot be cleaned up', async () => {
     allowUnexpectedConsole('error');
     const storage = await openSettings({ local: { watchedRepos: [watch('octo/one')] } });
     chrome.runtime.sendMessage.mockRejectedValue(new Error('no service worker'));
@@ -296,6 +300,8 @@ describe('the list', () => {
     expect(byId('hidePinnedToggleBtn2').classList.contains('active')).toBe(true);
     expect(byId('pageInfo').textContent).toBe('Page 1 of 2');
     expect(getListed()[0]).toBe('octo/repo1');
+    byId('nextPage').click();
+    expect(getListed()).toEqual(['octo/repo11']);
     byId('hidePinnedToggleBtn2').click();
     expect(getListed()[0]).toBe('octo/repo12');
   });
@@ -398,6 +404,7 @@ describe('popular repositories', () => {
     byId('togglePopularReposBtn').click();
     expect(isOpen()).toBe(false);
     byId('togglePopularReposBtn').click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(getSearches()).toHaveLength(searches);
   });
 

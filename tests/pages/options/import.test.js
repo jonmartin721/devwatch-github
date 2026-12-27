@@ -155,6 +155,7 @@ describe('importing repositories', () => {
 
     // Tab stays inside the window. The import button is off, so Cancel is last.
     byId('cancelImportBtn').focus();
+    expect(press('ArrowDown').defaultPrevented).toBe(false);
     expect(press('Tab').defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(byId('closeImportModal'));
     expect(press('Tab').defaultPrevented).toBe(false);
@@ -226,10 +227,26 @@ describe('importing repositories', () => {
     expect(byId('importErrorMessage').textContent).toBe('Failed to fetch repositories');
     byId('closeImportModal').click();
 
-    answer = { body: [createRepo('octo/one')] };
+    let finish;
+    answer = new Promise((resolve) => (finish = resolve));
     byId('importStarredBtn').click();
-    await vi.waitFor(() => expect(getCardNames()).toEqual(['octo/one']));
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    expect(isHidden('importLoadingState')).toBe(false);
     expect(isHidden('importErrorState')).toBe(true);
+    finish({ body: [createRepo('octo/one')] });
+    await vi.waitFor(() => expect(getCardNames()).toEqual(['octo/one']));
+    expect(isHidden('importLoadingState')).toBe(true);
+  });
+
+  test('stays closed when GitHub was disconnected on another page', async () => {
+    const storage = await openSettings({ session });
+    await storage.local.remove('githubAuthSession');
+    fetch.mockClear();
+    byId('importStarredBtn').click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(isOpen()).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   test('adds none when they do not all fit', async () => {

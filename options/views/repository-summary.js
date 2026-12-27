@@ -4,10 +4,6 @@ import { escapeHtml } from '../../shared/sanitize.js';
 import { formatDateVerbose } from '../../shared/utils.js';
 
 function formatStarCount(stars) {
-  if (!Number.isFinite(stars)) {
-    return '0';
-  }
-
   if (stars >= 1000000) {
     return `${(stars / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
   }

@@ -232,6 +232,15 @@ describe('private repositories in settings', () => {
     await vi.waitFor(() => expect(getHelp()).toContain('until you disconnect it'));
   });
 
+  test('a check that fails for another reason keeps the choice', async () => {
+    const storage = await openSettings({ session: privateSession });
+    change('includePrivateRepos', false);
+    await storage.local.set({ lastError: { message: 'offline' } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(byId('includePrivateRepos').checked).toBe(false);
+  });
+
   test('says so when GitHub keeps access that was not asked for', async () => {
     await openSettings({ session: privateSession });
     change('includePrivateRepos', false);

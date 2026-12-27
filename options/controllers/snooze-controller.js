@@ -1,11 +1,13 @@
 import { escapeHtml } from '../../shared/sanitize.js';
-import { updateSyncItems } from '../../shared/storage-helpers.js';
+import { getSyncItem, updateSyncItems } from '../../shared/storage-helpers.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { findAll } from '../../shared/dom.js';
 
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+
 const notifications = NotificationManager.getInstance();
 
-export function renderSnoozedRepos(snoozedRepos) {
+function renderSnoozedRepos(snoozedRepos) {
   const container = document.getElementById('snoozedReposList');
   const now = Date.now();
   const activeSnoozes = snoozedRepos.filter((snooze) => snooze.expiresAt > now);
@@ -31,10 +33,7 @@ export function renderSnoozedRepos(snoozedRepos) {
     .join('');
 
   findAll('.unsnooze-btn', container).forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      unsnoozeRepo(btn.dataset.repo);
-    });
+    btn.addEventListener('click', () => unsnoozeRepo(btn.dataset.repo));
   });
 }
 
@@ -55,17 +54,29 @@ function formatTimeRemaining(milliseconds) {
   }
 }
 
-export async function unsnoozeRepo(repo) {
+async function unsnoozeRepo(repo) {
   try {
-    const { snoozedRepos } = await updateSyncItems(['snoozedRepos'], (stored) => ({
+    await updateSyncItems(['snoozedRepos'], (stored) => ({
       snoozedRepos: (stored.snoozedRepos || []).filter((snooze) => snooze.repo !== repo),
     }));
-
-    renderSnoozedRepos(snoozedRepos);
-
     notifications.info(`Unsnoozed ${repo}`);
   } catch (error) {
     console.error(`Error unsnoozing ${repo}:`, error);
     notifications.error(`Failed to unsnooze ${repo}`);
   }
+}
+
+/**
+ * Lists the snoozes, and keeps the list and the time they have left current
+ * @param {Object} settings
+ */
+export function setupSnoozedRepos({ snoozedRepos }) {
+  renderSnoozedRepos(snoozedRepos);
+
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.snoozedRepos) {
+      renderSnoozedRepos(changes.snoozedRepos.newValue || []);
+    }
+  });
+  setInterval(async () => renderSnoozedRepos(await getSyncItem('snoozedRepos', [])), REFRESH_INTERVAL_MS);
 }

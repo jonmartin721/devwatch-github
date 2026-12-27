@@ -26,6 +26,7 @@ describe('settings tabs', () => {
     await openSettings();
 
     expectOpen('repositories');
+    expect(document.activeElement).toBe(document.body);
   });
 
   test('open the one in the address, and repositories when there is no such tab', async () => {
@@ -121,6 +122,25 @@ describe('GitHub status', () => {
     await storage.local.remove(['rateLimit', 'lastError']);
     await vi.waitFor(() => expect(getStatus()).toEqual(['@octocat', 'Public repositories only', '', '']));
   });
+
+  test('keeps the newest status when an older read finishes last', async () => {
+    const storage = await openSettings();
+    const read = storage.local.get.getMockImplementation();
+    let finishFirst;
+    storage.local.get.mockImplementation((keys, callback) => {
+      if (finishFirst || !keys.includes('rateLimit')) {
+        return read(keys, callback);
+      }
+      finishFirst = () => callback({ rateLimit: { remaining: 2, limit: 60 } });
+    });
+    await storage.local.set({ rateLimit: { remaining: 2, limit: 60 } });
+    await storage.local.set({ rateLimit: { remaining: 1, limit: 60 } });
+    await vi.waitFor(() => expect(getStatus()[2]).toBe('1 of 60 requests left'));
+
+    finishFirst();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(getStatus()[2]).toBe('1 of 60 requests left');
+  });
 });
 
 describe('release notes', () => {
@@ -138,12 +158,14 @@ describe('release notes', () => {
           '# Changelog',
           '## v1.3.0',
           '## 1.3.0 - 2026-01-01',
-          '## Highlights ✨',
-          'A **bold** move with `code`',
-          '### Fixed',
+          '## Highlights ✨🎉',
+          '  A **bold** move with `code`',
+          '#not a heading',
+          'C# 14 is fine',
+          '###  Changelog page ',
           '- One [link](https://example.com/a?b=1&c=2)',
-          '* Two',
-          '1. Three',
+          '*  Two - and a half',
+          '10. Ten',
           '### Empty',
         ].join('\r\n'),
       }),
@@ -152,12 +174,18 @@ describe('release notes', () => {
 
     expect([...getNotes().querySelectorAll('h3')].map(({ textContent }) => textContent)).toEqual([
       'Highlights',
-      'Fixed',
+      'Changelog page',
     ]);
     expect([...getNotes().querySelectorAll('li')].map(({ textContent }) => textContent)).toEqual([
       'One link',
-      'Two',
-      'Three',
+      'Two - and a half',
+      'Ten',
+    ]);
+    expect([...getNotes().querySelectorAll('p')].map(({ textContent }) => textContent.trim())).toEqual([
+      'A bold move with code',
+      '#not a heading',
+      'C# 14 is fine',
+      'View on GitHub',
     ]);
     expect(getNotes().querySelector('strong').textContent).toBe('bold');
     expect(getNotes().querySelector('code').textContent).toBe('code');
@@ -174,6 +202,7 @@ describe('release notes', () => {
 
     expect(getNotes().querySelector('h3')).toBeNull();
     expect(getNotes().querySelector('p').textContent).toBe('Small fixes');
+    expect(getNotes().querySelectorAll('ul')).toHaveLength(1);
     expect(getNotes().querySelector('li').textContent).toBe('One');
   });
 
