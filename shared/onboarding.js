@@ -168,19 +168,10 @@ export class OnboardingManager {
     }
 
     async getStepData(stepName) {
-        // Read the latest onboarding state from storage to avoid stale
-        // data that might be cached in a different OnboardingManager
-        // instance (e.g., different modules or test instances).
+        // Settings can reset setup while the popup is open, so the state kept
+        // here can be out of date
         const result = await chrome.storage.local.get([OnboardingManager.STORAGE_KEY]);
-        const stored = result[OnboardingManager.STORAGE_KEY] || null;
-
-        if (stored && stored.data && stored.data[stepName] !== undefined) {
-            return stored.data[stepName];
-        }
-
-        // Fallback to in-memory state
-        const state = await this.getState();
-        return state.data[stepName] || {};
+        return result[OnboardingManager.STORAGE_KEY]?.data?.[stepName] || {};
     }
 
     async getPopularRepos() {

@@ -422,7 +422,8 @@ describe('options interactions', () => {
     await loadSettings();
 
     expect(mockApplyStoredConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ accessToken: 'stored-token' })
+      expect.objectContaining({ accessToken: 'stored-token' }),
+      { isRejected: false }
     );
     expect(mockApplyTheme).toHaveBeenCalledWith('dark');
     expect(mockApplyColorTheme).toHaveBeenCalledWith('graphite');

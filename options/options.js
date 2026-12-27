@@ -33,8 +33,10 @@ import { OnboardingManager } from '../shared/onboarding.js';
 import { setupThemeListener } from './controllers/theme-controller.js';
 import {
   applyStoredConnection,
+  cancelSignIn,
   clearToken,
   connectGitHub,
+  isSigningIn,
   updatePrivateReposHelp
 } from './controllers/token-controller.js';
 import { toggleMuteRepo, togglePinRepo } from './controllers/repository-controller.js';
@@ -375,9 +377,13 @@ function formatSidebarTimestamp(timestamp) {
   }).format(date);
 }
 
-function getSidebarAuthMeta(authSession) {
+function getSidebarAuthMeta(authSession, isRejected) {
   if (!authSession?.accessToken) {
     return '';
+  }
+
+  if (isRejected) {
+    return 'Reconnect GitHub in Setup';
   }
 
   return hasPrivateRepoAccess(authSession)
@@ -385,7 +391,7 @@ function getSidebarAuthMeta(authSession) {
     : 'Public repositories only';
 }
 
-function renderSidebarStatus(authSession, rateLimit) {
+function renderSidebarStatus(authSession, rateLimit, isRejected) {
   const accountEl = document.getElementById('sidebarAuthAccount');
   const authMetaEl = document.getElementById('sidebarAuthMeta');
   const rateValueEl = document.getElementById('sidebarRateLimitValue');
@@ -399,7 +405,7 @@ function renderSidebarStatus(authSession, rateLimit) {
   accountEl.textContent = isConnected
     ? `@${authSession.username || 'Connected'}`
     : 'Not connected';
-  authMetaEl.textContent = getSidebarAuthMeta(authSession);
+  authMetaEl.textContent = getSidebarAuthMeta(authSession, isRejected);
 
   const hasRateLimit = Number.isFinite(rateLimit?.remaining) && Number.isFinite(rateLimit?.limit);
   const resetTime = hasRateLimit ? formatSidebarTimestamp(rateLimit.reset) : '';
@@ -422,9 +428,16 @@ async function refreshSidebarStatus(overrides = {}) {
     ? overrides.rateLimit
     : await getLocalItem('rateLimit', null);
 
+  const isRejected = await isSignInRejected();
+
   if (refresh === latestSidebarRefresh) {
-    renderSidebarStatus(authSession, rateLimit);
+    renderSidebarStatus(authSession, rateLimit, isRejected);
   }
+}
+
+async function isSignInRejected() {
+  const lastError = await getLocalItem('lastError', null);
+  return lastError?.signInRejected === true;
 }
 
 function teardownSidebarStatusAutoRefresh() {
@@ -444,12 +457,17 @@ function setupSidebarStatusAutoRefresh() {
   sidebarStatusStorageListener = async (changes, areaName) => {
     const authChanged = (areaName === 'local' || areaName === 'session') && changes.githubAuthSession;
     const rateLimitChanged = areaName === 'local' && changes.rateLimit;
+    const rejectionChanged = areaName === 'local' && changes.lastError
+      && changes.lastError.oldValue?.signInRejected !== changes.lastError.newValue?.signInRejected;
 
-    if (!authChanged && !rateLimitChanged) {
+    if (!authChanged && !rateLimitChanged && !rejectionChanged) {
       return;
     }
 
     try {
+      if (rejectionChanged && !isSigningIn()) {
+        applyStoredConnection(await getAuthSession(), { isRejected: await isSignInRejected() });
+      }
       await refreshSidebarStatus({
         rateLimit: rateLimitChanged ? changes.rateLimit.newValue ?? null : undefined
       });
@@ -534,12 +552,14 @@ function setupEventListeners() {
 
   document.getElementById('addRepoBtn').addEventListener('click', addRepo);
   document.getElementById('connectGitHubBtn').addEventListener('click', async () => {
-    const result = await connectGitHub(toastManager);
+    const result = await connectGitHub();
     await refreshSidebarStatus({
       authSession: result?.authSession ?? undefined
     });
   });
-  document.getElementById('includePrivateRepos').addEventListener('change', updatePrivateReposHelp);
+  document.getElementById('includePrivateRepos').addEventListener('change', async () => {
+    await updatePrivateReposHelp({ isRejected: await isSignInRejected() });
+  });
   document.getElementById('clearTokenBtn').addEventListener('click', async () => {
     const cleared = await clearToken();
     if (cleared) {
@@ -868,7 +888,7 @@ async function loadSettings() {
     const settings = await getSettings();
 
     if (authSession?.accessToken) {
-      applyStoredConnection(authSession);
+      applyStoredConnection(authSession, { isRejected: await isSignInRejected() });
     } else {
       syncTokenUiWithStoredCredential(false);
     }
@@ -1192,6 +1212,7 @@ async function resetSettings() {
   }
 
   try {
+    await cancelSignIn();
     await withStorageLock(async () => {
       await clearAuthSession();
       await chrome.storage.sync.clear();

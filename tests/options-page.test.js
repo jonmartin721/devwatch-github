@@ -217,6 +217,112 @@ describe('settings page, repository switches', () => {
   });
 });
 
+describe('settings page, GitHub', () => {
+  const session = { accessToken: 'gho_old', username: 'octocat', scopes: ['read:user'] };
+  const rejected = { message: 'GitHub sign-in expired', timestamp: 1, signInRejected: true };
+  let approve;
+
+  async function openSignedIn(initial) {
+    storage = useFakeStorage(initial);
+    await setAuthSession(session);
+    if (initial?.local?.lastError) await storage.local.set({ lastError: initial.local.lastError });
+    await loadPage();
+  }
+
+  // GitHub answers the first poll only when the test says so
+  function waitForApproval() {
+    approve = null;
+    github['/login/device/code'] = answer({
+      device_code: 'device-1', user_code: 'ABCD-EFGH', verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 0.01
+    });
+    github['/oauth/access_token'] = () => new Promise((resolve) => {
+      approve = () => resolve(answer({ access_token: 'gho_new', token_type: 'bearer', scope: 'read:user' }));
+    });
+    github['api.github.com/user'] = answer({ login: 'octocat' });
+    byId('connectGitHubBtn').click();
+    return waitFor(() => expect(approve).not.toBeNull());
+  }
+
+  test('saves an approved sign-in', async () => {
+    await openSettings();
+    await waitForApproval();
+    approve();
+
+    await waitFor(() => expect(byId('tokenStatus').textContent).toBe('Connected as octocat'));
+    expect((await getAuthSession()).accessToken).toBe('gho_new');
+    expect(byId('sidebarAuthAccount').textContent).toBe('@octocat');
+  });
+
+  test('a sign-in approved after Disconnect stays out', async () => {
+    await openSignedIn();
+    await waitForApproval();
+    byId('clearTokenBtn').click();
+    approve();
+    await waitFor(() => expect(byId('sidebarAuthAccount').textContent).toBe('Not connected'));
+    await wait(60);
+
+    expect(await getAuthSession()).toBeNull();
+    expect(getLocal('githubAuthSession')).toBeUndefined();
+    expect(byId('tokenStatus').textContent).toBe('');
+    expect(byId('connectGitHubBtn').textContent).toBe('Connect GitHub');
+    expect(byId('connectGitHubBtn').disabled).toBe(false);
+  });
+
+  test('a sign-in approved after a reset stays out', async () => {
+    await openSettings({ sync: { theme: 'light' } });
+    await waitForApproval();
+    const reset = page.resetSettings();
+    approve();
+    await reset;
+    await wait(60);
+
+    expect(await getAuthSession()).toBeNull();
+    expect(storage.local.read()).toEqual({});
+    expect(storage.sync.read()).toEqual({});
+  });
+
+  test('does not say Connected when GitHub refuses the sign-in', async () => {
+    await openSignedIn({ local: { lastError: rejected } });
+
+    expect(byId('tokenStatus').textContent).toBe('GitHub sign-in expired or was revoked. Reconnect GitHub.');
+    expect(byId('tokenStatus').classList.contains('invalid')).toBe(true);
+    expect(byId('connectGitHubBtn').textContent).toBe('Reconnect GitHub');
+    expect(byId('clearTokenBtn').classList.contains('hidden')).toBe(false);
+    expect(byId('sidebarAuthMeta').textContent).toBe('Reconnect GitHub in Setup');
+    expect(byId('token-help').textContent).toContain('your code is copied');
+
+    change('includePrivateRepos', true);
+    await waitFor(() => expect(byId('token-help').textContent).toContain('change access to private repositories'));
+    change('includePrivateRepos', false);
+    await waitFor(() => expect(byId('token-help').textContent).toContain('your code is copied'));
+  });
+
+  test('follows what a check finds while the page is open', async () => {
+    await openSignedIn();
+    expect(byId('tokenStatus').textContent).toBe('Connected as octocat');
+
+    await storage.local.set({ lastError: rejected });
+    await waitFor(() => expect(byId('tokenStatus').textContent).toContain('expired or was revoked'));
+    await waitFor(() => expect(byId('sidebarAuthMeta').textContent).toBe('Reconnect GitHub in Setup'));
+
+    await storage.local.set({ lastError: null });
+    await waitFor(() => expect(byId('tokenStatus').textContent).toBe('Connected as octocat'));
+    await waitFor(() => expect(byId('sidebarAuthMeta').textContent).toBe('Public repositories only'));
+  });
+
+  test('a check does not replace the code of a sign-in that is waiting', async () => {
+    await openSignedIn({ local: { lastError: rejected } });
+    await waitForApproval();
+    await storage.local.set({ lastError: null });
+    await wait(20);
+
+    expect(byId('githubToken').value).toBe('ABCD-EFGH');
+    expect(byId('tokenStatus').textContent).toContain('Waiting for GitHub');
+    approve();
+    await waitFor(() => expect(byId('tokenStatus').textContent).toBe('Connected as octocat'));
+  });
+});
+
 describe('settings page, clearing data', () => {
   const local = () => ({
     watchedRepos: [watch('octo/one')],

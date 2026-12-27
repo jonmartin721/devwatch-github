@@ -18,6 +18,50 @@ global.chrome = {
   }
 };
 
+describe('running one sign-in at a time', () => {
+  it('cancelling waits for a sign-in that is already being saved', async () => {
+    const { createSignInRunner } = await import('../shared/auth.js');
+    const runner = createSignInRunner();
+    const steps = [];
+    let finishSaving;
+
+    const signIn = runner.run(async () => {
+      await new Promise((resolve) => {
+        finishSaving = resolve;
+      });
+      steps.push('saved');
+    });
+    const cancel = runner.cancel().then(() => steps.push('cancelled'));
+    await new Promise(resolve => setTimeout(resolve));
+    expect(steps).toEqual([]);
+
+    finishSaving();
+    await Promise.all([signIn, cancel]);
+    expect(steps).toEqual(['saved', 'cancelled']);
+    expect(runner.isRunning()).toBe(false);
+  });
+
+  it('a new sign-in stops the one before it', async () => {
+    const { createSignInRunner } = await import('../shared/auth.js');
+    const runner = createSignInRunner();
+    const signals = [];
+    const waitForStop = signal => new Promise((resolve) => {
+      signals.push(signal);
+      signal.addEventListener('abort', resolve);
+    });
+
+    const first = runner.run(waitForStop);
+    const second = runner.run(waitForStop);
+    await first;
+    expect(signals.map(({ aborted }) => aborted)).toEqual([true, false]);
+    expect(runner.isRunning()).toBe(true);
+
+    await runner.cancel();
+    await second;
+    expect(runner.isRunning()).toBe(false);
+  });
+});
+
 describe('GitHub OAuth helpers', () => {
   beforeEach(() => {
     jest.clearAllMocks();

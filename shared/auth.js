@@ -159,7 +159,45 @@ export function createGitHubAuthSession(tokenData, user) {
   };
 }
 
-export async function requestGitHubDeviceCode({ includePrivate = false } = {}) {
+/**
+ * Runs one sign-in at a time. Cancelling waits until the sign-in has stopped,
+ * so an approval that comes in late can't connect an account afterwards.
+ * @returns {{run: Function, isRunning: Function, cancel: Function}}
+ */
+export function createSignInRunner() {
+  let controller = null;
+  let finished = null;
+
+  return {
+    /**
+     * @param {Function} signIn - Gets an AbortSignal, returns a promise
+     * @returns {Promise<*>} What the sign-in returns
+     */
+    async run(signIn) {
+      controller?.abort();
+      controller = new AbortController();
+      const current = signIn(controller.signal);
+      finished = current;
+      try {
+        return await current;
+      } finally {
+        if (finished === current) {
+          finished = null;
+        }
+      }
+    },
+
+    isRunning: () => finished !== null,
+
+    async cancel() {
+      controller?.abort();
+      // Whoever started the sign-in handles its errors
+      await finished?.catch(() => {});
+    }
+  };
+}
+
+export async function requestGitHubDeviceCode({ includePrivate = false, signal } = {}) {
   const clientId = await requireGitHubOAuthClientId();
 
   const response = await fetch(OAUTH_CONFIG.DEVICE_CODE_URL, {
@@ -168,7 +206,8 @@ export async function requestGitHubDeviceCode({ includePrivate = false } = {}) {
     body: buildFormBody({
       client_id: clientId,
       scope: getScopeString(includePrivate)
-    })
+    }),
+    signal
   });
 
   const data = await parseOAuthResponse(response);
@@ -269,9 +308,10 @@ export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
   throw createOAuthError('GitHub sign-in code expired. Start again to reconnect.', 'expired_token');
 }
 
-export async function fetchGitHubUser(accessToken) {
+export async function fetchGitHubUser(accessToken, { signal } = {}) {
   const response = await fetch(`${API_CONFIG.GITHUB_API_BASE}/user`, {
-    headers: createOAuthHeaders(accessToken)
+    headers: createOAuthHeaders(accessToken),
+    signal
   });
 
   if (!response.ok) {
@@ -285,7 +325,8 @@ export async function fetchGitHubUser(accessToken) {
 
 export async function completeGitHubDeviceAuth(options = {}) {
   const deviceCodeData = await requestGitHubDeviceCode({
-    includePrivate: options.includePrivate
+    includePrivate: options.includePrivate,
+    signal: options.signal
   });
 
   options.onCode?.(deviceCodeData);
@@ -295,7 +336,7 @@ export async function completeGitHubDeviceAuth(options = {}) {
     signal: options.signal,
     onPoll: options.onPoll
   });
-  const user = await fetchGitHubUser(tokenData.accessToken);
+  const user = await fetchGitHubUser(tokenData.accessToken, { signal: options.signal });
 
   return {
     deviceCodeData,

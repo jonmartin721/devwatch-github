@@ -1,5 +1,6 @@
 import {
   createGitHubAuthSession,
+  createSignInRunner,
   fetchGitHubUser,
   hasPrivateRepoAccess,
   openGitHubDevicePage,
@@ -11,7 +12,15 @@ import {
   fetchGitHubRepoSource,
   getGitHubRepoSourceConfig
 } from '../../shared/github-repo-sources.js';
-import { getAccessToken, getAuthSession, getWatchedRepos, setAuthSession, setWatchedRepos } from '../../shared/storage-helpers.js';
+import {
+  addWatchedRepos,
+  getAccessToken,
+  getAuthSession,
+  getSyncItems,
+  getWatchedRepos,
+  setAuthSession,
+  updateSettings
+} from '../../shared/storage-helpers.js';
 import { resolveWatchedRepoInput } from '../../shared/repo-service.js';
 import { CATEGORY_SETTINGS, createCategorySettings } from '../../shared/settings-schema.js';
 import { escapeHtml } from '../../shared/sanitize.js';
@@ -20,6 +29,7 @@ import { getRepoDisplayParts, REPO_COLOR_COUNT } from '../../shared/repo-colors.
 
 // Create onboarding manager instance
 const onboardingManager = new OnboardingManager();
+const signInRunner = createSignInRunner();
 const SETUP_STEP_LABELS = ['GitHub', 'Repositories', 'Activity'];
 const ONBOARDING_REPO_SOURCE_TYPES = ['mine', 'watched', 'starred', 'participating'];
 
@@ -56,12 +66,16 @@ async function addWatchedRepoFromInput(rawInput) {
     return resolution;
   }
 
-  await setWatchedRepos([...existingRepos, resolution.record]);
+  try {
+    await addWatchedRepos([resolution.record]);
+  } catch (error) {
+    if (error.code !== 'repo_limit') {
+      throw error;
+    }
+    return { valid: false, error: error.message };
+  }
 
-  return {
-    ...resolution,
-    alreadyExists: false
-  };
+  return resolution;
 }
 
 async function copyTextToClipboard(text) {
@@ -126,6 +140,14 @@ function getPendingDeviceCodeData(tokenData) {
   };
 }
 
+// GitHub can be disconnected, or setup restarted, after the sign-in was saved
+async function getSignInStepData() {
+  const tokenData = await onboardingManager.getStepData('token');
+  return tokenData?.validated && !await getAccessToken()
+    ? { ...tokenData, validated: false }
+    : tokenData;
+}
+
 async function persistConnectedTokenState(result) {
   await setAuthSession(result.authSession);
   await onboardingManager.saveStepData('token', {
@@ -135,13 +157,14 @@ async function persistConnectedTokenState(result) {
   });
 }
 
-async function completePendingDeviceAuth(tokenData, elements, options = {}) {
+async function completePendingDeviceAuth(tokenData, elements, options) {
   const pendingDeviceCodeData = getPendingDeviceCodeData(tokenData);
   if (!pendingDeviceCodeData) {
     return null;
   }
 
   const { tokenStatus, validateBtn, privateReposCheckbox, nextBtn } = elements;
+  const { signal } = options;
   if (options.showCheckingStatus) {
     tokenStatus.innerHTML = getStatusMarkup('loading', 'Checking GitHub connection...');
   }
@@ -149,13 +172,19 @@ async function completePendingDeviceAuth(tokenData, elements, options = {}) {
   privateReposCheckbox.disabled = true;
 
   try {
-    const tokenDataResult = await pollForGitHubAccessToken(pendingDeviceCodeData);
-    const user = await fetchGitHubUser(tokenDataResult.accessToken);
+    const tokenDataResult = await pollForGitHubAccessToken(pendingDeviceCodeData, { signal });
+    const user = await fetchGitHubUser(tokenDataResult.accessToken, { signal });
     const result = {
       tokenData: tokenDataResult,
       user,
       authSession: createGitHubAuthSession(tokenDataResult, user)
     };
+
+    // Settings can be reset while this waits, which takes the sign-in back too
+    const latestTokenData = await onboardingManager.getStepData('token');
+    if (signal.aborted || latestTokenData?.pendingDeviceAuth?.deviceCode !== pendingDeviceCodeData.deviceCode) {
+      return null;
+    }
 
     await persistConnectedTokenState(result);
 
@@ -167,7 +196,7 @@ async function completePendingDeviceAuth(tokenData, elements, options = {}) {
 
     return result;
   } catch (error) {
-    if (error?.code === 'authorization_pending') {
+    if (signal.aborted) {
       return null;
     }
 
@@ -244,6 +273,9 @@ export async function showOnboarding(loadActivitiesCallback) {
 }
 
 export async function renderOnboardingStep(loadActivitiesCallback) {
+  // A sign-in that still waits for approval continues when its step comes back
+  await signInRunner.cancel();
+
   const onboardingView = document.getElementById('onboardingView');
   const currentStep = await onboardingManager.getCurrentStep();
   const progress = await onboardingManager.getProgress();
@@ -292,7 +324,7 @@ export async function renderOnboardingStep(loadActivitiesCallback) {
   const isFinalStep = progress.current === progress.total;
   const isTokenStep = currentStep === 'token';
   const nextButtonText = isTokenStep ? 'Continue' : (progress.current >= 1 ? 'Next' : 'Get started');
-  const tokenStepData = isTokenStep ? await onboardingManager.getStepData('token') : null;
+  const tokenStepData = isTokenStep ? await getSignInStepData() : null;
   // The GitHub step has its own way past it, "Continue without GitHub"
   const canSkipSetup = progress.showProgress && currentStep !== 'complete' && !isTokenStep;
   const nextButtonDisabled = isTokenStep && !tokenStepData?.validated ? 'disabled' : '';
@@ -327,7 +359,7 @@ function renderWelcomeStep() {
 }
 
 async function renderTokenStep() {
-  const tokenData = await onboardingManager.getStepData('token');
+  const tokenData = await getSignInStepData();
   const canSkipTokenStep = !tokenData?.validated;
   const isConnected = Boolean(tokenData?.validated);
 
@@ -599,32 +631,39 @@ export async function renderReposStep() {
   `;
 }
 
-function renderCategoryRow({ type, trackId, notifyId, label }) {
+function renderCategoryRow({ type, trackId, notifyId, label, isTracked, isNotified }) {
   return `
     <div class="category-item">
       <span class="category-icon">${createSvg(getActivityTypeIcon(type), 18, 18)}</span>
       <h3>${label}</h3>
       <label class="toggle-label">
-        <input type="checkbox" id="${trackId}" class="toggle-checkbox" aria-label="Track ${label.toLowerCase()}" checked>
+        <input type="checkbox" id="${trackId}" class="toggle-checkbox" aria-label="Track ${label.toLowerCase()}"${isTracked ? ' checked' : ''}>
         <span class="toggle-switch"></span>
       </label>
-      <label class="toggle-label">
-        <input type="checkbox" id="${notifyId}" class="toggle-checkbox" aria-label="Notify about ${label.toLowerCase()}">
+      <label class="toggle-label${isTracked ? '' : ' disabled'}">
+        <input type="checkbox" id="${notifyId}" class="toggle-checkbox" aria-label="Notify about ${label.toLowerCase()}"${isTracked && isNotified ? ' checked' : ''}${isTracked ? '' : ' disabled'}>
         <span class="toggle-switch"></span>
       </label>
     </div>
   `;
 }
 
-function renderCategoriesStep() {
+async function renderCategoriesStep() {
+  // Imported or synced choices can be there before setup gets to this step
+  const { filters, notifications } = await getSyncItems(['filters', 'notifications']);
+  const getChoice = (key) => ({
+    isTracked: filters?.[key] !== false,
+    isNotified: notifications?.[key] === true
+  });
+
   return `
     <div class="onboarding-step categories-step">
       <h2>Choose your activity</h2>
       <div class="categories-list">
         <div class="category-heading" aria-hidden="true"><span>Track</span><span>Notify</span></div>
-        ${renderCategoryRow({ type: 'pr', trackId: 'pullRequests', notifyId: 'pullRequestsNotifications', label: 'Pull requests' })}
-        ${renderCategoryRow({ type: 'issue', trackId: 'issues', notifyId: 'issuesNotifications', label: 'Issues' })}
-        ${renderCategoryRow({ type: 'release', trackId: 'releases', notifyId: 'releasesNotifications', label: 'Releases' })}
+        ${renderCategoryRow({ type: 'pr', trackId: 'pullRequests', notifyId: 'pullRequestsNotifications', label: 'Pull requests', ...getChoice('prs') })}
+        ${renderCategoryRow({ type: 'issue', trackId: 'issues', notifyId: 'issuesNotifications', label: 'Issues', ...getChoice('issues') })}
+        ${renderCategoryRow({ type: 'release', trackId: 'releases', notifyId: 'releasesNotifications', label: 'Releases', ...getChoice('releases') })}
       </div>
       <p>You can change this later in settings.</p>
     </div>
@@ -657,6 +696,9 @@ export async function setupOnboardingStepListeners(currentStep, loadActivitiesCa
   });
 
   skipSetupBtn?.addEventListener('click', async () => {
+    if (currentStep === 'categories') {
+      await saveCategoriesStep();
+    }
     await onboardingManager.completeOnboarding();
     exitOnboarding(loadActivitiesCallback);
   });
@@ -668,13 +710,6 @@ export async function setupOnboardingStepListeners(currentStep, loadActivitiesCa
     await onboardingManager.completeOnboarding();
     exitOnboarding(loadActivitiesCallback);
   });
-
-  if (currentStep === 'token') {
-    const tokenData = await onboardingManager.getStepData('token');
-    if (nextBtn) {
-      nextBtn.disabled = !tokenData?.validated;
-    }
-  }
 
   // Step-specific listeners
   switch (currentStep) {
@@ -737,61 +772,75 @@ function setupTokenStepListeners(loadActivitiesCallback) {
     void tryCopyDisplayedCode();
   });
 
-  // Resume the device flow if the popup was closed while GitHub was waiting
-  // for approval in another tab.
-  void (async () => {
-    const existingTokenData = await onboardingManager.getStepData('token');
-    if (!existingTokenData?.validated && existingTokenData?.pendingDeviceAuth) {
-      tokenInput.value = existingTokenData.userCode || existingTokenData.pendingDeviceAuth.userCode || '';
-      if (tokenCopyHint) {
-        tokenCopyHint.classList.toggle('hidden', !tokenInput.value);
-      }
+  const showUserCode = (userCode) => {
+    tokenInput.value = userCode || '';
+    tokenCopyHint?.classList.toggle('hidden', !tokenInput.value);
+  };
 
-      try {
-        const result = await completePendingDeviceAuth(existingTokenData, tokenElements, {
-          showCheckingStatus: true
-        });
-        if (result) {
-          try {
-            await loadAuthenticatedRepoSourcePreview('mine', { force: true });
-          } catch (_prefetchError) {
-            // Silent prefetch failure is fine here.
-          }
-          await renderOnboardingStep(loadActivitiesCallback);
+  const signIn = async (task) => {
+    let wasCancelled = false;
+
+    try {
+      const result = await signInRunner.run(async (signal) => {
+        try {
+          return await task(signal);
+        } finally {
+          wasCancelled = signal.aborted;
         }
-      } catch (error) {
-        tokenStatus.innerHTML = getStatusMarkup('error',
-          error?.code === 'client_id_missing'
-            ? 'GitHub OAuth client ID is not configured for this build.'
-            : error?.code === 'access_denied'
-              ? 'GitHub connection was cancelled'
-              : error?.code === 'expired_token'
-                ? 'GitHub connection expired. Start again.'
-                : 'GitHub connection failed'
-        );
-        validateBtn.disabled = false;
-        validateBtn.textContent = 'Connect GitHub';
-        privateReposCheckbox.disabled = false;
-      }
-    }
-  })();
+      });
 
-  validateBtn?.addEventListener('click', async () => {
+      if (result) {
+        try {
+          await loadAuthenticatedRepoSourcePreview('mine', { force: true });
+        } catch (_prefetchError) {
+          // The next step loads them again
+        }
+        await renderOnboardingStep(loadActivitiesCallback);
+      }
+    } catch (error) {
+      if (wasCancelled) {
+        return;
+      }
+
+      tokenStatus.innerHTML = getStatusMarkup('error',
+        error?.code === 'client_id_missing'
+          ? 'GitHub OAuth client ID is not configured for this build.'
+          : error?.code === 'access_denied'
+            ? 'GitHub connection was cancelled'
+            : error?.code === 'expired_token'
+              ? 'GitHub connection expired. Start again.'
+              : 'GitHub connection failed'
+      );
+      validateBtn.disabled = false;
+      validateBtn.textContent = 'Connect GitHub';
+      privateReposCheckbox.disabled = false;
+    }
+  };
+
+  // Continue a sign-in that was waiting for GitHub when the popup closed
+  void signIn(async (signal) => {
+    const existingTokenData = await onboardingManager.getStepData('token');
+    if (signal.aborted || existingTokenData.validated || !existingTokenData.pendingDeviceAuth) {
+      return null;
+    }
+
+    showUserCode(existingTokenData.userCode || existingTokenData.pendingDeviceAuth.userCode);
+    return completePendingDeviceAuth(existingTokenData, tokenElements, { showCheckingStatus: true, signal });
+  });
+
+  validateBtn?.addEventListener('click', () => {
     const includePrivate = privateReposCheckbox.checked;
     validateBtn.disabled = true;
     privateReposCheckbox.disabled = true;
     tokenStatus.innerHTML = getStatusMarkup('loading', 'Starting GitHub connection...');
 
-    try {
-      const deviceCodeData = await requestGitHubDeviceCode({ includePrivate });
+    void signIn(async (signal) => {
+      const deviceCodeData = await requestGitHubDeviceCode({ includePrivate, signal });
       const pendingDeviceAuth = createPendingDeviceAuthState(deviceCodeData);
-
-      tokenInput.value = deviceCodeData.userCode || '';
-      if (tokenCopyHint) {
-        tokenCopyHint.classList.toggle('hidden', !tokenInput.value);
-      }
+      showUserCode(deviceCodeData.userCode);
 
       const copied = await copyTextToClipboard(deviceCodeData.userCode).catch(() => false);
+      signal.throwIfAborted();
       tokenStatus.innerHTML = getStatusMarkup('loading',
         copied
           ? `Code ${deviceCodeData.userCode} copied to clipboard in case GitHub asks for it.`
@@ -808,35 +857,15 @@ function setupTokenStepListeners(loadActivitiesCallback) {
       await onboardingManager.saveStepData('token', pendingTokenData);
 
       openGitHubDevicePage(deviceCodeData);
-      const result = await completePendingDeviceAuth(pendingTokenData, tokenElements, {
-        showCheckingStatus: false
+      return completePendingDeviceAuth(pendingTokenData, tokenElements, {
+        showCheckingStatus: false,
+        signal
       });
-
-      if (result) {
-        try {
-          await loadAuthenticatedRepoSourcePreview('mine', { force: true });
-        } catch (_prefetchError) {
-          // Silently handle prefetch errors - not critical
-        }
-        await renderOnboardingStep(loadActivitiesCallback);
-      }
-    } catch (error) {
-      tokenStatus.innerHTML = getStatusMarkup('error',
-        error?.code === 'client_id_missing'
-          ? 'GitHub OAuth client ID is not configured for this build.'
-          : error?.code === 'access_denied'
-            ? 'GitHub connection was cancelled'
-            : error?.code === 'expired_token'
-              ? 'GitHub connection expired. Start again.'
-            : 'GitHub connection failed'
-      );
-      validateBtn.disabled = false;
-      validateBtn.textContent = 'Connect GitHub';
-      privateReposCheckbox.disabled = false;
-    }
+    });
   });
 
   skipTokenStepBtn?.addEventListener('click', async () => {
+    await signInRunner.cancel();
     await onboardingManager.saveStepData('token', {
       validated: false,
       skipped: true
@@ -1040,62 +1069,32 @@ function setupReposStepListeners() {
 }
 
 function setupCategoriesStepListeners() {
-  (async () => {
-    const saved = await onboardingManager.getStepData('categories') || {};
+  CATEGORY_SETTINGS.forEach(({ onboardingTrackId, onboardingNotifyId }) => {
+    const trackCheckbox = document.getElementById(onboardingTrackId);
+    const notifyCheckbox = document.getElementById(onboardingNotifyId);
 
-    // Populate saved values and set up dependency logic
-    CATEGORY_SETTINGS.forEach(({ onboardingTrackId, onboardingNotifyId }) => {
-      const trackCheckbox = document.getElementById(onboardingTrackId);
-      const notifyCheckbox = document.getElementById(onboardingNotifyId);
-      const notifyLabel = notifyCheckbox?.closest('.toggle-label');
-
-      if (trackCheckbox && notifyCheckbox) {
-        // Set saved values (default: track=true, notify=false)
-        trackCheckbox.checked = saved[onboardingTrackId] !== undefined ? saved[onboardingTrackId] : true;
-        notifyCheckbox.checked = saved[onboardingNotifyId] !== undefined ? saved[onboardingNotifyId] : false;
-
-        // Initial state: disable notify if track is unchecked
-        if (!trackCheckbox.checked) {
-          notifyCheckbox.disabled = true;
-          notifyCheckbox.checked = false;
-          notifyLabel?.classList.add('disabled');
-        }
-
-        // Add event listener to track checkbox
-        trackCheckbox.addEventListener('change', () => {
-          if (!trackCheckbox.checked) {
-            // Disable and uncheck notify when track is disabled
-            notifyCheckbox.disabled = true;
-            notifyCheckbox.checked = false;
-            notifyLabel?.classList.add('disabled');
-          } else {
-            // Enable notify when track is enabled
-            notifyCheckbox.disabled = false;
-            notifyLabel?.classList.remove('disabled');
-          }
-        });
-      }
+    // Saved right away, because closing the popup doesn't wait for a button
+    trackCheckbox?.addEventListener('change', async () => {
+      // There is nothing to notify about in a type that isn't tracked
+      notifyCheckbox.disabled = !trackCheckbox.checked;
+      notifyCheckbox.checked = notifyCheckbox.checked && trackCheckbox.checked;
+      notifyCheckbox.closest('.toggle-label')?.classList.toggle('disabled', !trackCheckbox.checked);
+      await saveCategoriesStep();
     });
-  })();
+    notifyCheckbox?.addEventListener('change', saveCategoriesStep);
+  });
 }
 
 async function saveCategoriesStep() {
-  const stepData = {};
   const filters = {};
   const notifications = {};
 
   CATEGORY_SETTINGS.forEach(({ key, onboardingTrackId, onboardingNotifyId }) => {
-    const trackingEnabled = document.getElementById(onboardingTrackId)?.checked || false;
-    const notificationsEnabled = document.getElementById(onboardingNotifyId)?.checked || false;
-
-    stepData[onboardingTrackId] = trackingEnabled;
-    stepData[onboardingNotifyId] = notificationsEnabled;
-    filters[key] = trackingEnabled;
-    notifications[key] = notificationsEnabled;
+    filters[key] = document.getElementById(onboardingTrackId)?.checked || false;
+    notifications[key] = document.getElementById(onboardingNotifyId)?.checked || false;
   });
 
-  await onboardingManager.saveStepData('categories', stepData);
-  await chrome.storage.sync.set(createCategorySettings(filters, notifications));
+  await updateSettings(createCategorySettings(filters, notifications));
 }
 
 export async function handleNextStep(loadActivitiesCallback) {
@@ -1104,8 +1103,8 @@ export async function handleNextStep(loadActivitiesCallback) {
   // Save step data before proceeding
   switch (currentStep) {
     case 'token': {
-      const existing = await onboardingManager.getStepData('token') || {};
-      if (!existing.validated) {
+      const existing = await getSignInStepData();
+      if (!existing?.validated) {
         const tokenStatus = document.getElementById('tokenStatus');
         if (tokenStatus) {
           tokenStatus.textContent = 'Connect GitHub before continuing.';
