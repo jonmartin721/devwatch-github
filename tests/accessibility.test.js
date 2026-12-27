@@ -154,6 +154,13 @@ function getCssRules(file) {
 
 const findStyle = (rules, selector) => rules.find(rule => rule.selectorText === selector)?.style;
 
+// Without it the row grows with the list, and the dialog is centered far below the window
+it('the import dialog is laid out in the window, not in the length of its list', () => {
+  const modal = findStyle(getCssRules('options/options.css'), '.modal');
+
+  expect(modal.getPropertyValue('grid-template')).toBe('minmax(0, 1fr) / minmax(0, 1fr)');
+});
+
 // Forced colors turn backgrounds into one color, so a switch needs a border and system colors
 describe('switches in high contrast mode', () => {
   it.each([
