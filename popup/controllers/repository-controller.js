@@ -94,13 +94,10 @@ export function snoozeRepoWithAnimation(
 
   // Wait for animation to complete, then snooze the repo
   setTimeout(async () => {
-    try {
-      await snoozeRepo(repo, loadActivitiesCallback);
-    } catch (error) {
-      console.error('[snoozeRepoWithAnimation] Error:', error);
-      // Reload activities anyway to remove animation classes
-      await loadActivitiesCallback();
-    }
+    await snoozeRepo(repo, loadActivitiesCallback);
+    // They are still on the page when that failed
+    repoHeaderElement.classList.remove('removing');
+    repoActivitiesElement.classList.remove('removing');
   }, 300); // Match CSS transition duration
 }
 
@@ -132,14 +129,10 @@ export function markAsReadWithAnimation(id, itemElement, renderActivitiesCallbac
 
   // Wait for animation to complete, then mark as read
   setTimeout(async () => {
-    try {
-      await markAsRead(id);
-      renderActivitiesCallback();
-    } catch (error) {
-      console.error('[markAsReadWithAnimation] Error:', error);
-      // Re-render anyway to remove animation class
-      renderActivitiesCallback();
-    }
+    await markAsRead(id);
+    // It is still on the page when that failed
+    itemElement.classList.remove('removing');
+    renderActivitiesCallback();
   }, 300); // Match CSS transition duration
 }
 

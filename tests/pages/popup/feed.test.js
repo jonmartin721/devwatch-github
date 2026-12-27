@@ -263,6 +263,7 @@ describe('reading', () => {
     read();
 
     await vi.waitFor(() => expect(getError()).toContain(`Failed to ${action}`));
+    await vi.waitFor(() => expect(document.querySelector('.removing')).toBeNull());
     expect(getTitles()).toEqual(['Title a1', 'Title a2', 'Title b1']);
   });
 });
@@ -398,6 +399,7 @@ describe('a repository', () => {
     await vi.waitFor(() => expect(getError()).toContain(`Failed to ${action}`));
     expect(getRepos()).toEqual(['octo/one', 'octo/two']);
     expect(document.querySelector('.repo-pinned-mark')).toBeNull();
+    expect(document.querySelector('.removing')).toBeNull();
   });
 });
 
