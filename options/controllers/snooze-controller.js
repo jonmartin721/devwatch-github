@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../shared/sanitize.js';
+import { updateSyncItems } from '../../shared/storage-helpers.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 
 const notifications = NotificationManager.getInstance();
@@ -52,12 +53,9 @@ function formatTimeRemaining(milliseconds) {
 
 export async function unsnoozeRepo(repo) {
   try {
-    const settings = await chrome.storage.sync.get(['snoozedRepos']);
-    let snoozedRepos = settings.snoozedRepos || [];
-
-    snoozedRepos = snoozedRepos.filter(snooze => snooze.repo !== repo);
-
-    await chrome.storage.sync.set({ snoozedRepos });
+    const { snoozedRepos } = await updateSyncItems(['snoozedRepos'], (stored) => ({
+      snoozedRepos: (stored.snoozedRepos || []).filter(snooze => snooze.repo !== repo)
+    }));
 
     renderSnoozedRepos(snoozedRepos);
 

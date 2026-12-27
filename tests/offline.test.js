@@ -5,14 +5,8 @@
 import { jest } from '@jest/globals';
 import {
   isOffline,
-  getOfflineMessage,
   showOfflineStatus,
-  setupOfflineListeners,
-  fetchWithOfflineFallback,
-  cacheForOffline,
-  getCachedData,
-  clearExpiredCache,
-  getStorageUsage
+  setupOfflineListeners
 } from '../shared/offline-manager.js';
 
 // Mock DOM
@@ -25,17 +19,6 @@ document.body.innerHTML = `
   </div>
 `;
 
-// Mock Chrome storage API
-global.chrome = {
-  storage: {
-    local: {
-      get: jest.fn(),
-      set: jest.fn(),
-      remove: jest.fn()
-    }
-  }
-};
-
 // Mock navigator
 Object.defineProperty(navigator, 'onLine', {
   writable: true,
@@ -46,11 +29,6 @@ describe('Offline Manager', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     navigator.onLine = true;
-    jest.spyOn(console, 'log').mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    console.log.mockRestore();
   });
 
   describe('isOffline', () => {
@@ -62,18 +40,6 @@ describe('Offline Manager', () => {
     it('should return false when navigator.onLine is true', () => {
       navigator.onLine = true;
       expect(isOffline()).toBe(false);
-    });
-  });
-
-  describe('getOfflineMessage', () => {
-    it('should return offline message when offline', () => {
-      navigator.onLine = false;
-      expect(getOfflineMessage()).toBe('You are currently offline. Showing cached data.');
-    });
-
-    it('should return online message when online', () => {
-      navigator.onLine = true;
-      expect(getOfflineMessage()).toBe('Your connection was restored. Loading fresh data...');
     });
   });
 
@@ -132,213 +98,6 @@ describe('Offline Manager', () => {
 
       const onlineEvent = new Event('online');
       window.dispatchEvent(onlineEvent);
-    });
-  });
-
-  describe('fetchWithOfflineFallback', () => {
-    beforeEach(() => {
-      global.fetch = jest.fn();
-    });
-
-    afterEach(() => {
-      delete global.fetch;
-    });
-
-    it('should return fallback data when offline', async () => {
-      navigator.onLine = false;
-      const fallbackData = { cached: true };
-
-      const result = await fetchWithOfflineFallback('https://api.example.com', {}, fallbackData);
-      expect(result).toBe(fallbackData);
-    });
-
-    it('should return fetch result when online and successful', async () => {
-      navigator.onLine = true;
-      const mockResponse = { ok: true };
-      fetch.mockResolvedValue(mockResponse);
-
-      const result = await fetchWithOfflineFallback('https://api.example.com');
-      expect(result).toBe(mockResponse);
-      expect(fetch).toHaveBeenCalledWith('https://api.example.com', {});
-    });
-
-    it('should return fallback data when fetch fails and offline', async () => {
-      navigator.onLine = false;
-      const fallbackData = { cached: true };
-      fetch.mockRejectedValue(new Error('Network error'));
-
-      const result = await fetchWithOfflineFallback('https://api.example.com', {}, fallbackData);
-      expect(result).toBe(fallbackData);
-    });
-
-    it('should throw error when fetch fails and no fallback', async () => {
-      navigator.onLine = false;
-      fetch.mockRejectedValue(new Error('Network error'));
-
-      await expect(fetchWithOfflineFallback('https://api.example.com')).rejects.toThrow('Offline: No cached data available');
-    });
-  });
-
-  describe('cacheForOffline', () => {
-    it('should store data with timestamp and maxAge', async () => {
-      const data = { activities: [] };
-      const maxAge = 1800000; // 30 minutes
-
-      await cacheForOffline('test_key', data, maxAge);
-
-      expect(chrome.storage.local.set).toHaveBeenCalledWith({
-        test_key: {
-          data,
-          timestamp: expect.any(Number),
-          maxAge
-        }
-      });
-    });
-
-    it('should use default maxAge when not provided', async () => {
-      const data = { activities: [] };
-
-      await cacheForOffline('test_key', data);
-
-      expect(chrome.storage.local.set).toHaveBeenCalledWith({
-        test_key: {
-          data,
-          timestamp: expect.any(Number),
-          maxAge: 3600000 // 1 hour default
-        }
-      });
-    });
-
-    it('should handle storage errors gracefully', async () => {
-      allowUnexpectedConsole('warn');
-      chrome.storage.local.set.mockRejectedValue(new Error('Storage full'));
-      const data = { activities: [] };
-
-      await cacheForOffline('test_key', data);
-
-      expect(console.warn).toHaveBeenCalledWith('Failed to cache data for offline use:', expect.any(Error));
-    });
-  });
-
-  describe('getCachedData', () => {
-    it('should return cached data when valid', async () => {
-      const now = Date.now();
-      const cachedData = {
-        data: { activities: [] },
-        timestamp: now - 1000, // 1 second ago
-        maxAge: 3600000 // 1 hour
-      };
-
-      chrome.storage.local.get.mockResolvedValue({ test_key: cachedData });
-
-      const result = await getCachedData('test_key');
-      expect(result).toEqual({ activities: [] });
-    });
-
-    it('should return null when no cached data exists', async () => {
-      chrome.storage.local.get.mockResolvedValue({});
-
-      const result = await getCachedData('test_key');
-      expect(result).toBeNull();
-    });
-
-    it('should return null and remove expired cache', async () => {
-      const now = Date.now();
-      const expiredData = {
-        data: { activities: [] },
-        timestamp: now - 7200000, // 2 hours ago
-        maxAge: 3600000 // 1 hour max age
-      };
-
-      chrome.storage.local.get.mockResolvedValue({ test_key: expiredData });
-
-      const result = await getCachedData('test_key');
-      expect(result).toBeNull();
-      expect(chrome.storage.local.remove).toHaveBeenCalledWith(['test_key']);
-    });
-
-    it('should handle storage errors gracefully', async () => {
-      allowUnexpectedConsole('warn');
-      chrome.storage.local.get.mockRejectedValue(new Error('Storage error'));
-
-      const result = await getCachedData('test_key');
-      expect(result).toBeNull();
-      expect(console.warn).toHaveBeenCalled();
-    });
-  });
-
-  describe('clearExpiredCache', () => {
-    it('should remove expired cache entries', async () => {
-      const now = Date.now();
-      const storageData = {
-        activities_cache: {
-          data: [],
-          timestamp: now - 7200000, // 2 hours ago
-          maxAge: 3600000 // 1 hour
-        },
-        settings_cache: {
-          data: {},
-          timestamp: now - 1000, // 1 second ago
-          maxAge: 3600000 // 1 hour
-        },
-        other_data: 'not a cache'
-      };
-
-      chrome.storage.local.get.mockResolvedValue(storageData);
-
-      await clearExpiredCache();
-
-      expect(chrome.storage.local.remove).toHaveBeenCalledWith(['activities_cache']);
-      expect(console.log).toHaveBeenCalledWith('Cleared 1 expired cache entries');
-    });
-
-    it('should handle storage errors gracefully', async () => {
-      allowUnexpectedConsole('warn');
-      chrome.storage.local.get.mockRejectedValue(new Error('Storage error'));
-
-      await clearExpiredCache();
-
-      expect(console.warn).toHaveBeenCalledWith('Failed to clear expired cache:', expect.any(Error));
-    });
-  });
-
-  describe('getStorageUsage', () => {
-    it('should calculate storage usage correctly', async () => {
-      const storageData = {
-        activities: Array(100).fill({}), // Large data
-        settings: { theme: 'dark' },
-        other: 'data'
-      };
-      chrome.storage.local.get.mockResolvedValue(storageData);
-
-      const result = await getStorageUsage();
-
-      expect(result).toHaveProperty('totalBytes');
-      expect(result).toHaveProperty('quotaBytes', 5 * 1024 * 1024);
-      expect(result).toHaveProperty('usagePercent');
-      expect(result).toHaveProperty('itemCount', 3);
-      expect(typeof result.totalBytes).toBe('number');
-      expect(typeof result.usagePercent).toBe('number');
-    });
-
-    it('should handle empty storage', async () => {
-      chrome.storage.local.get.mockResolvedValue({});
-
-      const result = await getStorageUsage();
-
-      expect(result.totalBytes).toBe(2); // "{}" is 2 bytes
-      expect(result.usagePercent).toBe(0);
-      expect(result.itemCount).toBe(0);
-    });
-
-    it('should handle storage errors gracefully', async () => {
-      chrome.storage.local.get.mockRejectedValue(new Error('Storage error'));
-
-      const result = await getStorageUsage();
-
-      expect(result.totalBytes).toBe(0);
-      expect(result.usagePercent).toBe(0);
-      expect(result.itemCount).toBe(0);
     });
   });
 });

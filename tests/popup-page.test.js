@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+
+import '../background.js';
+import { useFakeStorage } from './fake-storage.js';
+import { createIssue, getRequestedPaths, mockGitHub } from './fake-github.js';
+import { waitFor } from './wait-for.js';
+
+// The real page with the real service worker behind it
+const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+const popupHtml = readFileSync(manifest.action.default_popup, 'utf8');
+const onMessage = chrome.runtime.onMessage.addListener.mock.calls[0][0];
+const onStorageChanged = chrome.storage.onChanged.addListener.mock.calls[0][0];
+const byId = (id) => document.getElementById(id);
+const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+const watch = (fullName) => ({ fullName, addedAt: ago(90000) });
+const activity = (id, repo) => ({
+  id, repo, type: 'issue', title: `Title ${id}`, author: 'octocat', createdAt: ago(60), url: `https://github.com/${repo}/issues/1`
+});
+
+let storage;
+
+async function openPopup({ local = {}, sync = {} } = {}) {
+  storage = useFakeStorage({
+    local: {
+      onboarding_state: { currentStep: 4, completed: true, skippedSteps: [], data: {} },
+      watchedRepos: [watch('octo/one'), watch('octo/two')],
+      activities: [activity('a1', 'octo/one'), activity('b1', 'octo/two')],
+      readItems: [],
+      ...local
+    },
+    sync
+  });
+  storage.onChanged.addListener(onStorageChanged);
+  document.documentElement.innerHTML = popupHtml.replace(/<!DOCTYPE html>/, '');
+  jest.resetModules();
+  const { initializePopup } = await import('../popup/popup.js');
+  await initializePopup();
+  await waitFor(() => expect(document.querySelector('.activity-title')).not.toBeNull());
+}
+
+const getTitles = () => [...document.querySelectorAll('.activity-title')].map(({ textContent }) => textContent.trim());
+
+describe('popup page', () => {
+  beforeEach(() => {
+    chrome.runtime.getURL = (path) => `chrome-extension://devwatch/${path}`;
+    chrome.runtime.sendMessage.mockImplementation(message => new Promise(resolve => onMessage(message, {}, resolve)));
+    mockGitHub();
+  });
+
+  test('the refresh button checks GitHub and shows what is new', async () => {
+    await openPopup();
+    expect(getTitles()).toEqual(['Title a1', 'Title b1']);
+
+    mockGitHub([['octo/one/issues', { body: [createIssue('octo/one', 7, ago(1))] }]]);
+    byId('refreshBtn').click();
+
+    await waitFor(() => expect(getTitles()).toContain('Item 7'), 3000);
+    expect(getRequestedPaths()).toContain('octo/two/releases');
+  });
+
+  test('clearing the archive from the menu keeps unread items', async () => {
+    await openPopup({ local: { readItems: ['a1'] } });
+    byId('archiveBtn').click();
+    await waitFor(() => expect(byId('clearArchiveBtn')).not.toBeNull());
+    byId('clearArchiveBtn').click();
+
+    await waitFor(() => expect(storage.local.read().readItems).toEqual([]));
+    expect(storage.local.read().activities.map(({ id }) => id)).toEqual(['b1']);
+  });
+});

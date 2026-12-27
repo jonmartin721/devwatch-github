@@ -1,19 +1,12 @@
-import { getSyncItem, getFilteringSettings } from '../../shared/storage-helpers.js';
-import { getExcludedRepos } from '../../shared/storage-helpers.js';
+import { getFilteringSettings, getLocalItem } from '../../shared/storage-helpers.js';
 import { showError, clearError } from '../../shared/error-handler.js';
-import {
-  isOffline,
-  showOfflineStatus,
-  getCachedData,
-  cacheForOffline
-} from '../../shared/offline-manager.js';
+import { isOffline, showOfflineStatus } from '../../shared/offline-manager.js';
 import { setState } from '../../shared/state-manager.js';
-import { filterVisibleActivities } from '../../shared/feed-policy.js';
 
 const MIN_REFRESH_SPIN_MS = 500;
 
 /**
- * Loads activities from storage or cache, handles offline mode
+ * Loads the saved feed. It is the same one online and offline.
  * @param {Function} renderActivitiesCallback - Callback to render activities after loading
  * @param {Object} options - Loading options
  * @param {boolean} options.skipLoadingIndicator - Don't show loading state if true (for refresh)
@@ -25,83 +18,30 @@ export async function loadActivities(
   const { skipLoadingIndicator = false } = options;
   const list = document.getElementById('activityList');
 
-  // Check offline status first
-  if (isOffline()) {
-    if (!skipLoadingIndicator) {
-      list.innerHTML = '<div class="loading" role="status" aria-live="polite">Loading cached data...</div>';
-    }
-    showOfflineStatus('errorMessage', true);
-
-    try {
-      const cachedActivities = await getCachedData('activities_cache');
-      const cachedReadItems = await getCachedData('readItems_cache');
-      const { mutedRepos, snoozedRepos, pinnedRepos } = await getFilteringSettings();
-
-      if (cachedActivities) {
-        const excludedRepos = getExcludedRepos(mutedRepos, snoozedRepos);
-        const filteredActivities = filterVisibleActivities(cachedActivities, { excludedRepos });
-
-        // Update state with cached data
-        await setState({
-          allActivities: filteredActivities,
-          readItems: cachedReadItems || [],
-          pinnedRepos,
-          collapsedRepos: new Set()
-        }, { persist: false }); // Don't persist cached data to storage
-
-        renderActivitiesCallback();
-        return;
-      } else {
-        if (!skipLoadingIndicator) {
-          list.innerHTML = `
-            <div class="empty-state">
-              <p>You're offline</p>
-              <small>Nothing is saved on this device yet. Reconnect to load your feed.</small>
-            </div>
-          `;
-        }
-        return;
-      }
-    } catch (error) {
-      if (!skipLoadingIndicator) {
-        list.innerHTML = '<div class="empty-state"><p>Unable to load cached data</p></div>';
-      }
-      showError('errorMessage', error, null, { action: 'load cached activities' }, 0);
-      return;
-    }
-  }
-
-  // Online mode - proceed normally
   if (!skipLoadingIndicator) {
     list.innerHTML = '<div class="loading" role="status" aria-live="polite">Loading...</div>';
   }
-  showOfflineStatus('errorMessage', false);
+
   clearError('errorMessage');
+  showOfflineStatus('errorMessage');
 
   try {
     const data = await chrome.storage.local.get(['activities', 'readItems', 'rateLimit', 'lastError', 'collapsedRepos']);
-    const settings = await getFilteringSettings();
-    const pinnedRepos = await getSyncItem('pinnedRepos', []);
+    const { mutedRepos, snoozedRepos, pinnedRepos } = await getFilteringSettings();
 
-    const excludedRepos = getExcludedRepos(settings.mutedRepos, settings.snoozedRepos);
-    const filteredActivities = filterVisibleActivities(data.activities || [], { excludedRepos });
-
-    // Update state manager with loaded data
-    await setState({
-      allActivities: filteredActivities,
+    setState({
+      allActivities: data.activities || [],
       readItems: data.readItems || [],
+      mutedRepos,
+      snoozedRepos,
       pinnedRepos,
       collapsedRepos: new Set(data.collapsedRepos || [])
     });
 
-    // Cache the loaded data for offline use
-    await cacheForOffline('activities_cache', filteredActivities, 3600000); // 1 hour
-    await cacheForOffline('readItems_cache', data.readItems || [], 3600000);
-
     renderActivitiesCallback();
     updateRateLimit(data.rateLimit);
     await updateLastUpdated();
-    if (data.lastError) {
+    if (data.lastError && !isOffline()) {
       showStoredError(data.lastError);
     }
   } catch (error) {
@@ -117,6 +57,11 @@ export async function loadActivities(
  * @param {Function} loadActivitiesCallback - Callback to load activities after refresh
  */
 export async function handleRefresh(loadActivitiesCallback) {
+  if (isOffline()) {
+    showError('errorMessage', new Error('Cannot refresh while offline'), null, { action: 'refresh activities' }, 3000);
+    return;
+  }
+
   const btn = document.getElementById('refreshBtn');
   const refreshStartedAt = Date.now();
   let refreshSucceeded = false;
@@ -155,7 +100,7 @@ export async function handleRefresh(loadActivitiesCallback) {
  * Updates the "last updated" timestamp in the menu
  */
 export async function updateLastUpdated() {
-  const { lastCheck } = await chrome.storage.sync.get(['lastCheck']);
+  const lastCheck = await getLocalItem('lastCheck');
 
   if (!lastCheck) {
     document.getElementById('lastUpdated').textContent = 'Never updated';

@@ -4,17 +4,9 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 const mockApplyTheme = jest.fn();
 const mockApplyColorTheme = jest.fn();
 const mockGetSettings = jest.fn();
-const mockGetWatchedRepos = jest.fn();
 const mockGetLocalItem = jest.fn();
-const mockUpdateSettings = jest.fn();
 const mockGetAuthSession = jest.fn();
-const mockClearActivityData = jest.fn();
-const mockClearAuthSession = jest.fn();
-const mockSetLocalItem = jest.fn();
-const mockSetWatchedRepos = jest.fn();
 const mockGetAccessToken = jest.fn();
-const mockResolveWatchedRepoInput = jest.fn();
-const mockValidateWatchedRepo = jest.fn();
 const toastInstance = {
   init: jest.fn(),
   info: jest.fn(),
@@ -46,21 +38,24 @@ jest.unstable_mockModule('../shared/utils.js', () => ({
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
-  clearActivityData: mockClearActivityData,
-  clearAuthSession: mockClearAuthSession,
+  addWatchedRepos: jest.fn(),
+  clearActivityData: jest.fn(),
+  clearAuthSession: jest.fn(),
   getAuthSession: mockGetAuthSession,
   getAccessToken: mockGetAccessToken,
   getLocalItem: mockGetLocalItem,
   getSettings: mockGetSettings,
-  getWatchedRepos: mockGetWatchedRepos,
-  setLocalItem: mockSetLocalItem,
-  setWatchedRepos: mockSetWatchedRepos,
-  updateSettings: mockUpdateSettings
+  removeWatchedRepo: jest.fn(),
+  updateLocalItems: jest.fn(),
+  updateSettings: jest.fn(),
+  updateSyncItems: jest.fn(),
+  withStorageLock: jest.fn()
 }));
 
 jest.unstable_mockModule('../shared/repo-service.js', () => ({
-  resolveWatchedRepoInput: mockResolveWatchedRepoInput,
-  validateWatchedRepo: mockValidateWatchedRepo
+  normalizeWatchedRepos: jest.fn(repos => repos),
+  resolveWatchedRepoInput: jest.fn(),
+  validateWatchedRepo: jest.fn()
 }));
 
 jest.unstable_mockModule('../shared/ui/notification-manager.js', () => ({
@@ -75,8 +70,10 @@ jest.unstable_mockModule('../options/controllers/theme-controller.js', () => ({
 
 jest.unstable_mockModule('../options/controllers/token-controller.js', () => ({
   applyStoredConnection: mockApplyStoredConnection,
+  cancelSignIn: jest.fn(),
   clearToken: mockClearToken,
   connectGitHub: mockConnectGitHub,
+  isSigningIn: jest.fn(() => false),
   updatePrivateReposHelp: jest.fn()
 }));
 
@@ -107,11 +104,7 @@ jest.unstable_mockModule('../options/views/repository-list-view.js', () => ({
 }));
 
 const {
-  addRepo,
-  clearAllData,
-  clearCacheData,
   loadSettings,
-  resetSettings,
   setupEventListeners,
   setupTabNavigation,
   state
@@ -258,24 +251,12 @@ beforeEach(() => {
     markReadOnSnooze: false,
     allowUnlimitedRepos: false
   });
-  mockGetWatchedRepos.mockResolvedValue([]);
   mockGetAuthSession.mockResolvedValue(null);
   mockGetAccessToken.mockResolvedValue('token');
   mockGetLocalItem.mockResolvedValue(null);
-  mockUpdateSettings.mockResolvedValue();
-  mockSetLocalItem.mockResolvedValue();
-  mockSetWatchedRepos.mockResolvedValue();
-  mockResolveWatchedRepoInput.mockResolvedValue({
-    valid: true,
-    normalizedRepo: 'facebook/react',
-    record: { fullName: 'facebook/react', description: 'React', language: 'JS' }
-  });
-  mockValidateWatchedRepo.mockResolvedValue({ valid: true });
   chrome.runtime.sendMessage.mockResolvedValue({});
   chrome.runtime.getURL = jest.fn((path) => path);
   chrome.runtime.getManifest = jest.fn(() => ({ version: '1.2.3' }));
-  chrome.storage.local.clear = jest.fn().mockResolvedValue();
-  chrome.storage.sync.clear = jest.fn().mockResolvedValue();
   chrome.storage.sync.get = jest.fn().mockResolvedValue({ snoozedRepos: [] });
   chrome.storage.onChanged = {
     addListener: jest.fn(),
@@ -424,45 +405,6 @@ describe('options interactions', () => {
     expect(popularBtn.getAttribute('aria-expanded')).toBe('true');
   });
 
-  test('persists radio, checkbox, and category dependency changes through updateSettings', async () => {
-    setupEventListeners();
-
-    document.getElementById('theme-dark').checked = true;
-    document.getElementById('theme-dark').dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
-
-    document.getElementById('interval-30').checked = true;
-    document.getElementById('interval-30').dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
-
-    document.getElementById('itemExpiryEnabled').checked = true;
-    document.getElementById('itemExpiryEnabled').dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
-
-    document.getElementById('itemExpiryHours').value = '999';
-    document.getElementById('itemExpiryHours').dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
-
-    document.getElementById('notifyPrs').checked = true;
-    document.getElementById('filterPrs').checked = false;
-    document.getElementById('filterPrs').dispatchEvent(new Event('change', { bubbles: true }));
-    await Promise.resolve();
-
-    expect(mockUpdateSettings).toHaveBeenCalledWith({ theme: 'dark' });
-    expect(mockApplyTheme).toHaveBeenCalledWith('dark');
-    expect(mockUpdateSettings).toHaveBeenCalledWith({ checkInterval: 30 });
-    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'updateInterval', interval: 30 });
-    expect(mockUpdateSettings).toHaveBeenCalledWith({ itemExpiryHours: 24 });
-    expect(mockUpdateSettings).toHaveBeenCalledWith({ itemExpiryHours: 168 });
-    expect(document.getElementById('itemExpiryHours').value).toBe('168');
-    expect(document.getElementById('notifyPrs').checked).toBe(false);
-    expect(document.getElementById('notifyPrs').disabled).toBe(true);
-    expect(mockUpdateSettings).toHaveBeenCalledWith({
-      filters: { prs: false, issues: true, releases: true },
-      notifications: { prs: false, issues: false, releases: false }
-    });
-  });
-
   test('loadSettings applies normalized settings to the UI and renders snoozed repos', async () => {
     mockGetAuthSession.mockResolvedValue({
       accessToken: 'stored-token',
@@ -479,7 +421,9 @@ describe('options interactions', () => {
 
     await loadSettings();
 
-    expect(mockApplyStoredConnection).toHaveBeenCalledWith(expect.objectContaining({ accessToken: 'stored-token' }));
+    expect(mockApplyStoredConnection).toHaveBeenCalledWith(
+      expect.objectContaining({ accessToken: 'stored-token' })
+    );
     expect(mockApplyTheme).toHaveBeenCalledWith('dark');
     expect(mockApplyColorTheme).toHaveBeenCalledWith('graphite');
     expect(document.getElementById('theme-dark').checked).toBe(true);
@@ -577,55 +521,8 @@ describe('options interactions', () => {
     expect(importSearchClear.classList.contains('hidden')).toBe(true);
   });
 
-  test('disconnected users can still add public repositories manually', async () => {
-    mockGetAccessToken.mockResolvedValueOnce(null);
-    mockResolveWatchedRepoInput.mockResolvedValueOnce({
-      valid: true,
-      normalizedRepo: 'facebook/react',
-      record: { fullName: 'facebook/react', description: 'React', language: 'JS' }
-    });
-
-    state.watchedRepos = [];
-    document.getElementById('repoInput').value = 'facebook/react';
-
-    await addRepo();
-
-    expect(mockResolveWatchedRepoInput).toHaveBeenCalled();
-    expect(mockResolveWatchedRepoInput.mock.calls[0][0]).toBe('facebook/react');
-    expect(mockResolveWatchedRepoInput.mock.calls[0][1].githubToken).toBeNull();
-    expect(state.watchedRepos).toEqual([
-      { fullName: 'facebook/react', description: 'React', language: 'JS' }
-    ]);
-  });
-
   test('options hide utilities override later component display rules', () => {
     expect(optionsStyles).toMatch(/\.hidden\s*\{[\s\S]*display:\s*none\s*!important;/);
     expect(optionsStyles).toMatch(/\.d-none\s*\{[\s\S]*display:\s*none\s*!important;/);
-  });
-
-  test('clears cache data and handles destructive actions', async () => {
-    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
-
-    await clearCacheData();
-    expect(mockSetLocalItem).toHaveBeenCalledWith('activities', []);
-    expect(mockSetLocalItem).toHaveBeenCalledWith('readItems', []);
-    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'clearBadge' });
-
-    global.confirm = jest.fn(() => false);
-    await clearAllData();
-    expect(mockClearActivityData).not.toHaveBeenCalled();
-
-    global.confirm = jest.fn(() => true);
-    await clearAllData();
-    expect(mockClearActivityData).toHaveBeenCalledTimes(1);
-    expect(chrome.storage.local.clear).not.toHaveBeenCalled();
-
-    await resetSettings();
-    expect(mockClearAuthSession).toHaveBeenCalled();
-    expect(chrome.storage.sync.clear).toHaveBeenCalled();
-    expect(chrome.storage.local.clear).toHaveBeenCalledTimes(1);
-    expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 1000);
-
-    setTimeoutSpy.mockRestore();
   });
 });

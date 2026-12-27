@@ -5,7 +5,7 @@
 export function createFakeIndexedDB() {
   const stores = new Map();
 
-  function transaction(storeName) {
+  function transaction(storeName, mode = 'readonly') {
     const values = stores.get(storeName);
     const current = {
       objectStore: () => ({
@@ -15,10 +15,18 @@ export function createFakeIndexedDB() {
             request.result = values.get(key);
             request.onsuccess();
             current.oncomplete();
+          }).catch((error) => {
+            current.error = error;
+            current.onabort();
           });
           return request;
         },
-        put: (value, key) => values.set(key, value)
+        put(value, key) {
+          if (mode !== 'readwrite') {
+            throw new Error('The transaction is read-only.');
+          }
+          values.set(key, value);
+        }
       })
     };
     return current;

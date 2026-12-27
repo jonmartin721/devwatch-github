@@ -1,28 +1,32 @@
 import {
-  createHeaders,
-  filterActivitiesByDate,
-  handleApiResponse,
-  isPublicOnlyToken,
-  isRateLimitResponse,
-  mapActivity
-} from './shared/github-api.js';
+  checkRepos,
+  createRequester,
+  getCheckErrorMessage,
+  hasReachedGitHub,
+  isSignInRejected,
+  mergeCheckpoints,
+  planCheck
+} from './shared/activity-check.js';
 import {
-  getSyncItems,
+  getAccessToken,
+  getExcludedRepos,
+  getFilteringSettings,
   getLocalItems,
   getSettings,
+  getSyncItem,
+  getSyncItems,
+  getWatchedRepos,
   setLocalItem,
-  setSyncItem,
-  getExcludedRepos,
-  getAccessToken,
-  getFilteringSettings,
-  getWatchedRepos
+  setLocalItems,
+  updateLocalItems,
+  updateSyncItems,
+  withStorageLock
 } from './shared/storage-helpers.js';
-import { extractRepoName } from './shared/repository-utils.js';
+import { getRepoFullName } from './shared/repo-service.js';
 import { safelyOpenUrl } from './shared/security.js';
 import { prepareActivitiesForStorage, countUnreadActivities } from './shared/feed-policy.js';
 import {
   clearArchivedFeedData,
-  getAllActivityIds,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
   markActivityAsUnread,
@@ -32,28 +36,55 @@ import {
 
 const ALARM_NAME = 'checkGitHub';
 const DEFAULT_INTERVAL = 15;
+const MINUTE_MS = 60 * 1000;
+const MAX_RATE_LIMIT_BACKOFF_MS = 60 * MINUTE_MS;
+// Chrome stops the worker after 30 seconds without a call to an extension API,
+// and waiting for GitHub doesn't count as one
+const KEEP_ALIVE_MS = 20 * 1000;
+// How many items to keep when the whole feed doesn't fit in storage
+const REDUCED_FEED_SIZES = [50, 25];
+const BADGE_STORAGE_KEYS = {
+  local: ['activities', 'readItems'],
+  sync: ['mutedRepos', 'snoozedRepos', 'itemExpiryHours']
+};
+// What a check goes by. A change to these makes a running check outdated.
+const CHECK_STORAGE_KEYS = {
+  local: ['watchedRepos', 'githubAuthSession'],
+  sync: ['filters', 'mutedRepos', 'snoozedRepos']
+};
 let alarmSetupInProgress = false; // Lock to prevent concurrent setup
+let activeCheck = null;
 
 if (typeof chrome !== 'undefined' && chrome.runtime) {
-  // Setup alarm when extension is installed
-  chrome.runtime.onInstalled.addListener(() => {
-    chrome.storage.sync.get(['checkInterval'], (result) => {
-      const interval = result.checkInterval || DEFAULT_INTERVAL;
-      setupAlarm(interval);
-      // Run an immediate check on install
-      checkGitHubActivity();
-    });
+  chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+    if (reason === 'update') {
+      await cleanUpAfterUpdate().catch(error => console.error('[DevWatch] Cleanup after update failed:', error));
+    }
+    await startChecking();
   });
 
-  // Setup alarm on startup
-  chrome.runtime.onStartup.addListener(() => {
-    chrome.storage.sync.get(['checkInterval'], (result) => {
-      const interval = result.checkInterval || DEFAULT_INTERVAL;
-      setupAlarm(interval);
-      // Run an immediate check on startup
-      checkGitHubActivity();
-    });
+  chrome.runtime.onStartup.addListener(startChecking);
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (BADGE_STORAGE_KEYS[areaName]?.some(key => key in changes)) {
+      updateBadge();
+    }
+
+    if (activeCheck && CHECK_STORAGE_KEYS[areaName]?.some(key => key in changes)) {
+      activeCheck.isOutdated = true;
+    }
   });
+}
+
+async function startChecking() {
+  setupAlarm(await getSyncItem('checkInterval', DEFAULT_INTERVAL));
+  await checkGitHubActivity();
+}
+
+/** Clear what older versions left behind */
+async function cleanUpAfterUpdate() {
+  // The popup kept a second copy of the feed for offline use before 1.3.1
+  await chrome.storage.local.remove(['activities_cache', 'readItems_cache']);
 }
 
 function setupAlarm(intervalMinutes) {
@@ -102,280 +133,251 @@ if (typeof chrome !== 'undefined' && chrome.notifications) {
   });
 }
 
-async function checkGitHubActivity() {
-  try {
-    const githubToken = await getAccessToken();
+/**
+ * Check GitHub for new activity. Asking again while a check is running waits
+ * for that one, so nothing is fetched or announced twice.
+ * @returns {Promise<void>}
+ */
+function checkGitHubActivity() {
+  activeCheck ??= {
+    isOutdated: false,
+    finished: runCheck().finally(() => {
+      activeCheck = null;
+    })
+  };
+  return activeCheck.finished;
+}
 
-    const watchedRepos = await getWatchedRepos();
-    const { lastCheck, filters, notifications, mutedRepos, snoozedRepos, unmutedRepos } = await getSyncItems([
-      'lastCheck',
-      'filters',
-      'notifications',
-      'mutedRepos',
-      'snoozedRepos',
-      'unmutedRepos'
-    ]);
+/**
+ * Check for someone who is waiting for it. When something changed since the
+ * running check started, like a repository that was added, it takes a new one.
+ * @returns {Promise<void>}
+ */
+async function checkNow() {
+  const runningCheck = activeCheck;
+  await checkGitHubActivity();
 
-    if (!watchedRepos || watchedRepos.length === 0) {
-      console.warn('[DevWatch] No repositories being watched. Please add repos in settings.');
-      return;
-    }
-
-    // Clean up expired snoozes
-    const activeSnoozedRepos = await cleanExpiredSnoozes(snoozedRepos || []);
-
-    // Clean up old unmuted entries
-    const activeUnmutedRepos = await cleanupOldUnmutedEntries(unmutedRepos || []);
-
-    // Get list of repos to exclude (muted + snoozed)
-    const excludedRepos = getExcludedRepos(mutedRepos || [], activeSnoozedRepos);
-
-    const enabledFilters = filters || { prs: true, issues: true, releases: true };
-    const globalLastCheck = lastCheck ? new Date(lastCheck) : new Date(Date.now() - 24 * 60 * 60 * 1000);
-
-    let rateLimited = false;
-    const onRateLimited = () => {
-      rateLimited = true;
-    };
-
-    // Fetch all repos in parallel for better performance
-    const fetchPromises = watchedRepos.map(async (repo) => {
-      const repoName = extractRepoName(repo);
-
-      // Skip muted and snoozed repos
-      if (excludedRepos.has(repoName)) {
-        return [];
-      }
-
-      // Use repo's addedAt timestamp if it exists and is newer than global lastCheck
-      // This prevents showing old notifications for newly added repos
-      let checkDate = globalLastCheck;
-      if (typeof repo === 'object' && repo.addedAt) {
-        const addedDate = new Date(repo.addedAt);
-        if (addedDate > globalLastCheck) {
-          checkDate = addedDate;
-        }
-      }
-
-      // Use repo's unmutedAt timestamp if it exists and is newer than current checkDate
-      // This prevents showing old notifications for newly unmuted repos
-      const unmutedRepo = activeUnmutedRepos.find(u => u.repo === repoName);
-      if (unmutedRepo && unmutedRepo.unmutedAt) {
-        const unmutedDate = new Date(unmutedRepo.unmutedAt);
-        if (unmutedDate > checkDate) {
-          checkDate = unmutedDate;
-        }
-      }
-
-      try {
-        const activities = await fetchRepoActivity(repoName, githubToken, checkDate, enabledFilters, onRateLimited);
-        return activities;
-      } catch (error) {
-        // fetchRepoActivity should handle its own errors, but catch unexpected ones
-        console.error(`[DevWatch] Unexpected error fetching ${repoName}:`, error);
-        return [];
-      }
-    });
-
-    // Use allSettled to ensure one failing repo doesn't break the entire check
-    const results = await Promise.allSettled(fetchPromises);
-
-    // Extract successful results and flatten activities
-    const fetchedActivities = results
-      .filter(result => result.status === 'fulfilled')
-      .flatMap(result => result.value);
-
-    // A check repeated after a rate limit can return items already in the feed
-    const { activities: storedActivities } = await getLocalItems(['activities']);
-    const storedIds = new Set((storedActivities || []).map(activity => activity.id));
-    const newActivities = fetchedActivities.filter(activity => !storedIds.has(activity.id));
-
-    if (newActivities.length > 0) {
-      await storeActivities(newActivities);
-      await updateBadge();
-      showNotifications(newActivities, notifications);
-    }
-
-    // Keep the old lastCheck when GitHub cut the check short, so the next one
-    // covers the same period instead of skipping it.
-    if (!rateLimited) {
-      await chrome.storage.sync.set({ lastCheck: new Date().toISOString() });
-    }
-  } catch (error) {
-    console.error('[DevWatch] Error checking GitHub:', error);
+  if (runningCheck?.isOutdated) {
+    await checkGitHubActivity();
   }
 }
 
-async function fetchRepoActivity(repo, token, since, filters, onRateLimited = () => {}) {
-  const activities = [];
-  const headers = token
-    ? createHeaders(token)
-    : { 'Accept': 'application/vnd.github.v3+json' };
-
-  async function fetchWithRateLimit(url) {
-    try {
-      // Check stored rate limit BEFORE making request
-      const storedRateLimit = await getLocalItems(['rateLimit']);
-      if (storedRateLimit.rateLimit) {
-        const { remaining, reset } = storedRateLimit.rateLimit;
-
-        // If rate limit is exhausted, check if it has reset
-        if (remaining !== undefined && remaining <= 0) {
-          const now = Date.now();
-          if (reset && now < reset) {
-            const minutesUntilReset = Math.ceil((reset - now) / 1000 / 60);
-            const error = new Error(`Rate limit exceeded. Resets in ${minutesUntilReset} minutes.`);
-            error.rateLimitExceeded = true;
-            error.resetTime = reset;
-            onRateLimited();
-            throw error;
-          }
-          // If reset time has passed, proceed with request
-        }
-      }
-
-      const response = await fetch(url, { headers });
-
-      // Track rate limits after successful request
-      const remaining = response.headers.get('X-RateLimit-Remaining');
-      const limit = response.headers.get('X-RateLimit-Limit');
-      const reset = response.headers.get('X-RateLimit-Reset');
-
-      if (remaining !== null && limit !== null) {
-        try {
-          await setLocalItem('rateLimit', {
-            remaining: parseInt(remaining),
-            limit: parseInt(limit),
-            reset: parseInt(reset) * 1000
-          });
-        } catch (_storageError) {
-          // Continue even if storage fails
-        }
-      }
-
-      if (isRateLimitResponse(response)) {
-        onRateLimited();
-      }
-
-      handleApiResponse(response, repo);
-      return response;
-    } catch (fetchError) {
-      // Re-throw rate limit and HTTP status errors as-is
-      if (fetchError.rateLimitExceeded || fetchError.response) {
-        throw fetchError;
-      }
-      console.error(`Network error fetching ${url}:`, fetchError.message);
-      throw new Error(`Network error: ${fetchError.message}`);
-    }
-  }
-
-  async function fetchAndProcessActivities(url, activityType, dateField) {
-    try {
-      const response = await fetchWithRateLimit(url);
-
-      if (!response.ok) {
-        throw new Error(`API request failed: ${response.status} ${response.statusText}`);
-      }
-
-      const data = await response.json();
-
-      // Validate that we received an array
-      if (!Array.isArray(data)) {
-        return [];
-      }
-
-      // Process activities with proper error handling
-      const newActivities = filterActivitiesByDate(data, since, dateField);
-      return newActivities.map(item => mapActivity(item, activityType, repo));
-
-    } catch (error) {
-      console.error(`Error fetching ${activityType} for ${repo}:`, error.message);
-      // Don't throw - continue with other activity types
-      return [];
-    }
-  }
+async function runCheck() {
+  const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(), KEEP_ALIVE_MS);
 
   try {
-    // Fetch PRs with individual error handling
-    if (filters.prs) {
-      const prsUrl = `https://api.github.com/repos/${repo}/pulls?state=open&sort=created&direction=desc`;
-      const prActivities = await fetchAndProcessActivities(prsUrl, 'pr', 'created_at');
-      activities.push(...prActivities);
-    }
-
-    // Fetch Issues with individual error handling
-    if (filters.issues) {
-      const issuesUrl = `https://api.github.com/repos/${repo}/issues?state=open&sort=created&direction=desc`;
-      const response = await fetchWithRateLimit(issuesUrl);
-
-      if (response.ok) {
-        const issuesData = await response.json();
-
-        if (Array.isArray(issuesData)) {
-          // Filter out pull requests and filter by date
-          const issuesOnly = issuesData.filter(issue => !issue.pull_request);
-          const newIssues = filterActivitiesByDate(issuesOnly, since, 'created_at');
-          activities.push(...newIssues.map(issue => mapActivity(issue, 'issue', repo)));
-        }
-      }
-    }
-
-    // Fetch Releases with individual error handling
-    if (filters.releases) {
-      const releasesUrl = `https://api.github.com/repos/${repo}/releases`;
-      const releaseActivities = await fetchAndProcessActivities(releasesUrl, 'release', 'published_at');
-      activities.push(...releaseActivities);
-    }
-
+    await findNewActivity();
   } catch (error) {
-    console.error(`Critical error in fetchRepoActivity for ${repo}:`, error.message);
-
-    // Store error for user display but don't crash
-    const status = error.response?.status;
-    let userMessage = 'Unable to fetch repository activity';
-    if (status === 401) {
-      userMessage = 'GitHub sign-in expired or was revoked. Reconnect GitHub in settings.';
-    } else if (error.rateLimitExceeded || status === 403 || status === 429) {
-      if (!token) {
-        userMessage = 'Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.';
-      } else if (error.rateLimitExceeded || isRateLimitResponse(error.response)) {
-        userMessage = 'GitHub rate limit exceeded.';
-      } else {
-        userMessage = "You don't have permission to see this repository. Its organization may restrict outside apps.";
-      }
-    } else if (status === 404) {
-      if (!token) {
-        userMessage = 'Repository not found publicly. If it is private, connect GitHub with private repositories included.';
-      } else if (isPublicOnlyToken(error.response)) {
-        userMessage = 'Repository not found. If it is private, reconnect GitHub with private repositories included.';
-      } else {
-        userMessage = 'Repository not found or access denied.';
-      }
-    } else if (error.message.includes('Network error')) {
-      userMessage = 'Network connection error. Please check your internet connection.';
-    }
-
-    await setLocalItem('lastError', {
-      message: userMessage,
-      repo,
-      timestamp: Date.now()
-    });
-
-    // Return empty activities array instead of throwing
-    return [];
+    console.error('[DevWatch] Error checking GitHub:', error);
+  } finally {
+    clearInterval(keepAlive);
   }
 
-  return activities;
+  // Unread items can expire, or come back from a snooze, without a new one
+  await updateBadge();
+}
+
+async function findNewActivity() {
+  if (!navigator.onLine) {
+    return;
+  }
+
+  const watchedRepos = await getWatchedRepos();
+  if (watchedRepos.length === 0) {
+    console.warn('[DevWatch] No repositories being watched. Please add repos in settings.');
+    return;
+  }
+
+  const token = await getAccessToken();
+  const local = await getLocalItems(['checkpoints', 'lastCheck', 'lastError', 'rateLimit', 'rateLimitPause']);
+  const now = Date.now();
+
+  if (isRateLimited(local, now)) {
+    await setLocalItem('lastError', {
+      message: getCheckErrorMessage({ rateLimitExceeded: true }, token),
+      signInRejected: local.lastError?.signInRejected === true,
+      timestamp: now
+    });
+    return;
+  }
+
+  const { filters } = await getSyncItems(['filters']);
+  const { mutedRepos, snoozedRepos } = await getFilteringSettings();
+  const activeSnoozedRepos = await cleanExpiredSnoozes(snoozedRepos);
+  const excludedRepos = getExcludedRepos(mutedRepos, activeSnoozedRepos);
+
+  const plans = planCheck({
+    watchedRepos,
+    checkpoints: local.checkpoints,
+    lastCheck: local.lastCheck ?? await moveSyncedLastCheck(),
+    filters: filters || { prs: true, issues: true, releases: true },
+    now
+  });
+
+  const requester = createRequester(token);
+  const results = await checkRepos(plans.filter(({ repo }) => !excludedRepos.has(repo)), requester.request);
+  const newActivities = await saveCheck({
+    plans,
+    results,
+    apiStatus: await getApiStatus(results, requester, token),
+    startedAt: now
+  });
+
+  if (newActivities.length > 0) {
+    showNotifications(newActivities, await getSyncItem('notifications', {}));
+  }
+}
+
+/**
+ * Versions before 1.3.1 synced the time of the last check and when repositories
+ * were unmuted. Left there, a new computer would start from that old time.
+ */
+async function moveSyncedLastCheck() {
+  const { lastCheck = null } = await getSyncItems(['lastCheck']);
+  if (lastCheck) {
+    await setLocalItem('lastCheck', lastCheck);
+    await chrome.storage.sync.remove(['lastCheck', 'unmutedRepos']);
+  }
+  return lastCheck;
+}
+
+function isRateLimited({ rateLimit, rateLimitPause }, now) {
+  return now < (rateLimitPause?.until ?? 0)
+    || (rateLimit?.remaining <= 0 && now < rateLimit.reset);
+}
+
+function getRateLimitPause(previousPause, rateLimitError) {
+  if (!rateLimitError) {
+    return null;
+  }
+
+  // GitHub asks for longer and longer waits when it doesn't say how long
+  const failures = (previousPause?.failures ?? 0) + 1;
+  const backoff = Math.min(MINUTE_MS * 2 ** (failures - 1), MAX_RATE_LIMIT_BACKOFF_MS);
+  return { until: Date.now() + (rateLimitError.delay || backoff), failures };
+}
+
+/**
+ * What to remember about GitHub itself: request limits and errors. They don't
+ * say anything about a sign-in that was changed while the check was running.
+ */
+async function getApiStatus(results, requester, token) {
+  if (await getAccessToken() !== token) {
+    return {};
+  }
+
+  const rateLimit = requester.getRateLimit();
+  const { rateLimitPause, lastError } = await getLocalItems(['rateLimitPause', 'lastError']);
+
+  return {
+    lastError: getLastError(results, token, lastError),
+    rateLimitPause: getRateLimitPause(rateLimitPause, requester.getRateLimitError()),
+    ...(rateLimit ? { rateLimit } : {})
+  };
+}
+
+function getLastError(results, token, previousError) {
+  const errors = results.flatMap(result => result.errors);
+  if (errors.length === 0) {
+    return null;
+  }
+
+  console.warn('[DevWatch] Check incomplete:', errors.map(({ repo, message }) => `${repo}: ${message}`).join(', '));
+
+  // These affect every repository, so they matter more than one that failed
+  const generalError = errors.find(error => error.rateLimitExceeded || error.isNetworkError || error.response?.status === 401);
+  const error = generalError ?? errors[0];
+
+  return {
+    message: getCheckErrorMessage(error, token),
+    ...(generalError ? {} : { repo: error.repo }),
+    signInRejected: Boolean(token) && isSignInRejected(results, previousError?.signInRejected === true),
+    timestamp: Date.now()
+  };
+}
+
+/**
+ * Save the results of a check together with its checkpoints, so neither can be
+ * saved without the other. People can remove, mute or snooze a repository while
+ * a check runs, so this goes by what is saved now.
+ * @returns {Promise<Array<Object>>} Activities that are new in the feed
+ */
+function saveCheck({ plans, results, apiStatus, startedAt }) {
+  return withStorageLock(async () => {
+    const stored = await getLocalItems(['activities', 'checkpoints', 'watchedRepos']);
+    const { mutedRepos, snoozedRepos } = await getFilteringSettings();
+    const excludedRepos = getExcludedRepos(mutedRepos, snoozedRepos);
+    const watchedNames = (stored.watchedRepos || []).map(getRepoFullName);
+    const resultsByRepo = new Map(results.map(result => [result.repo, result]));
+
+    // Without a result, a repository keeps the checkpoint it started with
+    const current = plans
+      .filter(({ repo }) => watchedNames.includes(repo))
+      .map(({ repo, types }) => (
+        (!excludedRepos.has(repo) && resultsByRepo.get(repo)) || { repo, activities: [], checkpoints: types }
+      ));
+
+    if (current.length === 0) {
+      return [];
+    }
+
+    const storedActivities = stored.activities || [];
+    const storedIds = new Set(storedActivities.map(({ id }) => id));
+    const newActivities = current
+      .flatMap(({ activities }) => activities)
+      .filter(({ id }) => !storedIds.has(id))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    // A muted repository has no checkpoint, so it starts from the last check when
+    // it's back. The one it had goes at the first check that finds it muted.
+    const checkpointNames = watchedNames.filter(repo => !mutedRepos.includes(repo) || resultsByRepo.has(repo));
+    const items = {
+      ...apiStatus,
+      checkpoints: mergeCheckpoints(stored.checkpoints, current, checkpointNames)
+    };
+
+    if (hasReachedGitHub(results)) {
+      items.lastCheck = new Date(startedAt).toISOString();
+    }
+
+    if (newActivities.length === 0) {
+      await setLocalItems(items);
+      return [];
+    }
+
+    const savedActivities = await saveWithActivities(items, prepareActivitiesForStorage(storedActivities, newActivities));
+    const savedIds = new Set(savedActivities.map(({ id }) => id));
+    return newActivities.filter(({ id }) => savedIds.has(id));
+  });
+}
+
+async function saveWithActivities(items, activities) {
+  const sizes = [activities.length, ...REDUCED_FEED_SIZES.filter(size => size < activities.length)];
+
+  for (const size of sizes) {
+    const activitiesToSave = activities.slice(0, size);
+    try {
+      await setLocalItems({ ...items, activities: activitiesToSave });
+      return activitiesToSave;
+    } catch (error) {
+      if (!error.message.includes('quota') || size === sizes.at(-1)) {
+        throw error;
+      }
+      console.warn(`[DevWatch] Storage is full, so only the newest ${sizes[sizes.indexOf(size) + 1]} items are kept`);
+    }
+  }
 }
 
 async function cleanExpiredSnoozes(snoozedRepos) {
-  const now = Date.now();
-  const activeSnoozes = snoozedRepos.filter(s => s.expiresAt > now);
+  const isActive = ({ expiresAt }) => expiresAt > Date.now();
+  const activeSnoozes = snoozedRepos.filter(isActive);
 
   // Update storage if any snoozes expired
   if (activeSnoozes.length !== snoozedRepos.length) {
     try {
-      await chrome.storage.sync.set({ snoozedRepos: activeSnoozes });
+      await updateSyncItems(['snoozedRepos'], (stored) => ({
+        snoozedRepos: (stored.snoozedRepos || []).filter(isActive)
+      }));
     } catch (error) {
       console.error('[DevWatch] Failed to clean expired snoozes:', error);
       // Continue with active snoozes even if storage write fails
@@ -385,82 +387,22 @@ async function cleanExpiredSnoozes(snoozedRepos) {
   return activeSnoozes;
 }
 
-async function cleanupOldUnmutedEntries(unmutedRepos) {
-  if (!unmutedRepos || unmutedRepos.length === 0) {
-    return unmutedRepos;
-  }
-
-  // Remove entries older than 30 days to prevent storage bloat
-  const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
-  const recentEntries = unmutedRepos.filter(u => new Date(u.unmutedAt).getTime() > thirtyDaysAgo);
-
-  // Update storage if we removed old entries
-  if (recentEntries.length !== unmutedRepos.length) {
-    try {
-      await chrome.storage.sync.set({ unmutedRepos: recentEntries });
-    } catch (error) {
-      console.error('[DevWatch] Failed to cleanup old unmuted entries:', error);
-      // Continue with filtered entries even if storage write fails
-    }
-  }
-
-  return recentEntries;
-}
-
-async function storeActivities(newActivities) {
-  try {
-    const { activities = [] } = await getLocalItems(['activities']);
-    const { mutedRepos, snoozedRepos } = await getFilteringSettings();
-
-    // Clean up expired snoozes
-    const activeSnoozedRepos = await cleanExpiredSnoozes(snoozedRepos);
-
-    // Get list of repos to exclude
-    const excludedRepos = getExcludedRepos(mutedRepos, activeSnoozedRepos);
-
-    const updated = prepareActivitiesForStorage(activities, newActivities, { excludedRepos });
-
-    // Try to store, with error handling for quota exceeded
-    try {
-      await setLocalItem('activities', updated);
-    } catch (storageError) {
-      console.error('[DevWatch] Storage error:', storageError.message);
-
-      if (storageError.message.includes('quota')) {
-        // Try to free up space by reducing to 50 items
-        const reduced = updated.slice(0, 50);
-        try {
-          await setLocalItem('activities', reduced);
-        } catch (_retryError) {
-          // If still failing, try with just 25 items
-          const minimal = updated.slice(0, 25);
-          await setLocalItem('activities', minimal);
-        }
-      } else {
-        // Re-throw non-quota errors
-        throw storageError;
-      }
-    }
-  } catch (error) {
-    console.error('[DevWatch] Failed to store activities:', error);
-    // Don't throw - let the check continue even if storage fails
-  }
-}
-
 async function updateBadge() {
-  const { readItems = [], activities = [] } = await getLocalItems(['readItems', 'activities']);
-  const { itemExpiryHours } = await getSyncItems(['itemExpiryHours']);
-  const { mutedRepos, snoozedRepos } = await getFilteringSettings();
-  const activeSnoozedRepos = await cleanExpiredSnoozes(snoozedRepos);
-  const excludedRepos = getExcludedRepos(mutedRepos, activeSnoozedRepos);
-  const unreadCount = countUnreadActivities(activities, {
-    excludedRepos,
-    itemExpiryHours,
-    readItems
-  });
+  try {
+    const { readItems = [], activities = [] } = await getLocalItems(['readItems', 'activities']);
+    const { itemExpiryHours } = await getSyncItems(['itemExpiryHours']);
+    const { mutedRepos, snoozedRepos } = await getFilteringSettings();
+    const unreadCount = countUnreadActivities(activities, {
+      excludedRepos: getExcludedRepos(mutedRepos, snoozedRepos),
+      itemExpiryHours,
+      readItems
+    });
 
-  chrome.action.setBadgeText({ text: unreadCount > 0 ? unreadCount.toString() : '' });
-  chrome.action.setBadgeBackgroundColor({ color: '#0366d6' });
+    chrome.action.setBadgeText({ text: unreadCount > 0 ? unreadCount.toString() : '' });
+    chrome.action.setBadgeBackgroundColor({ color: '#0366d6' });
+  } catch (error) {
+    console.error('[DevWatch] Could not update the badge:', error);
+  }
 }
 
 function showNotifications(activities, notificationSettings = {}) {
@@ -512,24 +454,10 @@ function showNotifications(activities, notificationSettings = {}) {
   });
 }
 
-async function getFeedStorageState() {
-  const { activities = [], readItems = [] } = await getLocalItems(['activities', 'readItems']);
-  return { activities, readItems };
-}
-
-async function persistFeedStorageState({ activities, readItems }) {
-  const writes = [];
-
-  if (activities !== undefined) {
-    writes.push(setLocalItem('activities', activities));
-  }
-
-  if (readItems !== undefined) {
-    writes.push(setLocalItem('readItems', readItems));
-  }
-
-  await Promise.all(writes);
-  await updateBadge();
+function updateReadItems(change) {
+  return updateLocalItems(['activities', 'readItems'], ({ activities = [], readItems = [] }) => ({
+    readItems: change(readItems, activities)
+  }));
 }
 
 async function handleMarkAsRead(id) {
@@ -537,14 +465,7 @@ async function handleMarkAsRead(id) {
     throw new Error('Missing id parameter');
   }
 
-  const { readItems } = await getFeedStorageState();
-  const updatedReadItems = markActivitiesAsRead(readItems, [id]);
-
-  if (updatedReadItems.length !== readItems.length) {
-    await persistFeedStorageState({ readItems: updatedReadItems });
-  } else {
-    await updateBadge();
-  }
+  await updateReadItems(readItems => markActivitiesAsRead(readItems, [id]));
 }
 
 async function handleMarkAsUnread(id) {
@@ -552,21 +473,11 @@ async function handleMarkAsUnread(id) {
     throw new Error('Missing id parameter');
   }
 
-  const { readItems } = await getFeedStorageState();
-  const updatedReadItems = markActivityAsUnread(readItems, id);
-  await persistFeedStorageState({ readItems: updatedReadItems });
+  await updateReadItems(readItems => markActivityAsUnread(readItems, id));
 }
 
 async function handleMarkActivitiesAsRead(ids = []) {
-  const { readItems } = await getFeedStorageState();
-  const updatedReadItems = markActivitiesAsRead(readItems, ids);
-  await persistFeedStorageState({ readItems: updatedReadItems });
-}
-
-async function handleMarkAllAsRead() {
-  const { activities, readItems } = await getFeedStorageState();
-  const updatedReadItems = markActivitiesAsRead(readItems, getAllActivityIds(activities));
-  await persistFeedStorageState({ readItems: updatedReadItems });
+  await updateReadItems(readItems => markActivitiesAsRead(readItems, ids));
 }
 
 async function handleMarkRepoAsRead(repo) {
@@ -574,15 +485,13 @@ async function handleMarkRepoAsRead(repo) {
     throw new Error('Missing repo parameter');
   }
 
-  const { activities, readItems } = await getFeedStorageState();
-  const unreadIds = getRepoUnreadActivityIds(activities, readItems, repo);
-  const updatedReadItems = markActivitiesAsRead(readItems, unreadIds);
-  await persistFeedStorageState({ readItems: updatedReadItems });
+  await updateReadItems((readItems, activities) => (
+    markActivitiesAsRead(readItems, getRepoUnreadActivityIds(activities, readItems, repo))
+  ));
 }
 
 async function handleClearArchive() {
-  const feedState = await getFeedStorageState();
-  await persistFeedStorageState(clearArchivedFeedData(feedState));
+  await updateLocalItems(['activities', 'readItems'], clearArchivedFeedData);
 }
 
 async function handleSnoozeRepo(repo) {
@@ -590,22 +499,16 @@ async function handleSnoozeRepo(repo) {
     throw new Error('Missing repo parameter');
   }
 
-  const settings = await getSettings();
-  const snoozeHours = Number.isFinite(Number(settings.snoozeHours)) ? Number(settings.snoozeHours) : 1;
-  const expiresAt = Date.now() + (snoozeHours * 60 * 60 * 1000);
-  const updatedSnoozedRepos = upsertSnoozedRepo(settings.snoozedRepos, repo, expiresAt);
+  const { snoozeHours, markReadOnSnooze } = await getSettings();
+  const expiresAt = Date.now() + (snoozeHours * 60 * MINUTE_MS);
 
-  await setSyncItem('snoozedRepos', updatedSnoozedRepos);
+  await updateSyncItems(['snoozedRepos'], ({ snoozedRepos }) => ({
+    snoozedRepos: upsertSnoozedRepo(snoozedRepos, repo, expiresAt)
+  }));
 
-  if (settings.markReadOnSnooze) {
-    const { activities, readItems } = await getFeedStorageState();
-    const unreadIds = getRepoUnreadActivityIds(activities, readItems, repo);
-    const updatedReadItems = markActivitiesAsRead(readItems, unreadIds);
-    await persistFeedStorageState({ readItems: updatedReadItems });
-    return;
+  if (markReadOnSnooze) {
+    await handleMarkRepoAsRead(repo);
   }
-
-  await updateBadge();
 }
 
 async function handleRemoveRepoData(repo) {
@@ -613,14 +516,13 @@ async function handleRemoveRepoData(repo) {
     throw new Error('Missing repo parameter');
   }
 
-  const feedState = await getFeedStorageState();
-  await persistFeedStorageState(removeRepoFeedData(feedState, repo));
+  await updateLocalItems(['activities', 'readItems'], feed => removeRepoFeedData(feed, repo));
 }
 
 async function runRuntimeAction(request) {
   switch (request.action) {
   case 'checkNow':
-    await checkGitHubActivity();
+    await checkNow();
     return { success: true };
   case 'markAsRead':
     await handleMarkAsRead(request.id);
@@ -630,9 +532,6 @@ async function runRuntimeAction(request) {
     return { success: true };
   case 'markActivitiesAsRead':
     await handleMarkActivitiesAsRead(request.ids || []);
-    return { success: true };
-  case 'markAllAsRead':
-    await handleMarkAllAsRead();
     return { success: true };
   case 'markRepoAsRead':
     await handleMarkRepoAsRead(request.repo);
@@ -707,38 +606,15 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
   chrome.runtime.onMessage.addListener(handleRuntimeMessage);
 }
 
-// Export functions for testing
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    setupAlarm,
-    isValidInterval,
-    handleRuntimeMessage,
-    checkGitHubActivity,
-    fetchRepoActivity,
-    storeActivities,
-    updateBadge,
-    showNotifications,
-    cleanExpiredSnoozes,
-    cleanupOldUnmutedEntries,
-    getFeedStorageState,
-    persistFeedStorageState,
-    runRuntimeAction
-  };
-}
-
-// ES6 exports for tests
+// Exported for tests
 export {
   setupAlarm,
   isValidInterval,
   handleRuntimeMessage,
   checkGitHubActivity,
-  fetchRepoActivity,
-  storeActivities,
+  cleanUpAfterUpdate,
   updateBadge,
   showNotifications,
   cleanExpiredSnoozes,
-  cleanupOldUnmutedEntries,
-  getFeedStorageState,
-  persistFeedStorageState,
   runRuntimeAction
 };

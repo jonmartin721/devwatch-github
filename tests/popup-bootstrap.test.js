@@ -5,7 +5,6 @@ const mockApplyColorTheme = jest.fn();
 const mockGetSyncItem = jest.fn();
 const mockGetWatchedRepos = jest.fn();
 const mockShowError = jest.fn();
-const mockIsOffline = jest.fn();
 const mockShowOfflineStatus = jest.fn();
 const mockSetupOfflineListeners = jest.fn();
 const mockStateManagerInitialize = jest.fn();
@@ -62,7 +61,6 @@ jest.unstable_mockModule('../shared/error-handler.js', () => ({
 }));
 
 jest.unstable_mockModule('../shared/offline-manager.js', () => ({
-  isOffline: mockIsOffline,
   showOfflineStatus: mockShowOfflineStatus,
   setupOfflineListeners: mockSetupOfflineListeners
 }));
@@ -190,7 +188,6 @@ beforeEach(async () => {
     return defaultValue;
   });
   mockGetWatchedRepos.mockResolvedValue([{ fullName: 'facebook/react' }, { fullName: 'vuejs/core' }]);
-  mockIsOffline.mockReturnValue(false);
   mockStateManagerInitialize.mockResolvedValue();
   mockUseState.mockImplementation(() => popupState);
   mockSubscribe.mockImplementation((callback) => {
@@ -302,7 +299,7 @@ describe('popup bootstrap integration', () => {
     expect(mockRenderActivitiesView).not.toHaveBeenCalled();
   });
 
-  test('handles offline callbacks and refresh override', async () => {
+  test('handles offline callbacks', async () => {
     await firePopupLoad();
 
     const [onlineCallback, offlineCallback] = mockSetupOfflineListeners.mock.calls[0];
@@ -313,19 +310,5 @@ describe('popup bootstrap integration', () => {
     expect(mockShowOfflineStatus).toHaveBeenCalledWith('errorMessage', false);
     await jest.advanceTimersByTimeAsync(1000);
     expect(mockLoadActivitiesController).toHaveBeenCalledTimes(2);
-
-    mockIsOffline.mockReturnValue(true);
-    await window.handleRefresh();
-    expect(mockShowError).toHaveBeenCalledWith(
-      'errorMessage',
-      expect.any(Error),
-      null,
-      { action: 'refresh activities' },
-      3000
-    );
-
-    mockIsOffline.mockReturnValue(false);
-    await window.handleRefresh();
-    expect(mockHandleRefreshController).toHaveBeenCalled();
   });
 });

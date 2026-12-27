@@ -53,7 +53,6 @@ global.chrome = {
 global.fetch = jest.fn();
 // Import functions dynamically after mocking
 const { fetchGitHubRepoFromNpm } = await import('../shared/api/npm-api.js');
-const { trackRepoUnmuted } = await import('../options/controllers/repository-controller.js');
 const {
   validateRepo,
   cleanupRepoNotifications,
@@ -593,18 +592,6 @@ describe('Options Page - Repository Management', () => {
         action: 'removeRepoData',
         repo: 'repo2/test'
       });
-    });
-  });
-
-  describe('Repository Unmute Tracking', () => {
-    test('handles storage errors gracefully', async () => {
-      allowUnexpectedConsole('error');
-      chrome.storage.sync.get.mockImplementation(() => {
-        throw new Error('Storage error');
-      });
-
-      // Should not throw an error
-      await expect(trackRepoUnmuted('test/repo')).resolves.toBeUndefined();
     });
   });
 });

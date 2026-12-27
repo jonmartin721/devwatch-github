@@ -2,20 +2,16 @@ import { STORAGE_CONFIG } from './config.js';
 
 /**
  * Merge and trim activities for storage while preserving incoming order.
+ * Muted and snoozed repositories stay stored, and are only hidden when shown.
  * @param {Array<Object>} existingActivities
  * @param {Array<Object>} newActivities
- * @param {Object} options
- * @param {Set<string>} options.excludedRepos
- * @param {number} options.maxStored
+ * @param {number} maxStored
  * @returns {Array<Object>}
  */
 export function prepareActivitiesForStorage(
   existingActivities = [],
   newActivities = [],
-  {
-    excludedRepos = new Set(),
-    maxStored = STORAGE_CONFIG.MAX_ACTIVITIES_STORED
-  } = {}
+  maxStored = STORAGE_CONFIG.MAX_ACTIVITIES_STORED
 ) {
   const normalizedExisting = Array.isArray(existingActivities) ? existingActivities : [];
   const normalizedIncoming = Array.isArray(newActivities) ? newActivities : [];
@@ -30,9 +26,7 @@ export function prepareActivitiesForStorage(
     return true;
   });
 
-  return [...uniqueIncoming, ...normalizedExisting]
-    .filter(activity => activity?.repo ? !excludedRepos.has(activity.repo) : true)
-    .slice(0, maxStored);
+  return [...uniqueIncoming, ...normalizedExisting].slice(0, maxStored);
 }
 
 /**

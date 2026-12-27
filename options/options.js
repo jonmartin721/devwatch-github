@@ -2,26 +2,29 @@ import { applyTheme, applyColorTheme, formatDateVerbose } from '../shared/utils.
 import { escapeHtml } from '../shared/sanitize.js';
 import { isValidGitHubUrl } from '../shared/security.js';
 import {
+  addWatchedRepos,
   clearActivityData,
   clearAuthSession,
   getAuthSession,
   getAccessToken,
   getLocalItem,
   getSettings,
-  getWatchedRepos,
-  setLocalItem,
-  setWatchedRepos,
-  updateSettings
+  removeWatchedRepo,
+  updateLocalItems,
+  updateSettings,
+  updateSyncItems,
+  withStorageLock
 } from '../shared/storage-helpers.js';
 import { hasPrivateRepoAccess } from '../shared/auth.js';
-import { STORAGE_CONFIG } from '../shared/config.js';
 import {
+  normalizeWatchedRepos,
   resolveWatchedRepoInput,
   validateWatchedRepo
 } from '../shared/repo-service.js';
 import {
   CATEGORY_SETTINGS,
-  normalizeSettings
+  createCategorySettings,
+  getDefaultSettings
 } from '../shared/settings-schema.js';
 import { NotificationManager } from '../shared/ui/notification-manager.js';
 import { OnboardingManager } from '../shared/onboarding.js';
@@ -74,6 +77,7 @@ if (typeof document !== 'undefined') {
     setupEventListeners();
     setupThemeListener();
     setupSnoozedReposAutoRefresh();
+    setupRepoListAutoRefresh();
 
     // Handle URL parameters for enhanced navigation
     handleUrlParameters();
@@ -277,13 +281,6 @@ function renderPopularReposSection() {
       button.disabled = true;
 
       try {
-        const currentSettings = normalizeSettings(await getSettings());
-        if (!currentSettings.allowUnlimitedRepos && state.watchedRepos.length >= STORAGE_CONFIG.MAX_WATCHED_REPOS) {
-          showRepoError(`Maximum of ${STORAGE_CONFIG.MAX_WATCHED_REPOS} repositories allowed. Enable "Unlimited Repositories" in Advanced settings to watch more.`);
-          button.disabled = false;
-          return;
-        }
-
         const githubToken = await getAccessToken();
         const resolution = await resolveWatchedRepoInput(repoFullName, {
           githubToken,
@@ -296,15 +293,9 @@ function renderPopularReposSection() {
           return;
         }
 
-        state.watchedRepos.push(resolution.record);
-        state.currentPage = Math.ceil(state.watchedRepos.length / state.reposPerPage);
-        renderRepoListWrapper();
-        renderPopularReposSection();
-        await setWatchedRepos(state.watchedRepos);
-        toastManager.success(`Added ${resolution.record.fullName}`);
+        await saveNewRepo(resolution.record);
       } catch (error) {
-        console.error('Error adding repository from popular list:', error);
-        showRepoError('Failed to add repository. Please try again.');
+        showAddError(error);
         button.disabled = false;
       }
     });
@@ -419,7 +410,11 @@ function renderSidebarStatus(authSession, rateLimit) {
   rateMetaEl.textContent = resetTime ? `Resets ${resetTime}` : '';
 }
 
+let latestSidebarRefresh = 0;
+
 async function refreshSidebarStatus(overrides = {}) {
+  // Reading the sign-in takes a while, and it can change in the meantime
+  const refresh = ++latestSidebarRefresh;
   const authSession = overrides.authSession !== undefined
     ? overrides.authSession
     : await getAuthSession();
@@ -427,7 +422,9 @@ async function refreshSidebarStatus(overrides = {}) {
     ? overrides.rateLimit
     : await getLocalItem('rateLimit', null);
 
-  renderSidebarStatus(authSession, rateLimit);
+  if (refresh === latestSidebarRefresh) {
+    renderSidebarStatus(authSession, rateLimit);
+  }
 }
 
 function teardownSidebarStatusAutoRefresh() {
@@ -468,16 +465,14 @@ function setupSidebarStatusAutoRefresh() {
   }
 }
 
-function getOptionCategorySettingsFromDom() {
-  const filters = {};
-  const notifications = {};
-
-  CATEGORY_SETTINGS.forEach(({ key, optionsTrackId, optionsNotifyId }) => {
-    filters[key] = document.getElementById(optionsTrackId)?.checked !== false;
-    notifications[key] = document.getElementById(optionsNotifyId)?.checked === true;
-  });
-
-  return { filters, notifications };
+// Changes one type of activity. The others can have changed on another computer.
+function saveCategory(key, { isTracked, isNotified }) {
+  return updateSyncItems(['filters', 'notifications'], ({ filters, notifications }) => (
+    createCategorySettings(
+      { ...filters, [key]: isTracked },
+      { ...notifications, [key]: isNotified }
+    )
+  ));
 }
 
 function applyCategorySettingsToOptions(settings) {
@@ -739,8 +734,7 @@ function setupEventListeners() {
         notifyToggle.checked = false;
       }
 
-      const categorySettings = getOptionCategorySettingsFromDom();
-      await updateSettings(categorySettings);
+      await saveCategory(key, { isTracked: trackToggle.checked, isNotified: notifyToggle?.checked === true });
       updateNotificationToggleStates();
       toastManager.info(`${CATEGORY_NAMES[key]} ${trackToggle.checked ? 'show in your feed' : 'hidden from your feed'}`);
     });
@@ -751,8 +745,7 @@ function setupEventListeners() {
         return;
       }
 
-      const categorySettings = getOptionCategorySettingsFromDom();
-      await updateSettings(categorySettings);
+      await saveCategory(key, { isTracked: true, isNotified: notifyToggle.checked });
       updateNotificationToggleStates();
     });
   });
@@ -765,9 +758,8 @@ function setupEventListeners() {
     confirmImportBtn.disabled = true;
 
     try {
-      await importSelectedRepos(state.watchedRepos, async () => {
-        // Reload repos from storage to update state
-        state.watchedRepos = await getWatchedRepos();
+      await importSelectedRepos((watchedRepos) => {
+        state.watchedRepos = watchedRepos;
         renderRepoListWrapper();
         toastManager.show('Repositories imported successfully', 'success');
       });
@@ -903,6 +895,34 @@ async function loadSettings() {
   }
 }
 
+/**
+ * Add a repository and show the page of the list it is on
+ * @param {Object} record - From resolveWatchedRepoInput
+ */
+async function saveNewRepo(record) {
+  const { watchedRepos, added } = await addWatchedRepos([record]);
+  state.watchedRepos = watchedRepos;
+  state.currentPage = Math.ceil(watchedRepos.length / state.reposPerPage);
+  renderRepoListWrapper();
+
+  // Another page can have added it during the lookup
+  if (added.length > 0) {
+    toastManager.success(`Added ${record.fullName}`);
+  } else {
+    toastManager.info(`${record.fullName} is already on your list`);
+  }
+}
+
+function showAddError(error) {
+  if (error.code === 'repo_limit') {
+    showRepoError(error.message);
+    return;
+  }
+
+  console.error('Error adding repository:', error);
+  showRepoError('Failed to add repository. Please try again.');
+}
+
 async function addRepo() {
   const input = document.getElementById('repoInput');
   const statusEl = document.getElementById('repoValidationStatus');
@@ -914,14 +934,6 @@ async function addRepo() {
   errorEl.textContent = '';
 
   if (!repoInput) {
-    return;
-  }
-
-  // Check if we've hit the maximum repo limit (unless unlimited repos is enabled)
-  const currentSettings = normalizeSettings(await getSettings());
-  if (!currentSettings.allowUnlimitedRepos && state.watchedRepos.length >= STORAGE_CONFIG.MAX_WATCHED_REPOS) {
-    showRepoError(`Maximum of ${STORAGE_CONFIG.MAX_WATCHED_REPOS} repositories allowed. Enable "Unlimited Repositories" in Advanced settings to watch more.`);
-    statusEl.className = 'repo-validation-status error';
     return;
   }
 
@@ -941,28 +953,11 @@ async function addRepo() {
       return;
     }
 
+    await saveNewRepo(resolution.record);
     input.value = resolution.normalizedRepo;
     statusEl.className = 'repo-validation-status success';
-
-    state.watchedRepos.push(resolution.record);
-
-    // Reset to last page to show the newly added repo
-    const totalPages = Math.ceil(state.watchedRepos.length / state.reposPerPage);
-    state.currentPage = totalPages;
-
-    renderRepoListWrapper();
-
-    // Auto-save
-    await setWatchedRepos(state.watchedRepos);
-
-    // Show success toast
-    toastManager.success(`Added ${resolution.record.fullName}`);
   } catch (error) {
-    console.error('Error adding repository:', error);
-    showRepoError('Failed to add repository. Please try again.');
-    statusEl.className = 'repo-validation-status error';
-    // Remove the repo that was added to state if saving failed
-    state.watchedRepos.pop();
+    showAddError(error);
     return;
   }
 
@@ -1019,7 +1014,13 @@ async function validateRepo(repo) {
 }
 
 async function removeRepo(repoFullName) {
-  state.watchedRepos = state.watchedRepos.filter(r => r.fullName !== repoFullName);
+  try {
+    state.watchedRepos = await removeWatchedRepo(repoFullName);
+  } catch (error) {
+    console.error(`[DevWatch] Failed to remove ${repoFullName}:`, error);
+    toastManager.error(`Failed to remove ${repoFullName}`);
+    return;
+  }
 
   // Adjust current page if we deleted the last item on a page
   const totalPages = Math.ceil(state.watchedRepos.length / state.reposPerPage);
@@ -1028,11 +1029,6 @@ async function removeRepo(repoFullName) {
   }
 
   renderRepoListWrapper();
-
-  // Auto-save
-  await setWatchedRepos(state.watchedRepos);
-
-  // Show success toast
   toastManager.success(`Removed ${repoFullName}`);
 
   // Clean up notifications and activities for the removed repository
@@ -1103,7 +1099,10 @@ window.renderRepoList = renderRepoListWrapper;
 window.openImportModalWrapper = (type) => openImportModal(type, state.watchedRepos);
 window.closeImportModalWrapper = closeImportModal;
 window.filterImportReposWrapper = filterImportRepos;
-window.importSelectedReposWrapper = () => importSelectedRepos(state.watchedRepos, () => renderRepoListWrapper());
+window.importSelectedReposWrapper = () => importSelectedRepos((watchedRepos) => {
+  state.watchedRepos = watchedRepos;
+  renderRepoListWrapper();
+});
 
 // Export/import wrappers
 window.exportSettingsWrapper = exportSettings;
@@ -1141,8 +1140,7 @@ if (typeof module !== 'undefined' && module.exports) {
  */
 async function clearCacheData() {
   try {
-    await setLocalItem('activities', []);
-    await setLocalItem('readItems', []);
+    await updateLocalItems([], () => ({ activities: [], readItems: [] }));
 
     // Reset badge count
     chrome.runtime.sendMessage({ action: 'clearBadge' });
@@ -1194,13 +1192,15 @@ async function resetSettings() {
   }
 
   try {
-    // Clear all storage (both sync and local)
-    await clearAuthSession();
-    await chrome.storage.sync.clear();
-    await chrome.storage.local.clear();
+    await withStorageLock(async () => {
+      await clearAuthSession();
+      await chrome.storage.sync.clear();
+      await chrome.storage.local.clear();
+    });
 
     // Reset badge count
     chrome.runtime.sendMessage({ action: 'clearBadge' });
+    chrome.runtime.sendMessage({ action: 'updateInterval', interval: getDefaultSettings().checkInterval });
 
     toastManager.success('Settings reset to defaults');
 
@@ -1397,6 +1397,26 @@ function renderReleaseInlineMarkdown(text) {
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
   return html;
+}
+
+// The popup, the service worker and other computers change these too
+function setupRepoListAutoRefresh() {
+  if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
+    return;
+  }
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.watchedRepos) {
+      state.watchedRepos = normalizeWatchedRepos(changes.watchedRepos.newValue);
+    } else if (areaName === 'sync' && (changes.mutedRepos || changes.pinnedRepos)) {
+      state.mutedRepos = changes.mutedRepos ? changes.mutedRepos.newValue || [] : state.mutedRepos;
+      state.pinnedRepos = changes.pinnedRepos ? changes.pinnedRepos.newValue || [] : state.pinnedRepos;
+    } else {
+      return;
+    }
+
+    renderRepoListWrapper();
+  });
 }
 
 // Auto-refresh snoozed repos list:

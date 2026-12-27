@@ -12,7 +12,7 @@ export function getRepoFullName(repo) {
     return repo;
   }
 
-  return repo?.fullName || '';
+  return repo?.fullName || repo?.metadata?.fullName || '';
 }
 
 export function isWatchedRepoDuplicate(repos = [], fullName = '') {
@@ -25,12 +25,17 @@ export function isWatchedRepoDuplicate(repos = [], fullName = '') {
   return repos.some(repo => getRepoFullName(repo).toLowerCase() === normalizedFullName);
 }
 
-export function normalizeWatchedRepoRecord(repo, { addedAtFallback = null } = {}) {
-  const fullName = getRepoFullName(repo);
+export function normalizeWatchedRepoRecord(savedRepo, { addedAtFallback = null } = {}) {
+  const fullName = getRepoFullName(savedRepo);
 
   if (!fullName) {
     return null;
   }
+
+  // Settings in 1.0.x saved the lookup result, with the repository inside it
+  const repo = savedRepo.fullName || !savedRepo.metadata
+    ? savedRepo
+    : { ...savedRepo.metadata, addedAt: savedRepo.addedAt };
 
   const [, derivedName = ''] = fullName.split('/');
   const record = {
@@ -41,7 +46,7 @@ export function normalizeWatchedRepoRecord(repo, { addedAtFallback = null } = {}
     stars: Number.isFinite(Number(repo?.stars)) ? Number(repo.stars) : 0,
     forks: Number.isFinite(Number(repo?.forks)) ? Number(repo.forks) : 0,
     updatedAt: repo?.updatedAt || null,
-    addedAt: repo?.addedAt || addedAtFallback || new Date().toISOString()
+    addedAt: repo?.addedAt || addedAtFallback
   };
 
   if (repo?.latestRelease !== undefined) {
@@ -60,9 +65,17 @@ export function normalizeWatchedRepoRecord(repo, { addedAtFallback = null } = {}
 }
 
 export function normalizeWatchedRepos(repos = []) {
-  return (Array.isArray(repos) ? repos : [])
-    .map(repo => normalizeWatchedRepoRecord(repo))
-    .filter(Boolean);
+  const reposByName = new Map();
+
+  (Array.isArray(repos) ? repos : []).forEach((repo) => {
+    const record = normalizeWatchedRepoRecord(repo);
+    const name = record?.fullName.toLowerCase();
+    if (record && !reposByName.has(name)) {
+      reposByName.set(name, record);
+    }
+  });
+
+  return [...reposByName.values()];
 }
 
 export async function normalizeRepoInput(rawInput) {

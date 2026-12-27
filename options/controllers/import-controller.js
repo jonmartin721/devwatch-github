@@ -1,11 +1,11 @@
 import { hasPrivateRepoAccess } from '../../shared/auth.js';
 import { STORAGE_CONFIG } from '../../shared/config.js';
-import { getAuthSession, getSyncItem, setWatchedRepos } from '../../shared/storage-helpers.js';
+import { addWatchedRepos, getAuthSession } from '../../shared/storage-helpers.js';
 import {
   fetchGitHubRepoSource,
   getGitHubRepoSourceConfig
 } from '../../shared/github-repo-sources.js';
-import { getRepoFullName, normalizeWatchedRepoRecord } from '../../shared/repo-service.js';
+import { buildWatchedRepoRecord, getRepoFullName } from '../../shared/repo-service.js';
 import { escapeHtml, unescapeHtml } from '../../shared/sanitize.js';
 import { CHECK_ICON, createSvg } from '../../shared/icons.js';
 import { renderRepoSummary } from '../views/repository-summary.js';
@@ -206,7 +206,12 @@ export function updateSelectedCount() {
   document.getElementById('confirmImportBtn').disabled = count === 0;
 }
 
-export async function importSelectedRepos(watchedRepos, onReposAdded) {
+/**
+ * Add the selected repositories to the watch list.
+ * @param {Function} onReposAdded - Gets the updated watch list
+ * @throws {Error} If they don't fit on the list, or can't be saved
+ */
+export async function importSelectedRepos(onReposAdded) {
   const selectedCards = document.querySelectorAll('.repo-item.import-variant.selected:not(.already-added)');
   const reposToImport = Array.from(selectedCards).map(card => {
     const escapedData = card.dataset.repo;
@@ -218,40 +223,19 @@ export async function importSelectedRepos(watchedRepos, onReposAdded) {
     return;
   }
 
-  const existingRepoNames = new Set(
-    (watchedRepos || [])
-      .map(repo => getRepoFullName(repo).toLowerCase())
-      .filter(Boolean)
-  );
-  const uniqueReposToImport = reposToImport.filter(repo => !existingRepoNames.has(repo.fullName.toLowerCase()));
-
-  if (uniqueReposToImport.length === 0) {
-    return;
-  }
-
-  const allowUnlimitedRepos = await getSyncItem('allowUnlimitedRepos', false);
-
-  if (!allowUnlimitedRepos) {
-    const remainingSlots = Math.max(STORAGE_CONFIG.MAX_WATCHED_REPOS - existingRepoNames.size, 0);
-
-    if (uniqueReposToImport.length > remainingSlots) {
-      throw new Error(
-        `Import would exceed the ${STORAGE_CONFIG.MAX_WATCHED_REPOS} repository limit. Select ${remainingSlots} or fewer repositories, or enable "Unlimited Repositories" in Advanced settings.`
-      );
+  let watchedRepos;
+  try {
+    ({ watchedRepos } = await addWatchedRepos(reposToImport.map(repo => buildWatchedRepoRecord(repo))));
+  } catch (error) {
+    if (error.code !== 'repo_limit') {
+      throw error;
     }
+    throw new Error(
+      `Import would exceed the ${STORAGE_CONFIG.MAX_WATCHED_REPOS} repository limit. Select ${error.openSlots} or fewer repositories, or enable "Unlimited Repositories" in Advanced settings.`,
+      { cause: error }
+    );
   }
 
-  const nextWatchedRepos = [
-    ...watchedRepos,
-    ...uniqueReposToImport.map(repo => normalizeWatchedRepoRecord(repo))
-  ];
-
-  await setWatchedRepos(nextWatchedRepos);
-  watchedRepos.splice(0, watchedRepos.length, ...nextWatchedRepos);
-
-  if (onReposAdded) {
-    onReposAdded();
-  }
-
+  onReposAdded?.(watchedRepos);
   closeImportModal();
 }

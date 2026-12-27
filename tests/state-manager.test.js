@@ -15,8 +15,7 @@ const mockGetSettings = jest.fn(async () => ({
   colorTheme: 'polar',
   itemExpiryHours: null,
   markReadOnSnooze: false,
-  allowUnlimitedRepos: false,
-  lastCheck: 0
+  allowUnlimitedRepos: false
 }));
 const mockGetActivityData = jest.fn(async () => ({
   activities: [],
@@ -83,7 +82,7 @@ jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
   }
 }));
 
-const { stateManager, getFilteredActivities, getStats, addActivities, markAsRead, addWatchedRepo, removeWatchedRepo } = await import('../shared/state-manager.js');
+const { stateManager, getFilteredActivities } = await import('../shared/state-manager.js');
 
 describe('state-manager', () => {
   beforeEach(async () => {
@@ -104,8 +103,7 @@ describe('state-manager', () => {
       colorTheme: 'polar',
       itemExpiryHours: null,
       markReadOnSnooze: false,
-      allowUnlimitedRepos: false,
-      lastCheck: 0
+      allowUnlimitedRepos: false
     });
     mockGetActivityData.mockResolvedValue({
       activities: [],
@@ -236,197 +234,42 @@ describe('state-manager', () => {
     });
   });
 
-  describe('getStats', () => {
-    beforeEach(() => {
-      stateManager.initialized = true;
-      stateManager.state.allActivities = [
-        { id: '1', createdAt: '2025-01-15T10:00:00Z' },
-        { id: '2', createdAt: '2025-01-14T10:00:00Z' },
-        { id: '3', createdAt: '2025-01-13T10:00:00Z' }
-      ];
-      stateManager.state.readItems = ['1', '2'];
-      stateManager.state.watchedRepos = ['repo1/test', 'repo2/test'];
-    });
-
-    test('returns correct statistics', () => {
-      const stats = getStats();
-
-      expect(stats).toEqual({
-        totalActivities: 3,
-        readActivities: 2,
-        unreadActivities: 1,
-        watchedRepositories: 2,
-        lastActivity: '2025-01-15T10:00:00Z'
-      });
-    });
-
-    test('returns null for lastActivity when no activities', () => {
-      stateManager.state.allActivities = [];
-      const stats = getStats();
-
-      expect(stats.lastActivity).toBeNull();
-    });
-
-    test('handles empty read items', () => {
-      stateManager.state.readItems = [];
-      const stats = getStats();
-
-      expect(stats.readActivities).toBe(0);
-      expect(stats.unreadActivities).toBe(3);
-    });
-  });
-
-  describe('addActivities', () => {
-    beforeEach(() => {
-      stateManager.initialized = true;
-    });
-
-    test('adds new activities', async () => {
-      const newActivities = [
-        { id: '1', title: 'Test' },
-        { id: '2', title: 'Test 2' }
-      ];
-
-      await addActivities(newActivities);
-
-      expect(stateManager.state.allActivities).toHaveLength(2);
-    });
-
-    test('prepends new activities to existing ones', async () => {
-      stateManager.state.allActivities = [{ id: '3', title: 'Existing' }];
-
-      await addActivities([{ id: '1', title: 'New' }]);
-
-      expect(stateManager.state.allActivities[0].id).toBe('1');
-      expect(stateManager.state.allActivities[1].id).toBe('3');
-    });
-
-    test('limits activities to 2000', async () => {
-      const existingActivities = Array.from({ length: 2000 }, (_, i) => ({ id: `old-${i}` }));
-      stateManager.state.allActivities = existingActivities;
-
-      await addActivities([{ id: 'new-1' }, { id: 'new-2' }]);
-
-      expect(stateManager.state.allActivities).toHaveLength(2000);
-      expect(stateManager.state.allActivities[0].id).toBe('new-1');
-    });
-
-    test('filters excluded repositories before storing activities', async () => {
-      stateManager.state.mutedRepos = ['muted/repo'];
-
-      await addActivities([
-        { id: 'muted', repo: 'muted/repo' },
-        { id: 'visible', repo: 'visible/repo' }
-      ]);
-
-      expect(stateManager.state.allActivities.map(activity => activity.id)).toEqual(['visible']);
-    });
-  });
-
-  describe('markAsRead', () => {
-    beforeEach(() => {
-      stateManager.initialized = true;
-      stateManager.state.readItems = ['1', '2'];
-    });
-
-    test('marks activities as read', async () => {
-      await markAsRead(['3', '4']);
-
-      expect(stateManager.state.readItems).toContain('3');
-      expect(stateManager.state.readItems).toContain('4');
-    });
-
-    test('does not duplicate read items', async () => {
-      await markAsRead(['1', '2', '3']);
-
-      const uniqueItems = [...new Set(stateManager.state.readItems)];
-      expect(stateManager.state.readItems.length).toBe(uniqueItems.length);
-    });
-
-    test('handles empty array', async () => {
-      const before = [...stateManager.state.readItems];
-      await markAsRead([]);
-
-      expect(stateManager.state.readItems).toEqual(before);
-    });
-  });
-
-  describe('addWatchedRepo', () => {
-    beforeEach(() => {
-      stateManager.initialized = true;
-      stateManager.state.watchedRepos = ['facebook/react'];
-    });
-
-    test('adds new repository', async () => {
-      await addWatchedRepo('vuejs/vue');
-
-      expect(stateManager.state.watchedRepos).toContain('vuejs/vue');
-      expect(stateManager.state.watchedRepos).toHaveLength(2);
-    });
-
-    test('does not add duplicate repository', async () => {
-      await addWatchedRepo('facebook/react');
-
-      expect(stateManager.state.watchedRepos).toHaveLength(1);
-    });
-  });
-
-  describe('removeWatchedRepo', () => {
-    beforeEach(() => {
-      stateManager.initialized = true;
-      stateManager.state.watchedRepos = ['facebook/react', 'vuejs/vue', 'nodejs/node'];
-    });
-
-    test('removes repository', async () => {
-      await removeWatchedRepo('vuejs/vue');
-
-      expect(stateManager.state.watchedRepos).not.toContain('vuejs/vue');
-      expect(stateManager.state.watchedRepos).toHaveLength(2);
-    });
-
-    test('handles non-existent repository', async () => {
-      await removeWatchedRepo('nonexistent/repo');
-
-      expect(stateManager.state.watchedRepos).toHaveLength(3);
-    });
-  });
-
   describe('subscribe', () => {
     beforeEach(() => {
       stateManager.initialized = true;
     });
 
-    test('calls callback on state change', async () => {
+    test('calls callback on state change', () => {
       const callback = jest.fn();
       stateManager.subscribe(callback);
 
-      await stateManager.setState({ searchQuery: 'test' });
+      stateManager.setState({ searchQuery: 'test' });
 
       expect(callback).toHaveBeenCalled();
     });
 
-    test('only calls callback for watched keys', async () => {
+    test('only calls callback for watched keys', () => {
       const callback = jest.fn();
       stateManager.subscribe(callback, ['searchQuery']);
 
-      await stateManager.setState({ currentFilter: 'pr' });
+      stateManager.setState({ currentFilter: 'pr' });
       expect(callback).not.toHaveBeenCalled();
 
-      await stateManager.setState({ searchQuery: 'test' });
+      stateManager.setState({ searchQuery: 'test' });
       expect(callback).toHaveBeenCalled();
     });
 
-    test('unsubscribe removes callback', async () => {
+    test('unsubscribe removes callback', () => {
       const callback = jest.fn();
       const unsubscribe = stateManager.subscribe(callback);
 
       unsubscribe();
-      await stateManager.setState({ searchQuery: 'test' });
+      stateManager.setState({ searchQuery: 'test' });
 
       expect(callback).not.toHaveBeenCalled();
     });
 
-    test('handles callback errors gracefully', async () => {
+    test('handles callback errors gracefully', () => {
       allowUnexpectedConsole('error');
       const errorCallback = jest.fn(() => {
         throw new Error('Test error');
@@ -436,7 +279,7 @@ describe('state-manager', () => {
       stateManager.subscribe(errorCallback);
       stateManager.subscribe(goodCallback);
 
-      await stateManager.setState({ searchQuery: 'test' });
+      stateManager.setState({ searchQuery: 'test' });
 
       expect(goodCallback).toHaveBeenCalled();
     });
@@ -469,8 +312,7 @@ describe('state-manager', () => {
         colorTheme: 'graphite',
         itemExpiryHours: null,
         markReadOnSnooze: false,
-        allowUnlimitedRepos: false,
-        lastCheck: 0
+        allowUnlimitedRepos: false
       });
 
       await Promise.all([firstInitialize, secondInitialize]);
@@ -491,53 +333,37 @@ describe('state-manager', () => {
     });
   });
 
-  describe('setState and reset', () => {
+  describe('setState', () => {
     beforeEach(() => {
       stateManager.initialized = true;
     });
 
-    test('supports functional updater callbacks', async () => {
-      await stateManager.setState((currentState) => ({
+    test('supports functional updater callbacks', () => {
+      stateManager.setState((currentState) => ({
         ...currentState,
         searchQuery: `${currentState.searchQuery}react`
-      }), { persist: false });
+      }));
 
       expect(stateManager.getState('searchQuery')).toBe('react');
     });
 
-    test('skips persistence when persist is false', async () => {
-      await stateManager.setState({ searchQuery: 'offline' }, { persist: false });
+    test('never writes what is shown back to storage', () => {
+      stateManager.setState({
+        allActivities: [], readItems: [], pinnedRepos: [], collapsedRepos: new Set(), theme: 'light', watchedRepos: []
+      });
 
       expect(chrome.storage.sync.set).not.toHaveBeenCalled();
       expect(chrome.storage.local.set).not.toHaveBeenCalled();
       expect(mockSetWatchedRepos).not.toHaveBeenCalled();
     });
 
-    test('skips subscriber notifications when notify is false', async () => {
+    test('skips subscriber notifications when notify is false', () => {
       const callback = jest.fn();
       stateManager.subscribe(callback);
 
-      await stateManager.setState({ searchQuery: 'silent' }, { persist: false, notify: false });
+      stateManager.setState({ searchQuery: 'silent' }, { notify: false });
 
       expect(callback).not.toHaveBeenCalled();
-    });
-
-    test('resets only the requested keys', async () => {
-      stateManager.state.theme = 'dark';
-      stateManager.state.collapsedRepos = new Set(['facebook/react']);
-      stateManager.state.searchQuery = 'keep-me';
-
-      await stateManager.reset(['theme', 'collapsedRepos']);
-
-      expect(stateManager.getState('theme')).toBe('system');
-      expect(stateManager.getState('collapsedRepos')).toEqual(new Set());
-      expect(stateManager.getState('searchQuery')).toBe('keep-me');
-    });
-
-    test('rejects when persistence hits a storage error', async () => {
-      chrome.runtime.lastError = { message: 'sync failed' };
-
-      await expect(stateManager.setState({ theme: 'dark' })).rejects.toThrow('sync failed');
     });
   });
 });

@@ -1,12 +1,7 @@
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { waitFor } from './wait-for.js';
 
 // Mock dependencies
-jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
-  getAuthSession: jest.fn(() => Promise.resolve({ accessToken: 'fake-token', scopes: ['repo', 'read:user'] })),
-  getSyncItem: jest.fn(() => Promise.resolve(false)),
-  setWatchedRepos: jest.fn(() => Promise.resolve())
-}));
-
 jest.unstable_mockModule('../shared/sanitize.js', () => ({
   escapeHtml: jest.fn((text) => text),
   unescapeHtml: jest.fn((text) => text)
@@ -22,7 +17,8 @@ jest.unstable_mockModule('../shared/icons.js', () => ({
   createSvg: jest.fn(() => '<svg></svg>')
 }));
 
-const { getAuthSession, getSyncItem, setWatchedRepos } = await import('../shared/storage-helpers.js');
+const { clearAuthSession, setAuthSession } = await import('../shared/storage-helpers.js');
+const { useFakeStorage } = await import('./fake-storage.js');
 const {
   openImportModal,
   closeImportModal,
@@ -34,8 +30,9 @@ const {
 describe('import-controller', () => {
   let modal, modalTitle, loadingState, reposList, errorState, errorMessage;
   let reposContainer, repoCount, repoSearch, selectedCount, confirmBtn, closeBtn;
+  let storage;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     // Reset mocks
     jest.clearAllMocks();
 
@@ -112,14 +109,8 @@ describe('import-controller', () => {
 
     document.body.appendChild(modal);
 
-    // Mock chrome.storage for browser-only access paths
-    global.chrome = {
-      storage: {
-        sync: {
-          set: jest.fn(() => Promise.resolve())
-        }
-      }
-    };
+    storage = useFakeStorage();
+    await setAuthSession({ accessToken: 'fake-token', scopes: ['repo', 'read:user'] });
 
     // Mock fetch
     global.fetch = jest.fn();
@@ -127,7 +118,7 @@ describe('import-controller', () => {
 
   describe('openImportModal', () => {
     test('does not open modal if no GitHub connection is available', async () => {
-      getAuthSession.mockResolvedValueOnce(null);
+      await clearAuthSession();
 
       await openImportModal('starred', []);
 
@@ -151,7 +142,7 @@ describe('import-controller', () => {
       [['repo', 'read:user'], 'No repositories found in your account yet.'],
       [['read:user'], 'No public repositories found.']
     ])('explains an empty list for the scopes %j', async (scopes, message) => {
-      getAuthSession.mockResolvedValueOnce({ accessToken: 'fake-token', scopes });
+      await setAuthSession({ accessToken: 'fake-token', scopes });
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
@@ -204,7 +195,7 @@ describe('import-controller', () => {
 
       openImportModal('starred', []);
 
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
 
       expect(loadingState.classList.contains('hidden')).toBe(false);
       expect(reposList.classList.contains('hidden')).toBe(true);
@@ -493,114 +484,69 @@ describe('import-controller', () => {
   });
 
   describe('importSelectedRepos', () => {
-    test('imports selected repos and adds to watched list', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo1","description":"Test"}'>Repo 1</li>
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo2","description":"Test 2"}'>Repo 2</li>
-      `;
+    const watch = (fullName) => ({ fullName, addedAt: '2026-01-01T00:00:00.000Z' });
+    const getNames = () => (storage.local.read().watchedRepos ?? []).map(({ fullName }) => fullName);
+    const showRepos = (...repos) => {
+      reposContainer.innerHTML = repos.map(({ fullName, classes = 'selected' }) => (
+        `<li class="repo-item import-variant ${classes}" data-repo='${JSON.stringify({ fullName, description: 'Test' })}'></li>`
+      )).join('');
+    };
 
-      const watchedRepos = [];
-      const onReposAdded = jest.fn();
-
-      await importSelectedRepos(watchedRepos, onReposAdded);
-
-      expect(watchedRepos.length).toBe(2);
-      expect(watchedRepos[0].fullName).toBe('owner/repo1');
-      expect(watchedRepos[1].fullName).toBe('owner/repo2');
-      expect(watchedRepos[0].addedAt).toBeDefined();
-    });
-
-    test('calls onReposAdded callback', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo1"}'>Repo 1</li>
-      `;
-
-      const watchedRepos = [];
-      const onReposAdded = jest.fn();
-
-      await importSelectedRepos(watchedRepos, onReposAdded);
-
-      expect(onReposAdded).toHaveBeenCalled();
-    });
-
-    test('saves to sync storage helper', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo1"}'>Repo 1</li>
-      `;
-
-      const watchedRepos = [];
-
-      await importSelectedRepos(watchedRepos);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith(
-        expect.arrayContaining([
-          expect.objectContaining({ fullName: 'owner/repo1' })
-        ])
-      );
-    });
-
-    test('does nothing when no repos selected', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant">Not Selected</li>
-      `;
-
-      const watchedRepos = [];
-
-      await importSelectedRepos(watchedRepos);
-
-      expect(watchedRepos.length).toBe(0);
-      expect(setWatchedRepos).not.toHaveBeenCalled();
-    });
-
-    test('excludes already-added repos from import', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo1"}'>Repo 1</li>
-        <li class="repo-item import-variant selected already-added" data-repo='{"fullName":"owner/repo2"}'>Repo 2</li>
-      `;
-
-      const watchedRepos = [];
-
-      await importSelectedRepos(watchedRepos);
-
-      expect(watchedRepos.length).toBe(1);
-      expect(watchedRepos[0].fullName).toBe('owner/repo1');
-    });
-
-    test('closes modal after import', async () => {
+    test('adds the selected repositories to the saved list', async () => {
+      await storage.local.set({ watchedRepos: [watch('octo/before')] });
+      showRepos({ fullName: 'octo/one' }, { fullName: 'octo/two' }, { fullName: 'octo/three', classes: '' });
       modal.classList.add('show');
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo1"}'>Repo 1</li>
-      `;
+      const onReposAdded = jest.fn();
+      await importSelectedRepos(onReposAdded);
 
-      await importSelectedRepos([], null);
-
+      expect(getNames()).toEqual(['octo/before', 'octo/one', 'octo/two']);
+      expect(storage.local.read().watchedRepos[1]).toEqual(expect.objectContaining({
+        description: 'Test',
+        addedAt: expect.any(String)
+      }));
+      expect(onReposAdded.mock.calls[0][0].map(({ fullName }) => fullName)).toEqual(getNames());
       expect(modal.classList.contains('show')).toBe(false);
     });
 
-    test('does not mutate watched repos when the storage write fails', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo1","description":"Test"}'>Repo 1</li>
-      `;
-      setWatchedRepos.mockRejectedValueOnce(new Error('Storage quota exceeded. Please clear old data.'));
+    test('skips repositories that were added in the meantime', async () => {
+      await storage.local.set({ watchedRepos: [watch('octo/one')] });
+      showRepos({ fullName: 'Octo/One' }, { fullName: 'octo/two' }, { fullName: 'octo/old', classes: 'selected already-added' });
+      await importSelectedRepos();
 
-      const watchedRepos = [];
-
-      await expect(importSelectedRepos(watchedRepos)).rejects.toThrow('Storage quota exceeded');
-      expect(watchedRepos).toEqual([]);
+      expect(getNames()).toEqual(['octo/one', 'octo/two']);
     });
 
-    test('rejects imports that exceed the repository limit when unlimited is off', async () => {
-      reposContainer.innerHTML = `
-        <li class="repo-item import-variant selected" data-repo='{"fullName":"owner/repo51"}'>Repo 51</li>
-      `;
-      getSyncItem.mockResolvedValueOnce(false);
+    test('does nothing without a selection', async () => {
+      showRepos({ fullName: 'octo/one', classes: '' });
+      const onReposAdded = jest.fn();
+      await importSelectedRepos(onReposAdded);
 
-      const watchedRepos = Array.from({ length: 50 }, (_, index) => ({
-        fullName: `owner/repo${index + 1}`
-      }));
+      expect(storage.local.read().watchedRepos).toBeUndefined();
+      expect(onReposAdded).not.toHaveBeenCalled();
+    });
 
-      await expect(importSelectedRepos(watchedRepos)).rejects.toThrow('Import would exceed the 50 repository limit');
-      expect(setWatchedRepos).not.toHaveBeenCalled();
+    test('stays open and adds nothing when saving fails', async () => {
+      showRepos({ fullName: 'octo/one' });
+      modal.classList.add('show');
+      storage.local.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+      const onReposAdded = jest.fn();
+
+      await expect(importSelectedRepos(onReposAdded)).rejects.toThrow('Storage quota exceeded');
+      expect(onReposAdded).not.toHaveBeenCalled();
+      expect(modal.classList.contains('show')).toBe(true);
+    });
+
+    test('adds none when not all of them fit, unless the limit is off', async () => {
+      const full = Array.from({ length: 49 }, (_, index) => watch(`octo/repo${index}`));
+      await storage.local.set({ watchedRepos: full });
+      showRepos({ fullName: 'octo/one' }, { fullName: 'octo/two' });
+
+      await expect(importSelectedRepos()).rejects.toThrow('Import would exceed the 50 repository limit. Select 1 or fewer');
+      expect(getNames()).toHaveLength(49);
+
+      await storage.sync.set({ allowUnlimitedRepos: true });
+      await importSelectedRepos();
+      expect(getNames()).toHaveLength(51);
     });
   });
 

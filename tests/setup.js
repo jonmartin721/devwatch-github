@@ -4,6 +4,19 @@ import { inspect, TextDecoder, TextEncoder } from 'node:util';
 import '@testing-library/jest-dom';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
 
+// jsdom has no Web Locks. This one makes tasks wait for each other, like Chrome does.
+function createFakeLocks() {
+  const queues = new Map();
+
+  return {
+    request: (name, task) => {
+      const result = (queues.get(name) ?? Promise.resolve()).then(() => task());
+      queues.set(name, result.catch(() => {}));
+      return result;
+    }
+  };
+}
+
 function createStorageArea() {
   return {
     get: jest.fn((keys, callback) => {
@@ -27,17 +40,23 @@ Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: tr
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
 global.indexedDB = createFakeIndexedDB();
+Object.defineProperty(navigator, 'locks', { value: createFakeLocks(), configurable: true });
 
 // Mock Chrome APIs globally
 global.chrome = {
   storage: {
     local: createStorageArea(),
     sync: createStorageArea(),
-    session: createStorageArea()
+    session: createStorageArea(),
+    onChanged: {
+      addListener: jest.fn(),
+      removeListener: jest.fn()
+    }
   },
   runtime: {
     sendMessage: jest.fn(),
     openOptionsPage: jest.fn(),
+    getPlatformInfo: jest.fn(),
     lastError: null,
     onInstalled: {
       addListener: jest.fn()

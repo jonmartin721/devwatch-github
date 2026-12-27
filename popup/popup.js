@@ -2,7 +2,6 @@ import { applyTheme, applyColorTheme, DEFAULT_THEME } from '../shared/utils.js';
 import { getSyncItem, getWatchedRepos } from '../shared/storage-helpers.js';
 import { showError } from '../shared/error-handler.js';
 import {
-  isOffline,
   showOfflineStatus,
   setupOfflineListeners
 } from '../shared/offline-manager.js';
@@ -60,7 +59,17 @@ async function initializePopup() {
     // Setup state change subscription
     subscribe((currentState, previousState) => {
       // Re-render activities when relevant state changes
-      const relevantKeys = ['allActivities', 'currentFilter', 'searchQuery', 'showArchive', 'readItems', 'collapsedRepos', 'pinnedRepos'];
+      const relevantKeys = [
+        'allActivities',
+        'currentFilter',
+        'searchQuery',
+        'showArchive',
+        'readItems',
+        'mutedRepos',
+        'snoozedRepos',
+        'collapsedRepos',
+        'pinnedRepos'
+      ];
       const hasRelevantChanges = relevantKeys.some(key => currentState[key] !== previousState[key]);
 
       if (hasRelevantChanges) {
@@ -166,6 +175,11 @@ async function loadActivities(options = {}) {
   const watchedRepos = await getWatchedRepos();
   watchedRepoNames = watchedRepos.map(repo => repo.fullName);
   updateRepoCount();
+
+  // The loading message replaces the list, so its cache no longer matches
+  if (activityRenderer && !options.skipLoadingIndicator) {
+    activityRenderer.lastRenderedData = null;
+  }
 
   await loadActivitiesController(() => renderActivities(), options);
 }
@@ -309,18 +323,6 @@ function setupOfflineHandlers() {
       showOfflineStatus('errorMessage', true);
     }
   );
-
-  // Store original handleRefresh for offline-aware handling
-  const originalHandleRefresh = window.handleRefresh || handleRefresh;
-
-  // Override handleRefresh with offline check
-  window.handleRefresh = async function() {
-    if (isOffline()) {
-      showError('errorMessage', new Error('Cannot refresh while offline'), null, { action: 'refresh activities' }, 3000);
-      return;
-    }
-    return originalHandleRefresh.call(this);
-  };
 }
 
 // Export functions for testing
