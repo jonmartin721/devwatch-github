@@ -195,6 +195,23 @@ describe('settings page, preferences', () => {
   });
 });
 
+describe('settings page, activity switches', () => {
+  test('follow choices made in setup while the page is open', async () => {
+    await openSettings();
+    expect(byId('notifyIssues').checked).toBe(true);
+
+    await storage.sync.set({
+      filters: { prs: true, issues: true, releases: false },
+      notifications: { prs: true, issues: false, releases: false }
+    });
+
+    await waitFor(() => expect(byId('notifyIssues').checked).toBe(false));
+    expect(byId('notifyPrs').checked).toBe(true);
+    expect(byId('filterReleases').checked).toBe(false);
+    expect(byId('notifyReleases').disabled).toBe(true);
+  });
+});
+
 describe('settings page, repository switches', () => {
   test('muting and pinning keep changes from another page', async () => {
     await openSettings({ local: { watchedRepos: [watch('octo/one')] } });

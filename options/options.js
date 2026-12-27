@@ -79,7 +79,7 @@ if (typeof document !== 'undefined') {
     setupEventListeners();
     setupThemeListener();
     setupSnoozedReposAutoRefresh();
-    setupRepoListAutoRefresh();
+    setupStoredSettingsAutoRefresh();
 
     // Handle URL parameters for enhanced navigation
     handleUrlParameters();
@@ -1421,12 +1421,17 @@ function renderReleaseInlineMarkdown(text) {
 }
 
 // The popup, the service worker and other computers change these too
-function setupRepoListAutoRefresh() {
+function setupStoredSettingsAutoRefresh() {
   if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) {
     return;
   }
 
-  chrome.storage.onChanged.addListener((changes, areaName) => {
+  chrome.storage.onChanged.addListener(async (changes, areaName) => {
+    if (areaName === 'sync' && (changes.filters || changes.notifications)) {
+      applyCategorySettingsToOptions(await getSettings());
+      updateNotificationToggleStates();
+    }
+
     if (areaName === 'local' && changes.watchedRepos) {
       state.watchedRepos = normalizeWatchedRepos(changes.watchedRepos.newValue);
     } else if (areaName === 'sync' && (changes.mutedRepos || changes.pinnedRepos)) {
