@@ -173,6 +173,31 @@ describe('GitHub OAuth helpers', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('waits as long as GitHub asks when it checks too often', async () => {
+    jest.useFakeTimers();
+    try {
+      const { pollForGitHubAccessToken } = await import('../shared/auth.js');
+      const answers = [
+        { error: 'slow_down', interval: 25 },
+        { error: 'slow_down' },
+        { access_token: 'gho_test' }
+      ];
+      global.fetch.mockImplementation(async () => ({ ok: true, text: async () => JSON.stringify(answers.shift()) }));
+      const poll = pollForGitHubAccessToken({ deviceCode: 'device', expiresIn: 900, interval: 5 });
+
+      await jest.advanceTimersByTimeAsync(24000);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(29000);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(1000);
+      expect((await poll).accessToken).toBe('gho_test');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('fetches the authenticated GitHub user with bearer auth', async () => {
     const { fetchGitHubUser } = await import('../shared/auth.js');
 

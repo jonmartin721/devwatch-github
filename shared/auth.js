@@ -250,7 +250,7 @@ export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
         await waitFor(intervalMs, signal);
         continue;
       case 'slow_down':
-        intervalMs += 5000;
+        intervalMs = Math.max(intervalMs + 5000, (data.interval ?? 0) * 1000);
         await waitFor(intervalMs, signal);
         continue;
       case 'access_denied':
