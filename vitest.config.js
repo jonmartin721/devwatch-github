@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.js'],
-    setupFiles: ['tests/setup.js'],
+    setupFiles: ['tests/support/setup.js'],
     coverage: {
       reporter: ['text', 'lcov'],
       include: ['background.js', 'options/**/*.js', 'popup/**/*.js', 'shared/**/*.js'],
