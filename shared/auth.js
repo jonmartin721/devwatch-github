@@ -21,8 +21,8 @@ function buildFormBody(params) {
 
 function getOAuthHeaders() {
   return {
-    'Accept': 'application/json',
-    'Content-Type': 'application/x-www-form-urlencoded'
+    Accept: 'application/json',
+    'Content-Type': 'application/x-www-form-urlencoded',
   };
 }
 
@@ -77,7 +77,7 @@ function waitFor(ms, signal) {
 function normalizeScopes(scopeValue = '') {
   return String(scopeValue)
     .split(/[,\s]+/)
-    .map(scope => scope.trim())
+    .map((scope) => scope.trim())
     .filter(Boolean);
 }
 
@@ -137,8 +137,8 @@ async function requireGitHubOAuthClientId() {
 
 export function createOAuthHeaders(accessToken) {
   return {
-    'Authorization': `Bearer ${accessToken}`,
-    'Accept': 'application/vnd.github.v3+json'
+    Authorization: `Bearer ${accessToken}`,
+    Accept: 'application/vnd.github.v3+json',
   };
 }
 
@@ -155,7 +155,7 @@ export function createGitHubAuthSession(tokenData, user) {
     grantedAt: now,
     expiresIn: tokenData.expiresIn ?? null,
     refreshToken: tokenData.refreshToken ?? null,
-    refreshTokenExpiresIn: tokenData.refreshTokenExpiresIn ?? null
+    refreshTokenExpiresIn: tokenData.refreshTokenExpiresIn ?? null,
   };
 }
 
@@ -193,7 +193,7 @@ export function createSignInRunner() {
       controller?.abort();
       // Whoever started the sign-in handles its errors
       await finished?.catch(() => {});
-    }
+    },
   };
 }
 
@@ -205,9 +205,9 @@ export async function requestGitHubDeviceCode({ includePrivate = false, signal }
     headers: getOAuthHeaders(),
     body: buildFormBody({
       client_id: clientId,
-      scope: getScopeString(includePrivate)
+      scope: getScopeString(includePrivate),
     }),
-    signal
+    signal,
   });
 
   const data = await parseOAuthResponse(response);
@@ -226,12 +226,15 @@ export async function requestGitHubDeviceCode({ includePrivate = false, signal }
     verificationUri: data.verification_uri || OAUTH_CONFIG.DEVICE_VERIFY_URL,
     verificationUriComplete: data.verification_uri_complete || null,
     expiresIn: data.expires_in,
-    interval: data.interval ?? 5
+    interval: data.interval ?? 5,
   };
 }
 
 export function openGitHubDevicePage(deviceCodeData) {
-  const targetUrl = deviceCodeData.verificationUriComplete || deviceCodeData.verificationUri || OAUTH_CONFIG.DEVICE_VERIFY_URL;
+  const targetUrl =
+    deviceCodeData.verificationUriComplete ||
+    deviceCodeData.verificationUri ||
+    OAUTH_CONFIG.DEVICE_VERIFY_URL;
 
   if (!isValidGitHubAuthUrl(targetUrl)) {
     throw createOAuthError(
@@ -250,14 +253,14 @@ export function openGitHubDevicePage(deviceCodeData) {
 export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
   const clientId = await requireGitHubOAuthClientId();
   const { signal, onPoll } = options;
-  const expiresAt = deviceCodeData.expiresAt ?? (Date.now() + ((deviceCodeData.expiresIn ?? 900) * 1000));
+  const expiresAt = deviceCodeData.expiresAt ?? Date.now() + (deviceCodeData.expiresIn ?? 900) * 1000;
   let intervalMs = (deviceCodeData.interval ?? 5) * 1000;
 
   while (Date.now() < expiresAt) {
     onPoll?.({
       expiresAt,
       intervalMs,
-      remainingMs: Math.max(0, expiresAt - Date.now())
+      remainingMs: Math.max(0, expiresAt - Date.now()),
     });
 
     const response = await fetch(OAUTH_CONFIG.ACCESS_TOKEN_URL, {
@@ -266,9 +269,9 @@ export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
       body: buildFormBody({
         client_id: clientId,
         device_code: deviceCodeData.deviceCode,
-        grant_type: 'urn:ietf:params:oauth:grant-type:device_code'
+        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
       }),
-      signal
+      signal,
     });
 
     const data = await parseOAuthResponse(response);
@@ -280,7 +283,7 @@ export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
         scopes: normalizeScopes(data.scope),
         refreshToken: data.refresh_token || null,
         refreshTokenExpiresIn: data.refresh_token_expires_in ?? null,
-        expiresIn: data.expires_in ?? null
+        expiresIn: data.expires_in ?? null,
       };
     }
 
@@ -311,12 +314,12 @@ export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
 export async function fetchGitHubUser(accessToken, { signal } = {}) {
   const response = await fetch(`${API_CONFIG.GITHUB_API_BASE}/user`, {
     headers: createOAuthHeaders(accessToken),
-    signal
+    signal,
   });
 
   if (!response.ok) {
     throw createOAuthError('Could not load the GitHub account after sign-in.', 'user_fetch_failed', {
-      status: response.status
+      status: response.status,
     });
   }
 
@@ -326,7 +329,7 @@ export async function fetchGitHubUser(accessToken, { signal } = {}) {
 export async function completeGitHubDeviceAuth(options = {}) {
   const deviceCodeData = await requestGitHubDeviceCode({
     includePrivate: options.includePrivate,
-    signal: options.signal
+    signal: options.signal,
   });
 
   options.onCode?.(deviceCodeData);
@@ -334,7 +337,7 @@ export async function completeGitHubDeviceAuth(options = {}) {
 
   const tokenData = await pollForGitHubAccessToken(deviceCodeData, {
     signal: options.signal,
-    onPoll: options.onPoll
+    onPoll: options.onPoll,
   });
   const user = await fetchGitHubUser(tokenData.accessToken, { signal: options.signal });
 
@@ -342,6 +345,6 @@ export async function completeGitHubDeviceAuth(options = {}) {
     deviceCodeData,
     tokenData,
     user,
-    authSession: createGitHubAuthSession(tokenData, user)
+    authSession: createGitHubAuthSession(tokenData, user),
   };
 }

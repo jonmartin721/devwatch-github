@@ -7,15 +7,15 @@ const mockSyncGet = jest.fn((keys, callback) => callback({}));
 global.chrome = {
   storage: {
     local: {
-      get: mockLocalGet
+      get: mockLocalGet,
     },
     sync: {
-      get: mockSyncGet
-    }
+      get: mockSyncGet,
+    },
   },
   tabs: {
-    create: mockCreateTab
-  }
+    create: mockCreateTab,
+  },
 };
 
 describe('running one sign-in at a time', () => {
@@ -32,7 +32,7 @@ describe('running one sign-in at a time', () => {
       steps.push('saved');
     });
     const cancel = runner.cancel().then(() => steps.push('cancelled'));
-    await new Promise(resolve => setTimeout(resolve));
+    await new Promise((resolve) => setTimeout(resolve));
     expect(steps).toEqual([]);
 
     finishSaving();
@@ -45,10 +45,11 @@ describe('running one sign-in at a time', () => {
     const { createSignInRunner } = await import('../shared/auth.js');
     const runner = createSignInRunner();
     const signals = [];
-    const waitForStop = signal => new Promise((resolve) => {
-      signals.push(signal);
-      signal.addEventListener('abort', resolve);
-    });
+    const waitForStop = (signal) =>
+      new Promise((resolve) => {
+        signals.push(signal);
+        signal.addEventListener('abort', resolve);
+      });
 
     const first = runner.run(waitForStop);
     const second = runner.run(waitForStop);
@@ -66,7 +67,9 @@ describe('GitHub OAuth helpers', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     global.fetch = jest.fn();
-    mockLocalGet.mockImplementation((keys, callback) => callback({ githubOAuthClientId: 'Iv1.test-client-id' }));
+    mockLocalGet.mockImplementation((keys, callback) =>
+      callback({ githubOAuthClientId: 'Iv1.test-client-id' })
+    );
     mockSyncGet.mockImplementation((keys, callback) => callback({}));
   });
 
@@ -75,14 +78,17 @@ describe('GitHub OAuth helpers', () => {
 
     global.fetch.mockResolvedValueOnce({
       ok: true,
-      text: () => Promise.resolve(JSON.stringify({
-        device_code: 'device-code',
-        user_code: 'ABCD-EFGH',
-        verification_uri: 'https://github.com/login/device',
-        verification_uri_complete: 'https://github.com/login/device?user_code=ABCD-EFGH',
-        expires_in: 900,
-        interval: 5
-      }))
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            device_code: 'device-code',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://github.com/login/device',
+            verification_uri_complete: 'https://github.com/login/device?user_code=ABCD-EFGH',
+            expires_in: 900,
+            interval: 5,
+          })
+        ),
     });
 
     const result = await requestGitHubDeviceCode();
@@ -93,23 +99,23 @@ describe('GitHub OAuth helpers', () => {
       verificationUri: 'https://github.com/login/device',
       verificationUriComplete: 'https://github.com/login/device?user_code=ABCD-EFGH',
       expiresIn: 900,
-      interval: 5
+      interval: 5,
     });
     expect(global.fetch).toHaveBeenCalledWith(
       'https://github.com/login/device/code',
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({
-          'Accept': 'application/json'
+          Accept: 'application/json',
         }),
-        body: expect.stringContaining('client_id=Iv1.test-client-id')
+        body: expect.stringContaining('client_id=Iv1.test-client-id'),
       })
     );
   });
 
   it.each([
     ['leaves private repositories out by default', undefined, 'read:user'],
-    ['asks for private repositories when they are included', { includePrivate: true }, 'repo read:user']
+    ['asks for private repositories when they are included', { includePrivate: true }, 'repo read:user'],
   ])('%s', async (_name, options, scope) => {
     const { requestGitHubDeviceCode } = await import('../shared/auth.js');
     global.fetch.mockResolvedValueOnce({ ok: true, text: () => Promise.resolve('{}') });
@@ -126,7 +132,7 @@ describe('GitHub OAuth helpers', () => {
     [{ accessToken: 'token', scopes: [] }, false],
     [{ accessToken: 'token', scopes: ['read:user'] }, false],
     [{ accessToken: 'token', scopes: ['public_repo'] }, false],
-    [{ accessToken: 'token', scopes: ['repo', 'read:user'] }, true]
+    [{ accessToken: 'token', scopes: ['repo', 'read:user'] }, true],
   ])('reads private repository access from the granted scopes of %j', async (session, expected) => {
     const { hasPrivateRepoAccess } = await import('../shared/auth.js');
 
@@ -140,13 +146,16 @@ describe('GitHub OAuth helpers', () => {
 
     global.fetch.mockResolvedValueOnce({
       ok: true,
-      text: () => Promise.resolve(JSON.stringify({
-        device_code: 'device-code',
-        user_code: 'ABCD-EFGH',
-        verification_uri: 'https://github.com/login/device',
-        expires_in: 900,
-        interval: 5
-      }))
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            device_code: 'device-code',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://github.com/login/device',
+            expires_in: 900,
+            interval: 5,
+          })
+        ),
     });
 
     await requestGitHubDeviceCode();
@@ -154,7 +163,7 @@ describe('GitHub OAuth helpers', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       'https://github.com/login/device/code',
       expect.objectContaining({
-        body: expect.stringContaining('client_id=Ov23li7Mi1dWEgmZTOzB')
+        body: expect.stringContaining('client_id=Ov23li7Mi1dWEgmZTOzB'),
       })
     );
   });
@@ -164,20 +173,22 @@ describe('GitHub OAuth helpers', () => {
 
     openGitHubDevicePage({
       verificationUri: 'https://github.com/login/device',
-      verificationUriComplete: 'https://github.com/login/device?user_code=ABCD-EFGH'
+      verificationUriComplete: 'https://github.com/login/device?user_code=ABCD-EFGH',
     });
 
     expect(mockCreateTab).toHaveBeenCalledWith({
-      url: 'https://github.com/login/device?user_code=ABCD-EFGH'
+      url: 'https://github.com/login/device?user_code=ABCD-EFGH',
     });
   });
 
   it('rejects unexpected verification URLs', async () => {
     const { openGitHubDevicePage } = await import('../shared/auth.js');
 
-    expect(() => openGitHubDevicePage({
-      verificationUri: 'https://evil.example/login/device'
-    })).toThrow('unexpected verification URL');
+    expect(() =>
+      openGitHubDevicePage({
+        verificationUri: 'https://evil.example/login/device',
+      })
+    ).toThrow('unexpected verification URL');
     expect(mockCreateTab).not.toHaveBeenCalled();
   });
 
@@ -187,23 +198,29 @@ describe('GitHub OAuth helpers', () => {
     global.fetch
       .mockResolvedValueOnce({
         ok: true,
-        text: () => Promise.resolve(JSON.stringify({
-          error: 'authorization_pending'
-        }))
+        text: () =>
+          Promise.resolve(
+            JSON.stringify({
+              error: 'authorization_pending',
+            })
+          ),
       })
       .mockResolvedValueOnce({
         ok: true,
-        text: () => Promise.resolve(JSON.stringify({
-          access_token: 'oauth-token',
-          token_type: 'bearer',
-          scope: 'repo read:user'
-        }))
+        text: () =>
+          Promise.resolve(
+            JSON.stringify({
+              access_token: 'oauth-token',
+              token_type: 'bearer',
+              scope: 'repo read:user',
+            })
+          ),
       });
 
     const result = await pollForGitHubAccessToken({
       deviceCode: 'device-code',
       expiresIn: 900,
-      interval: 0
+      interval: 0,
     });
 
     expect(result).toEqual({
@@ -212,7 +229,7 @@ describe('GitHub OAuth helpers', () => {
       scopes: ['repo', 'read:user'],
       refreshToken: null,
       refreshTokenExpiresIn: null,
-      expiresIn: null
+      expiresIn: null,
     });
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
@@ -224,9 +241,12 @@ describe('GitHub OAuth helpers', () => {
       const answers = [
         { error: 'slow_down', interval: 25 },
         { error: 'slow_down' },
-        { access_token: 'gho_test' }
+        { access_token: 'gho_test' },
       ];
-      global.fetch.mockImplementation(async () => ({ ok: true, text: async () => JSON.stringify(answers.shift()) }));
+      global.fetch.mockImplementation(async () => ({
+        ok: true,
+        text: async () => JSON.stringify(answers.shift()),
+      }));
       const poll = pollForGitHubAccessToken({ deviceCode: 'device', expiresIn: 900, interval: 5 });
 
       await jest.advanceTimersByTimeAsync(24000);
@@ -247,7 +267,7 @@ describe('GitHub OAuth helpers', () => {
 
     global.fetch.mockResolvedValueOnce({
       ok: true,
-      json: () => Promise.resolve({ login: 'octocat', id: 1 })
+      json: () => Promise.resolve({ login: 'octocat', id: 1 }),
     });
 
     const result = await fetchGitHubUser('oauth-token');
@@ -257,8 +277,8 @@ describe('GitHub OAuth helpers', () => {
       'https://api.github.com/user',
       expect.objectContaining({
         headers: expect.objectContaining({
-          'Authorization': 'Bearer oauth-token'
-        })
+          Authorization: 'Bearer oauth-token',
+        }),
       })
     );
   });

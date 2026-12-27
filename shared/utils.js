@@ -29,7 +29,7 @@ function updateThemeCache(updates) {
 
   let cachedPreferences = {
     theme: DEFAULT_THEME,
-    colorTheme: DEFAULT_COLOR_THEME
+    colorTheme: DEFAULT_COLOR_THEME,
   };
 
   try {
@@ -39,7 +39,7 @@ function updateThemeCache(updates) {
       if (parsedValue && typeof parsedValue === 'object') {
         cachedPreferences = {
           ...cachedPreferences,
-          ...parsedValue
+          ...parsedValue,
         };
       }
     }
@@ -48,10 +48,13 @@ function updateThemeCache(updates) {
   }
 
   try {
-    localStorage.setItem(THEME_CACHE_KEY, JSON.stringify({
-      ...cachedPreferences,
-      ...updates
-    }));
+    localStorage.setItem(
+      THEME_CACHE_KEY,
+      JSON.stringify({
+        ...cachedPreferences,
+        ...updates,
+      })
+    );
   } catch {
     // Ignore localStorage write failures. Live theme application still succeeds.
   }
@@ -100,10 +103,7 @@ export function applyColorTheme(colorTheme) {
  * @returns {string} Formatted date
  */
 export function formatDate(dateString, options = {}) {
-  const {
-    verbose = false,
-    includeMinutes = true
-  } = options;
+  const { verbose = false, includeMinutes = true } = options;
 
   const date = new Date(dateString);
   const now = new Date();
@@ -142,5 +142,3 @@ export function formatDate(dateString, options = {}) {
 export function formatDateVerbose(dateString) {
   return formatDate(dateString, { verbose: true });
 }
-
-

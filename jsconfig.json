@@ -9,15 +9,6 @@
     "skipLibCheck": true,
     "types": ["chrome", "jest"]
   },
-  "include": [
-    "background.js",
-    "popup/popup.js",
-    "options/options.js"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "tests",
-    "scripts"
-  ]
+  "include": ["background.js", "popup/popup.js", "options/options.js"],
+  "exclude": ["node_modules", "dist", "tests", "scripts"]
 }

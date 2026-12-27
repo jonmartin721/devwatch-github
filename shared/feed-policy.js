@@ -15,9 +15,9 @@ export function prepareActivitiesForStorage(
 ) {
   const normalizedExisting = Array.isArray(existingActivities) ? existingActivities : [];
   const normalizedIncoming = Array.isArray(newActivities) ? newActivities : [];
-  const seenIds = new Set(normalizedExisting.map(activity => activity.id));
+  const seenIds = new Set(normalizedExisting.map((activity) => activity.id));
 
-  const uniqueIncoming = normalizedIncoming.filter(activity => {
+  const uniqueIncoming = normalizedIncoming.filter((activity) => {
     if (!activity?.id || seenIds.has(activity.id)) {
       return false;
     }
@@ -49,40 +49,44 @@ export function filterVisibleActivities(
     currentFilter = 'all',
     searchQuery = '',
     showArchive = false,
-    readItems = []
+    readItems = [],
   } = {}
 ) {
   const readSet = new Set(Array.isArray(readItems) ? readItems : []);
   let filtered = Array.isArray(activities) ? [...activities] : [];
 
   if (excludedRepos.size > 0) {
-    filtered = filtered.filter(activity => !excludedRepos.has(activity.repo));
+    filtered = filtered.filter((activity) => !excludedRepos.has(activity.repo));
   }
 
   if (itemExpiryHours !== null && itemExpiryHours > 0) {
-    const expiryThreshold = Date.now() - (itemExpiryHours * 60 * 60 * 1000);
-    filtered = filtered.filter(activity => {
+    const expiryThreshold = Date.now() - itemExpiryHours * 60 * 60 * 1000;
+    filtered = filtered.filter((activity) => {
       const activityTime = new Date(activity.createdAt).getTime();
       return Number.isFinite(activityTime) && activityTime >= expiryThreshold;
     });
   }
 
   if (currentFilter !== 'all') {
-    filtered = filtered.filter(activity => activity.type === currentFilter);
+    filtered = filtered.filter((activity) => activity.type === currentFilter);
   }
 
-  filtered = filtered.filter(activity => showArchive ? readSet.has(activity.id) : !readSet.has(activity.id));
+  filtered = filtered.filter((activity) =>
+    showArchive ? readSet.has(activity.id) : !readSet.has(activity.id)
+  );
 
   if (searchQuery) {
     const normalizedQuery = searchQuery.toLowerCase();
-    filtered = filtered.filter(activity => {
+    filtered = filtered.filter((activity) => {
       const title = activity.title?.toLowerCase() || '';
       const description = activity.description?.toLowerCase() || '';
       const repo = activity.repo?.toLowerCase() || '';
 
-      return title.includes(normalizedQuery) ||
+      return (
+        title.includes(normalizedQuery) ||
         description.includes(normalizedQuery) ||
-        repo.includes(normalizedQuery);
+        repo.includes(normalizedQuery)
+      );
     });
   }
 
@@ -100,6 +104,6 @@ export function countUnreadActivities(activities = [], options = {}) {
     ...options,
     currentFilter: 'all',
     searchQuery: '',
-    showArchive: false
+    showArchive: false,
   }).length;
 }

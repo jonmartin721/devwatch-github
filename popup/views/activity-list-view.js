@@ -9,7 +9,7 @@ const EMPTY_FEED_MESSAGES = {
   all: 'No new activity',
   pr: 'No new pull requests',
   issue: 'No new issues',
-  release: 'No new releases'
+  release: 'No new releases',
 };
 
 function getArchiveBar(archivedCount) {
@@ -49,7 +49,11 @@ function getEmptyState(state, hasWatchedRepos) {
  * @param {Array} view.watchedRepoNames - Watched repository names in list order
  * @param {Object} actions - Callbacks for the feed's controls
  */
-export function renderActivities(activityRenderer, { collapsedRepos, pinnedRepos, watchedRepoNames }, actions) {
+export function renderActivities(
+  activityRenderer,
+  { collapsedRepos, pinnedRepos, watchedRepoNames },
+  actions
+) {
   const list = document.getElementById('activityList');
   const state = useState();
   const filtered = stateManager.getFilteredActivities();
@@ -77,7 +81,7 @@ export function renderActivities(activityRenderer, { collapsedRepos, pinnedRepos
     collapsedRepos,
     pinnedRepos,
     readItems: state.readItems,
-    watchedRepoNames
+    watchedRepoNames,
   });
 
   list.querySelector('.archive-bar')?.remove();
@@ -190,8 +194,7 @@ function attachEventListeners(list, actions) {
 
   // Add keyboard support for activity items (role="button")
   const keydownHandler = (e) => {
-    if (e.target.classList.contains('activity-item') &&
-        (e.key === 'Enter' || e.key === ' ')) {
+    if (e.target.classList.contains('activity-item') && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       openActivity(e.target);
     }
@@ -210,7 +213,7 @@ function attachEventListeners(list, actions) {
 
 function openActivity(activityItem) {
   // safelyOpenUrl rejects javascript: and data: URLs
-  safelyOpenUrl(activityItem.dataset.url).then(opened => {
+  safelyOpenUrl(activityItem.dataset.url).then((opened) => {
     if (!opened) {
       showError('errorMessage', new Error('Invalid URL detected'), null, { action: 'open link' }, 3000);
     }

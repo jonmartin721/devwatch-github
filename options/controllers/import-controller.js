@@ -1,10 +1,7 @@
 import { hasPrivateRepoAccess } from '../../shared/auth.js';
 import { STORAGE_CONFIG } from '../../shared/config.js';
 import { addWatchedRepos, getAuthSession } from '../../shared/storage-helpers.js';
-import {
-  fetchGitHubRepoSource,
-  getGitHubRepoSourceConfig
-} from '../../shared/github-repo-sources.js';
+import { fetchGitHubRepoSource, getGitHubRepoSourceConfig } from '../../shared/github-repo-sources.js';
 import { buildWatchedRepoRecord, getRepoFullName } from '../../shared/repo-service.js';
 import { escapeHtml, unescapeHtml } from '../../shared/sanitize.js';
 import { CHECK_ICON, createSvg } from '../../shared/icons.js';
@@ -16,12 +13,13 @@ let importModalState = {
   repos: [],
   filteredRepos: [],
   emptyState: '',
-  previousFocusElement: null
+  previousFocusElement: null,
 };
 
 // Focus trap utilities
 function getFocusableElements(container) {
-  const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const selector =
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   return Array.from(container.querySelectorAll(selector));
 }
 
@@ -70,7 +68,7 @@ export async function openImportModal(type, watchedRepos) {
   const modal = document.getElementById('importModal');
   const title = document.getElementById('importModalTitle');
   const sourceConfig = getGitHubRepoSourceConfig(type, {
-    includesPrivate: hasPrivateRepoAccess(authSession)
+    includesPrivate: hasPrivateRepoAccess(authSession),
   });
 
   title.textContent = sourceConfig.modalTitle;
@@ -94,14 +92,12 @@ export async function openImportModal(type, watchedRepos) {
     const repos = await fetchGitHubRepoSource(type, authSession.accessToken);
 
     const alreadyAdded = new Set(
-      (watchedRepos || [])
-        .map(repo => getRepoFullName(repo).toLowerCase())
-        .filter(Boolean)
+      (watchedRepos || []).map((repo) => getRepoFullName(repo).toLowerCase()).filter(Boolean)
     );
 
-    importModalState.repos = repos.map(repo => ({
+    importModalState.repos = repos.map((repo) => ({
       ...repo,
-      isAdded: alreadyAdded.has(repo.fullName.toLowerCase())
+      isAdded: alreadyAdded.has(repo.fullName.toLowerCase()),
     }));
 
     importModalState.filteredRepos = [...importModalState.repos];
@@ -113,7 +109,8 @@ export async function openImportModal(type, watchedRepos) {
   } catch (error) {
     document.getElementById('importLoadingState').classList.add('hidden');
     document.getElementById('importErrorState').classList.remove('hidden');
-    document.getElementById('importErrorMessage').textContent = error.message || 'Failed to fetch repositories';
+    document.getElementById('importErrorMessage').textContent =
+      error.message || 'Failed to fetch repositories';
   }
 }
 
@@ -144,7 +141,8 @@ function renderImportReposList() {
   countEl.textContent = importModalState.filteredRepos.length;
 
   if (importModalState.filteredRepos.length === 0) {
-    const message = importModalState.repos.length === 0 ? importModalState.emptyState : 'No repositories found.';
+    const message =
+      importModalState.repos.length === 0 ? importModalState.emptyState : 'No repositories found.';
     container.innerHTML = `<li class="empty-message">${escapeHtml(message)}</li>`;
     return;
   }
@@ -155,16 +153,22 @@ function renderImportReposList() {
     return 0;
   });
 
-  container.innerHTML = sortedRepos.map(repo => `
+  container.innerHTML = sortedRepos
+    .map(
+      (repo) => `
     <li class="repo-item import-variant ${repo.isAdded ? 'already-added' : ''}" ${repo.isAdded ? '' : 'tabindex="0"'} data-repo="${escapeHtml(JSON.stringify(repo))}">
       ${renderRepoSummary(repo)}
-      ${repo.isAdded
-        ? '<span class="already-added-badge">Already added</span>'
-        : `<span class="import-check" aria-hidden="true">${createSvg(CHECK_ICON, 14, 14)}</span>`}
+      ${
+        repo.isAdded
+          ? '<span class="already-added-badge">Already added</span>'
+          : `<span class="import-check" aria-hidden="true">${createSvg(CHECK_ICON, 14, 14)}</span>`
+      }
     </li>
-  `).join('');
+  `
+    )
+    .join('');
 
-  container.querySelectorAll('.repo-item.import-variant:not(.already-added)').forEach(card => {
+  container.querySelectorAll('.repo-item.import-variant:not(.already-added)').forEach((card) => {
     const toggleSelection = () => {
       card.classList.toggle('selected');
       updateSelectedCount();
@@ -189,10 +193,12 @@ export function filterImportRepos() {
   if (!query) {
     importModalState.filteredRepos = [...importModalState.repos];
   } else {
-    importModalState.filteredRepos = importModalState.repos.filter(repo => {
-      return repo.fullName.toLowerCase().includes(query) ||
-             repo.description.toLowerCase().includes(query) ||
-             repo.language.toLowerCase().includes(query);
+    importModalState.filteredRepos = importModalState.repos.filter((repo) => {
+      return (
+        repo.fullName.toLowerCase().includes(query) ||
+        repo.description.toLowerCase().includes(query) ||
+        repo.language.toLowerCase().includes(query)
+      );
     });
   }
 
@@ -213,7 +219,7 @@ export function updateSelectedCount() {
  */
 export async function importSelectedRepos(onReposAdded) {
   const selectedCards = document.querySelectorAll('.repo-item.import-variant.selected:not(.already-added)');
-  const reposToImport = Array.from(selectedCards).map(card => {
+  const reposToImport = Array.from(selectedCards).map((card) => {
     const escapedData = card.dataset.repo;
     const unescapedData = unescapeHtml(escapedData);
     return JSON.parse(unescapedData);
@@ -225,7 +231,7 @@ export async function importSelectedRepos(onReposAdded) {
 
   let watchedRepos;
   try {
-    ({ watchedRepos } = await addWatchedRepos(reposToImport.map(repo => buildWatchedRepoRecord(repo))));
+    ({ watchedRepos } = await addWatchedRepos(reposToImport.map((repo) => buildWatchedRepoRecord(repo))));
   } catch (error) {
     if (error.code !== 'repo_limit') {
       throw error;

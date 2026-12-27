@@ -10,7 +10,7 @@ const {
   setupEventListeners,
   shouldClearStoredToken,
   syncTokenUiWithStoredCredential,
-  state
+  state,
 } = await import('../options/options.js');
 
 describe('Options Main Functions', () => {
@@ -122,7 +122,7 @@ describe('Options Main Functions', () => {
           }),
           remove: jest.fn((keys, callback) => {
             if (callback) callback();
-          })
+          }),
         },
         sync: {
           get: jest.fn((keys, callback) => {
@@ -140,7 +140,7 @@ describe('Options Main Functions', () => {
           remove: jest.fn((keys, callback) => {
             if (callback) callback();
             return Promise.resolve();
-          })
+          }),
         },
         session: {
           get: jest.fn((keys, callback) => {
@@ -151,15 +151,15 @@ describe('Options Main Functions', () => {
           }),
           remove: jest.fn((keys, callback) => {
             if (callback) callback();
-          })
-        }
+          }),
+        },
       },
       runtime: {
-        sendMessage: jest.fn(() => Promise.resolve())
+        sendMessage: jest.fn(() => Promise.resolve()),
       },
       tabs: {
-        create: jest.fn()
-      }
+        create: jest.fn(),
+      },
     };
 
     global.fetch = jest.fn(async () => ({
@@ -168,7 +168,7 @@ describe('Options Main Functions', () => {
       statusText: 'OK',
       headers: new Map(),
       json: async () => ({ items: [] }),
-      text: async () => ''
+      text: async () => '',
     }));
     global.confirm = jest.fn(() => true);
     window.matchMedia = jest.fn().mockReturnValue({
@@ -176,7 +176,7 @@ describe('Options Main Functions', () => {
       addEventListener: jest.fn(),
       removeEventListener: jest.fn(),
       addListener: jest.fn(),
-      removeListener: jest.fn()
+      removeListener: jest.fn(),
     });
   });
 
@@ -216,18 +216,18 @@ describe('Options Main Functions', () => {
         {
           fullName: 'facebook/react',
           description: 'A JavaScript library for building user interfaces',
-          language: 'JavaScript'
+          language: 'JavaScript',
         },
         {
           fullName: 'microsoft/vscode',
           description: 'Visual Studio Code',
-          language: 'TypeScript'
+          language: 'TypeScript',
         },
         {
           fullName: 'golang/go',
           description: 'The Go programming language',
-          language: 'Go'
-        }
+          language: 'Go',
+        },
       ];
       state.pinnedRepos = ['facebook/react'];
       state.searchQuery = '';
@@ -264,7 +264,7 @@ describe('Options Main Functions', () => {
       state.hidePinnedRepos = true;
       const filtered = getFilteredRepos();
       expect(filtered.length).toBe(2);
-      expect(filtered.find(r => r.fullName === 'facebook/react')).toBeUndefined();
+      expect(filtered.find((r) => r.fullName === 'facebook/react')).toBeUndefined();
     });
 
     test('combines search and hide pinned filters', () => {
@@ -294,8 +294,8 @@ describe('Options Main Functions', () => {
         {
           fullName: 'test/repo',
           description: undefined,
-          language: undefined
-        }
+          language: undefined,
+        },
       ];
       state.searchQuery = 'test';
       const filtered = getFilteredRepos();
@@ -354,7 +354,7 @@ describe('Options Main Functions', () => {
           if (key === 'githubAuthSession') {
             result.githubAuthSession = {
               accessToken: 'persisted-token',
-              username: 'persisted-user'
+              username: 'persisted-user',
             };
           } else if (key === 'activities') {
             result.activities = [];
@@ -368,9 +368,7 @@ describe('Options Main Functions', () => {
         callback(result);
       });
       chrome.storage.sync.get.mockImplementation((keys, callback) => {
-        const result = Array.isArray(keys) && keys.includes('snoozedRepos')
-          ? { snoozedRepos: [] }
-          : {};
+        const result = Array.isArray(keys) && keys.includes('snoozedRepos') ? { snoozedRepos: [] } : {};
         if (callback) {
           callback(result);
           return;
@@ -419,12 +417,9 @@ describe('Options Main Functions', () => {
       setupEventListeners();
 
       document.getElementById('clearTokenBtn').click();
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
-      expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['githubAuthSession'],
-        expect.any(Function)
-      );
+      expect(chrome.storage.local.remove).toHaveBeenCalledWith(['githubAuthSession'], expect.any(Function));
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
         ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
@@ -437,42 +432,48 @@ describe('Options Main Functions', () => {
       global.fetch
         .mockResolvedValueOnce({
           ok: true,
-          text: async () => JSON.stringify({
-            device_code: 'device-code',
-            user_code: 'ABCD-EFGH',
-            verification_uri: 'https://github.com/login/device',
-            expires_in: 900,
-            interval: 0
-          })
+          text: async () =>
+            JSON.stringify({
+              device_code: 'device-code',
+              user_code: 'ABCD-EFGH',
+              verification_uri: 'https://github.com/login/device',
+              expires_in: 900,
+              interval: 0,
+            }),
         })
         .mockResolvedValueOnce({
           ok: true,
-          text: async () => JSON.stringify({
-            access_token: 'oauth-token',
-            token_type: 'bearer',
-            scope: 'repo read:user'
-          })
+          text: async () =>
+            JSON.stringify({
+              access_token: 'oauth-token',
+              token_type: 'bearer',
+              scope: 'repo read:user',
+            }),
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ login: 'new-user' })
+          json: async () => ({ login: 'new-user' }),
         });
 
       document.getElementById('connectGitHubBtn').click();
-      await waitFor(() => expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub'));
+      await waitFor(() =>
+        expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub')
+      );
 
       expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(false);
       expect(document.getElementById('repoInput').disabled).toBe(false);
       expect(document.getElementById('addRepoBtn').disabled).toBe(false);
       const { githubAuthSession } = chrome.storage.local.set.mock.calls
         .map(([items]) => items)
-        .find(items => items.githubAuthSession);
-      expect(await decryptAuthSession(githubAuthSession)).toEqual(expect.objectContaining({
-        accessToken: 'oauth-token',
-        username: 'new-user'
-      }));
+        .find((items) => items.githubAuthSession);
+      expect(await decryptAuthSession(githubAuthSession)).toEqual(
+        expect.objectContaining({
+          accessToken: 'oauth-token',
+          username: 'new-user',
+        })
+      );
       expect(chrome.tabs.create).toHaveBeenCalledWith({
-        url: 'https://github.com/login/device'
+        url: 'https://github.com/login/device',
       });
     });
   });
@@ -483,7 +484,7 @@ describe('Options Main Functions', () => {
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
         action: 'removeRepoData',
-        repo: 'facebook/react'
+        repo: 'facebook/react',
       });
     });
 
@@ -492,7 +493,7 @@ describe('Options Main Functions', () => {
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
         action: 'removeRepoData',
-        repo: 'facebook/react'
+        repo: 'facebook/react',
       });
     });
 
@@ -515,7 +516,7 @@ describe('Options Main Functions', () => {
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
         action: 'removeRepoData',
-        repo: 'facebook/react'
+        repo: 'facebook/react',
       });
     });
   });

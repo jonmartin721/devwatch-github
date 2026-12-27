@@ -11,8 +11,8 @@ import { OAUTH_CONFIG } from './config.js';
  */
 export function createHeaders(token) {
   return {
-    'Authorization': `Bearer ${token}`,
-    'Accept': 'application/vnd.github.v3+json'
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github.v3+json',
   };
 }
 
@@ -25,8 +25,7 @@ export function createHeaders(token) {
 export function isPublicOnlyToken(response) {
   const scopes = response?.headers?.get('X-OAuth-Scopes');
 
-  return typeof scopes === 'string'
-    && !scopes.split(/[,\s]+/).includes(OAUTH_CONFIG.PRIVATE_REPO_SCOPE);
+  return typeof scopes === 'string' && !scopes.split(/[,\s]+/).includes(OAUTH_CONFIG.PRIVATE_REPO_SCOPE);
 }
 
 async function mentionsRateLimit(response) {
@@ -61,7 +60,7 @@ export async function getRateLimitDelay(response) {
     return Number.isFinite(reset) ? Math.max(reset - Date.now(), 0) : 0;
   }
 
-  return response.status === 429 || await mentionsRateLimit(response) ? 0 : null;
+  return response.status === 429 || (await mentionsRateLimit(response)) ? 0 : null;
 }
 
 /**
@@ -126,7 +125,7 @@ export function mapActivity(item, type, repo) {
     url: item.html_url || '',
     createdAt: '',
     author: '',
-    authorAvatar: ''
+    authorAvatar: '',
   };
 
   try {
@@ -139,7 +138,7 @@ export function mapActivity(item, type, repo) {
           createdAt: item.created_at || new Date().toISOString(),
           author: item.user?.login || 'Unknown',
           authorAvatar: item.user?.avatar_url || '',
-          number: item.number
+          number: item.number,
         };
 
       case 'release':
@@ -148,7 +147,7 @@ export function mapActivity(item, type, repo) {
           title: item.name || item.tag_name || 'Untitled Release',
           createdAt: item.published_at || new Date().toISOString(),
           author: item.author?.login || 'Unknown',
-          authorAvatar: item.author?.avatar_url || ''
+          authorAvatar: item.author?.avatar_url || '',
         };
 
       default:

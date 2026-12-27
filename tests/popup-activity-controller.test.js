@@ -6,12 +6,16 @@ import {
   loadActivities,
   showStoredError,
   updateLastUpdated,
-  updateRateLimit
+  updateRateLimit,
 } from '../popup/controllers/activity-controller.js';
 import { useFakeStorage } from './fake-storage.js';
 
 const activity = (id, repo) => ({
-  id, repo, type: 'issue', title: id, createdAt: new Date(Date.now() - 60000).toISOString()
+  id,
+  repo,
+  type: 'issue',
+  title: id,
+  createdAt: new Date(Date.now() - 60000).toISOString(),
 });
 const byId = (id) => document.getElementById(id);
 
@@ -44,32 +48,39 @@ describe('popup feed', () => {
 
   describe('loading', () => {
     const local = () => ({
-      activities: [activity('muted', 'octo/muted'), activity('snoozed', 'octo/snoozed'), activity('shown', 'octo/one')],
+      activities: [
+        activity('muted', 'octo/muted'),
+        activity('snoozed', 'octo/snoozed'),
+        activity('shown', 'octo/one'),
+      ],
       readItems: ['shown-before'],
       collapsedRepos: ['octo/one'],
       rateLimit: { remaining: 500, limit: 5000, reset: Date.now() + 5 * 60000 },
-      lastCheck: '2025-01-15T10:30:00.000Z'
+      lastCheck: '2025-01-15T10:30:00.000Z',
     });
     const sync = () => ({
       mutedRepos: ['octo/muted'],
       snoozedRepos: [{ repo: 'octo/snoozed', expiresAt: Date.now() + 60000 }],
-      pinnedRepos: ['octo/one']
+      pinnedRepos: ['octo/one'],
     });
 
-    test.each([[true], [false]])('hides muted and snoozed repositories but never deletes them, online: %s', async (onLine) => {
-      await start({ local: local(), sync: sync() });
-      const before = storage.local.read();
-      navigator.onLine = onLine;
-      const render = jest.fn();
-      await loadActivities(render);
+    test.each([[true], [false]])(
+      'hides muted and snoozed repositories but never deletes them, online: %s',
+      async (onLine) => {
+        await start({ local: local(), sync: sync() });
+        const before = storage.local.read();
+        navigator.onLine = onLine;
+        const render = jest.fn();
+        await loadActivities(render);
 
-      expect(render).toHaveBeenCalled();
-      expect(stateManager.getFilteredActivities().map(({ id }) => id)).toEqual(['shown']);
-      expect(useState().pinnedRepos).toEqual(['octo/one']);
-      expect(useState().collapsedRepos).toEqual(new Set(['octo/one']));
-      expect(storage.local.read()).toEqual(before);
-      expect(storage.local.set).not.toHaveBeenCalled();
-    });
+        expect(render).toHaveBeenCalled();
+        expect(stateManager.getFilteredActivities().map(({ id }) => id)).toEqual(['shown']);
+        expect(useState().pinnedRepos).toEqual(['octo/one']);
+        expect(useState().collapsedRepos).toEqual(new Set(['octo/one']));
+        expect(storage.local.read()).toEqual(before);
+        expect(storage.local.set).not.toHaveBeenCalled();
+      }
+    );
 
     test('shows a repository again after its snooze', async () => {
       await start({ local: local(), sync: sync() });
@@ -90,7 +101,9 @@ describe('popup feed', () => {
 
     test('shows the last error, requests left and time', async () => {
       allowUnexpectedConsole('error');
-      await start({ local: { ...local(), lastError: { message: 'GitHub rate limit exceeded.', timestamp: Date.now() } } });
+      await start({
+        local: { ...local(), lastError: { message: 'GitHub rate limit exceeded.', timestamp: Date.now() } },
+      });
       await loadActivities(jest.fn());
 
       expect(byId('errorMessage').classList.contains('hidden')).toBe(false);

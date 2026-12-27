@@ -34,11 +34,7 @@ class NotificationManager {
       return;
     }
 
-    const {
-      duration = type === 'error' ? 8000 : 5000,
-      persistent = false,
-      action = null
-    } = options;
+    const { duration = type === 'error' ? 8000 : 5000, persistent = false, action = null } = options;
 
     const toastId = ++this.toastCounter;
     const toast = this.createToast(toastId, message, type, action);
@@ -120,7 +116,7 @@ class NotificationManager {
       success: '✓',
       error: '✕',
       warning: '⚠',
-      info: 'ℹ'
+      info: 'ℹ',
     };
     return icons[type] || icons.info;
   }

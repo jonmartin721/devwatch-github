@@ -1,13 +1,14 @@
 function getMenuParts() {
   return {
     button: document.getElementById('menuBtn'),
-    menu: document.getElementById('moreMenu')
+    menu: document.getElementById('moreMenu'),
   };
 }
 
 function getMenuItems(menu) {
-  return [...menu.querySelectorAll('[role="menuitem"]')]
-    .filter(item => !item.disabled && !item.classList.contains('hidden'));
+  return [...menu.querySelectorAll('[role="menuitem"]')].filter(
+    (item) => !item.disabled && !item.classList.contains('hidden')
+  );
 }
 
 export function isMenuOpen() {
@@ -61,7 +62,7 @@ export function setupMenu() {
       ArrowDown: items[(position + 1) % items.length],
       ArrowUp: items[(position - 1 + items.length) % items.length],
       Home: items[0],
-      End: items[items.length - 1]
+      End: items[items.length - 1],
     };
 
     if (targets[e.key]) {

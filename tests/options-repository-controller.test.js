@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe.each([
   ['mute', toggleMuteRepo, 'mutedRepos', 'Failed to mute octo/one'],
-  ['pin', togglePinRepo, 'pinnedRepos', 'Failed to pin octo/one']
+  ['pin', togglePinRepo, 'pinnedRepos', 'Failed to pin octo/one'],
 ])('%s switch', (_name, toggleRepo, key, failure) => {
   test('turns on and off, keeping what another page saved', async () => {
     storage = useFakeStorage({ sync: { [key]: ['octo/elsewhere'] } });
@@ -42,7 +42,9 @@ describe.each([
   test('says so and shows the old state when saving fails', async () => {
     allowUnexpectedConsole('error');
     storage = useFakeStorage();
-    storage.sync.onSet = () => { throw new Error('disk error'); };
+    storage.sync.onSet = () => {
+      throw new Error('disk error');
+    };
     const state = { [key]: [] };
     await toggleRepo('octo/one', true, state, render);
 

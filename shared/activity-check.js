@@ -14,7 +14,7 @@ import {
   getRateLimitDelay,
   handleApiResponse,
   isPublicOnlyToken,
-  mapActivity
+  mapActivity,
 } from './github-api.js';
 
 const FIRST_CHECK_LOOKBACK_MS = 24 * 60 * 60 * 1000;
@@ -30,21 +30,22 @@ const ACTIVITY_SOURCES = {
   prs: {
     type: 'pr',
     dateField: 'created_at',
-    getPath: () => 'pulls?state=open&sort=created&direction=desc&per_page=30'
+    getPath: () => 'pulls?state=open&sort=created&direction=desc&per_page=30',
   },
   issues: {
     type: 'issue',
     dateField: 'created_at',
     // "since" goes by the last update, which is never before the creation
-    getPath: (from) => `issues?state=open&sort=created&direction=desc&per_page=100&since=${toGitHubTime(from)}`,
+    getPath: (from) =>
+      `issues?state=open&sort=created&direction=desc&per_page=100&since=${toGitHubTime(from)}`,
     // GitHub lists pull requests as issues too
-    isWanted: (item) => !item.pull_request
+    isWanted: (item) => !item.pull_request,
   },
   releases: {
     type: 'release',
     dateField: 'published_at',
-    getPath: () => 'releases?per_page=30'
-  }
+    getPath: () => 'releases?per_page=30',
+  },
 };
 
 function toGitHubTime(time) {
@@ -78,10 +79,14 @@ export function planCheck({ watchedRepos, checkpoints = {}, lastCheck, filters, 
     const firstFrom = Math.min(Math.max(defaultFrom, toTime(addedAt) ?? 0), now);
     const types = {};
 
-    Object.keys(ACTIVITY_SOURCES).filter(key => filters[key]).forEach((key) => {
-      types[key] = checkpoints[getRepoKey(fullName)]?.[key]
-        ?? { from: new Date(firstFrom).toISOString(), seen: [] };
-    });
+    Object.keys(ACTIVITY_SOURCES)
+      .filter((key) => filters[key])
+      .forEach((key) => {
+        types[key] = checkpoints[getRepoKey(fullName)]?.[key] ?? {
+          from: new Date(firstFrom).toISOString(),
+          seen: [],
+        };
+      });
 
     return { repo: fullName, types };
   });
@@ -97,7 +102,7 @@ export function planCheck({ watchedRepos, checkpoints = {}, lastCheck, filters, 
  * @returns {{request: Function, getRateLimit: Function, getRateLimitError: Function}}
  */
 export function createRequester(token) {
-  const headers = token ? createHeaders(token) : { 'Accept': 'application/vnd.github.v3+json' };
+  const headers = token ? createHeaders(token) : { Accept: 'application/vnd.github.v3+json' };
   let rateLimit = null;
   let stopError = null;
   let networkFailures = 0;
@@ -128,10 +133,12 @@ export function createRequester(token) {
         headers,
         // GitHub's answers can be reused for a minute, even after signing in
         cache: 'no-cache',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
-      const networkError = Object.assign(new Error(`Network error: ${error.message}`), { isNetworkError: true });
+      const networkError = Object.assign(new Error(`Network error: ${error.message}`), {
+        isNetworkError: true,
+      });
       networkFailures += 1;
       if (networkFailures >= MAX_NETWORK_FAILURES) {
         stopError = networkError;
@@ -155,7 +162,7 @@ export function createRequester(token) {
   return {
     request,
     getRateLimit: () => rateLimit,
-    getRateLimitError: () => (stopError?.rateLimitExceeded ? stopError : null)
+    getRateLimitError: () => (stopError?.rateLimitExceeded ? stopError : null),
   };
 }
 
@@ -180,10 +187,11 @@ async function fetchNewItems(repo, key, { from, seen }, request) {
       throw new Error(`Unexpected answer from GitHub for ${repo}`);
     }
 
-    results.filter(isNew)
-      .filter(item => source.isWanted?.(item) ?? true)
-      .map(item => mapActivity(item, source.type, repo))
-      .forEach(activity => items.set(activity.id, activity));
+    results
+      .filter(isNew)
+      .filter((item) => source.isWanted?.(item) ?? true)
+      .map((item) => mapActivity(item, source.type, repo))
+      .forEach((activity) => items.set(activity.id, activity));
 
     // Newest come first, so an old one at the end means there are no more
     const hasNextPage = /rel="next"/.test(response.headers.get('Link') ?? '');
@@ -200,8 +208,8 @@ async function fetchNewItems(repo, key, { from, seen }, request) {
     activities: activities.filter(({ id }) => !seen.includes(id)),
     checkpoint: {
       from: new Date(nextFrom).toISOString(),
-      seen: activities.filter(({ createdAt }) => toTime(createdAt) > nextFrom).map(({ id }) => id)
-    }
+      seen: activities.filter(({ createdAt }) => toTime(createdAt) > nextFrom).map(({ id }) => id),
+    },
   };
 }
 
@@ -257,9 +265,11 @@ export async function checkRepos(plans, request) {
  * @returns {boolean} False when nothing could be checked
  */
 export function hasReachedGitHub(results) {
-  const isRepoError = ({ response }) => response?.status >= 400 && response.status < 500 && response.status !== 401;
-  return results.some(({ succeeded }) => succeeded)
-    || results.every(({ errors }) => errors.every(isRepoError));
+  const isRepoError = ({ response }) =>
+    response?.status >= 400 && response.status < 500 && response.status !== 401;
+  return (
+    results.some(({ succeeded }) => succeeded) || results.every(({ errors }) => errors.every(isRepoError))
+  );
 }
 
 /**
@@ -270,7 +280,9 @@ export function hasReachedGitHub(results) {
  * @returns {boolean}
  */
 export function isSignInRejected(results, wasRejected) {
-  const statuses = results.flatMap(({ errors }) => errors.map(({ response }) => response?.status)).filter(Boolean);
+  const statuses = results
+    .flatMap(({ errors }) => errors.map(({ response }) => response?.status))
+    .filter(Boolean);
   const hasAnswer = statuses.length > 0 || results.some(({ succeeded }) => succeeded);
   return hasAnswer ? statuses.includes(401) : wasRejected;
 }

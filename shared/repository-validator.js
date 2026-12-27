@@ -35,14 +35,16 @@ export async function validateRepository(repo, token = null) {
   if (!isValidRepoFormat(repo)) {
     return {
       valid: false,
-      error: 'Invalid repository format. Use "owner/repo" format.'
+      error: 'Invalid repository format. Use "owner/repo" format.',
     };
   }
 
   try {
-    const headers = token ? createHeaders(token) : {
-      'Accept': 'application/vnd.github.v3+json'
-    };
+    const headers = token
+      ? createHeaders(token)
+      : {
+          Accept: 'application/vnd.github.v3+json',
+        };
 
     const response = await fetch(`${API_CONFIG.GITHUB_API_BASE}/repos/${repo}`, { headers });
 
@@ -61,8 +63,8 @@ export async function validateRepository(repo, token = null) {
           forks: data.forks_count || 0,
           updatedAt: data.updated_at,
           private: data.private,
-          archived: data.archived
-        }
+          archived: data.archived,
+        },
       };
     }
 
@@ -73,41 +75,41 @@ export async function validateRepository(repo, token = null) {
           valid: false,
           error: isPublicOnlyToken(response)
             ? `Repository "${repo}" not found. If it's private, reconnect GitHub with private repositories included.`
-            : `Repository "${repo}" not found or access denied.`
+            : `Repository "${repo}" not found or access denied.`,
         };
       case 403:
-        if (await getRateLimitDelay(response) !== null) {
+        if ((await getRateLimitDelay(response)) !== null) {
           return {
             valid: false,
-            error: 'GitHub rate limit exceeded. Please try again later.'
+            error: 'GitHub rate limit exceeded. Please try again later.',
           };
         }
         return {
           valid: false,
-          error: `Access denied to repository "${repo}". Its organization may restrict outside apps.`
+          error: `Access denied to repository "${repo}". Its organization may restrict outside apps.`,
         };
       case 401:
         return {
           valid: false,
-          error: 'GitHub sign-in expired or was revoked. Reconnect GitHub and try again.'
+          error: 'GitHub sign-in expired or was revoked. Reconnect GitHub and try again.',
         };
       default:
         return {
           valid: false,
-          error: `GitHub API error (${response.status}): ${response.statusText}`
+          error: `GitHub API error (${response.status}): ${response.statusText}`,
         };
     }
   } catch (error) {
     if (error.name === 'TypeError' && error.message.includes('fetch')) {
       return {
         valid: false,
-        error: ERROR_MESSAGES.NETWORK_ERROR
+        error: ERROR_MESSAGES.NETWORK_ERROR,
       };
     }
 
     return {
       valid: false,
-      error: ERROR_MESSAGES.UNKNOWN_ERROR
+      error: ERROR_MESSAGES.UNKNOWN_ERROR,
     };
   }
 }
@@ -128,14 +130,16 @@ export async function validateRepositoryEnhanced(repo, token = null) {
   }
 
   try {
-    const headers = token ? createHeaders(token) : {
-      'Accept': 'application/vnd.github.v3+json'
-    };
+    const headers = token
+      ? createHeaders(token)
+      : {
+          Accept: 'application/vnd.github.v3+json',
+        };
 
     // Fetch additional metadata in parallel
     const [releasesResponse, contributorsResponse] = await Promise.allSettled([
       fetch(`${API_CONFIG.GITHUB_API_BASE}/repos/${repo}/releases/latest`, { headers }),
-      fetch(`${API_CONFIG.GITHUB_API_BASE}/repos/${repo}/contributors`, { headers })
+      fetch(`${API_CONFIG.GITHUB_API_BASE}/repos/${repo}/contributors`, { headers }),
     ]);
 
     let latestRelease = null;
@@ -146,7 +150,7 @@ export async function validateRepositoryEnhanced(repo, token = null) {
       const releaseData = await releasesResponse.value.json();
       latestRelease = {
         tagName: releaseData.tag_name,
-        publishedAt: releaseData.published_at
+        publishedAt: releaseData.published_at,
       };
     }
 
@@ -162,8 +166,8 @@ export async function validateRepositoryEnhanced(repo, token = null) {
         ...basicValidation.metadata,
         latestRelease,
         contributorCount,
-        addedAt: new Date().toISOString()
-      }
+        addedAt: new Date().toISOString(),
+      },
     };
   } catch (_error) {
     // If enhanced validation fails, return basic validation result
@@ -191,7 +195,7 @@ export async function validateRepositories(repos, token = null, progressCallback
     }
 
     // Add small delay to avoid rate limiting
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
 
   return results;
@@ -207,7 +211,7 @@ export function quickValidateRepo(repo) {
   if (!repo || typeof repo !== 'string') {
     return {
       valid: false,
-      error: 'Repository name is required'
+      error: 'Repository name is required',
     };
   }
 
@@ -215,19 +219,19 @@ export function quickValidateRepo(repo) {
   if (trimmedRepo !== repo) {
     return {
       valid: false,
-      error: 'Repository name cannot have leading/trailing spaces'
+      error: 'Repository name cannot have leading/trailing spaces',
     };
   }
 
   if (!isValidRepoFormat(trimmedRepo)) {
     return {
       valid: false,
-      error: 'Invalid format. Use "owner/repo" format (e.g., "microsoft/vscode")'
+      error: 'Invalid format. Use "owner/repo" format (e.g., "microsoft/vscode")',
     };
   }
 
   return {
     valid: true,
-    normalized: trimmedRepo
+    normalized: trimmedRepo,
   };
 }

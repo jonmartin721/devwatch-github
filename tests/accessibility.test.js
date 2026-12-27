@@ -11,10 +11,7 @@ expect.extend(toHaveNoViolations);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const optionsHtml = readFileSync(
-  path.join(__dirname, '..', 'options', 'options.html'),
-  'utf8'
-);
+const optionsHtml = readFileSync(path.join(__dirname, '..', 'options', 'options.html'), 'utf8');
 const bodyMarkup = optionsHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? optionsHtml;
 
 const { setupTabNavigation } = await import('../options/options.js');
@@ -50,7 +47,7 @@ describe('Options accessibility', () => {
     expect(tabs).toHaveLength(6);
     expect(panels).toHaveLength(6);
 
-    tabs.forEach(tab => {
+    tabs.forEach((tab) => {
       const panelId = tab.getAttribute('aria-controls');
       const panel = document.getElementById(panelId);
 
@@ -83,10 +80,12 @@ describe('Options accessibility', () => {
     const expectedNextTab = tabs[(setupIndex + 1) % tabs.length];
 
     setupTab.focus();
-    setupTab.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'ArrowDown',
-      bubbles: true
-    }));
+    setupTab.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+      })
+    );
 
     expect(document.activeElement).toBe(expectedNextTab);
     expect(expectedNextTab).toHaveAttribute('aria-selected', 'true');
@@ -104,17 +103,21 @@ describe('Options accessibility', () => {
     const lastTab = tabs[tabs.length - 1];
     const setupTab = getTab('setup');
 
-    setupTab.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'End',
-      bubbles: true
-    }));
+    setupTab.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'End',
+        bubbles: true,
+      })
+    );
     expect(document.activeElement).toBe(lastTab);
     expect(lastTab).toHaveAttribute('aria-selected', 'true');
 
-    lastTab.dispatchEvent(new KeyboardEvent('keydown', {
-      key: 'Home',
-      bubbles: true
-    }));
+    lastTab.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Home',
+        bubbles: true,
+      })
+    );
     expect(document.activeElement).toBe(firstTab);
     expect(firstTab).toHaveAttribute('aria-selected', 'true');
   });
@@ -124,10 +127,12 @@ describe('Options accessibility', () => {
 
     const repositoriesStep = document.querySelector('.setup-step.clickable[data-tab="repositories"]');
 
-    repositoriesStep.dispatchEvent(new window.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true
-    }));
+    repositoriesStep.dispatchEvent(
+      new window.MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      })
+    );
 
     expect(document.activeElement).toBe(getTab('repositories'));
     expect(getPanel('repositories')).not.toHaveAttribute('hidden');
@@ -152,7 +157,7 @@ function getCssRules(file) {
   return rules;
 }
 
-const findStyle = (rules, selector) => rules.find(rule => rule.selectorText === selector)?.style;
+const findStyle = (rules, selector) => rules.find((rule) => rule.selectorText === selector)?.style;
 
 // Without it the row grows with the list, and the dialog is centered far below the window
 it('the import dialog is laid out in the window, not in the length of its list', () => {
@@ -165,12 +170,12 @@ it('the import dialog is laid out in the window, not in the length of its list',
 describe('switches in high contrast mode', () => {
   it.each([
     ['popup/popup.css', '.toggle-switch', '.toggle-checkbox:checked + .toggle-switch'],
-    ['options/options.css', '.switch-track', '.switch input:checked + .switch-track']
+    ['options/options.css', '.switch-track', '.switch input:checked + .switch-track'],
   ])('%s shows whether they are on', (file, off, on) => {
     const rules = getCssRules(file)
-      .filter(rule => rule.media?.mediaText === '(forced-colors: active)')
-      .flatMap(rule => [...rule.cssRules]);
-    const getStyle = selector => findStyle(rules, selector);
+      .filter((rule) => rule.media?.mediaText === '(forced-colors: active)')
+      .flatMap((rule) => [...rule.cssRules]);
+    const getStyle = (selector) => findStyle(rules, selector);
 
     expect(getStyle(off)?.border).toContain('ButtonText');
     expect(getStyle(`${off}::before`)?.background).toBe('ButtonText');

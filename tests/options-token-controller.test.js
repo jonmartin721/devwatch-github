@@ -10,21 +10,17 @@ const { createSignInRunner, hasPrivateRepoAccess } = await import('../shared/aut
 jest.unstable_mockModule('../shared/auth.js', () => ({
   completeGitHubDeviceAuth: mockCompleteGitHubDeviceAuth,
   createSignInRunner,
-  hasPrivateRepoAccess
+  hasPrivateRepoAccess,
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
   clearAuthSession: mockClearAuthSession,
   getAuthSession: mockGetAuthSession,
-  setAuthSession: mockSetAuthSession
+  setAuthSession: mockSetAuthSession,
 }));
 
-const {
-  applyStoredConnection,
-  clearToken,
-  connectGitHub,
-  updatePrivateReposHelp
-} = await import('../options/controllers/token-controller.js');
+const { applyStoredConnection, clearToken, connectGitHub, updatePrivateReposHelp } =
+  await import('../options/controllers/token-controller.js');
 
 describe('Token Controller', () => {
   beforeEach(() => {
@@ -53,8 +49,8 @@ describe('Token Controller', () => {
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,
       value: {
-        writeText: jest.fn(() => Promise.resolve())
-      }
+        writeText: jest.fn(() => Promise.resolve()),
+      },
     });
   });
 
@@ -71,7 +67,7 @@ describe('Token Controller', () => {
   test('applyStoredConnection restores connected state', () => {
     applyStoredConnection({
       accessToken: 'oauth-token',
-      username: 'octocat'
+      username: 'octocat',
     });
 
     expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub');
@@ -95,7 +91,7 @@ describe('Token Controller', () => {
   test('clearToken clears auth state when confirmed', async () => {
     applyStoredConnection({
       accessToken: 'oauth-token',
-      username: 'octocat'
+      username: 'octocat',
     });
 
     const result = await clearToken();
@@ -113,8 +109,8 @@ describe('Token Controller', () => {
         user: { login: 'octocat' },
         authSession: {
           accessToken: 'oauth-token',
-          username: 'octocat'
-        }
+          username: 'octocat',
+        },
       };
     });
 
@@ -125,12 +121,12 @@ describe('Token Controller', () => {
       user: 'octocat',
       authSession: {
         accessToken: 'oauth-token',
-        username: 'octocat'
-      }
+        username: 'octocat',
+      },
     });
     expect(mockSetAuthSession).toHaveBeenCalledWith({
       accessToken: 'oauth-token',
-      username: 'octocat'
+      username: 'octocat',
     });
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ABCD-EFGH');
     expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub');
@@ -143,11 +139,13 @@ describe('Token Controller', () => {
   test('connectGitHub keeps the existing session enabled when reconnect fails', async () => {
     mockGetAuthSession.mockResolvedValueOnce({
       accessToken: 'existing-token',
-      username: 'existing-user'
+      username: 'existing-user',
     });
-    mockCompleteGitHubDeviceAuth.mockRejectedValueOnce(Object.assign(new Error('cancelled'), {
-      code: 'access_denied'
-    }));
+    mockCompleteGitHubDeviceAuth.mockRejectedValueOnce(
+      Object.assign(new Error('cancelled'), {
+        code: 'access_denied',
+      })
+    );
 
     const result = await connectGitHub({});
 
@@ -158,14 +156,18 @@ describe('Token Controller', () => {
 
   describe('private repositories', () => {
     const publicSession = { accessToken: 'public-token', username: 'octocat', scopes: ['read:user'] };
-    const privateSession = { accessToken: 'private-token', username: 'octocat', scopes: ['repo', 'read:user'] };
+    const privateSession = {
+      accessToken: 'private-token',
+      username: 'octocat',
+      scopes: ['repo', 'read:user'],
+    };
     const checkbox = () => document.getElementById('includePrivateRepos');
     const helpText = () => document.getElementById('token-help').textContent;
 
     test.each([
       ['no connection', null, false],
       ['a public connection', publicSession, false],
-      ['a private connection', privateSession, true]
+      ['a private connection', privateSession, true],
     ])('the choice matches %s', (_name, session, checked) => {
       applyStoredConnection(session);
 
@@ -174,7 +176,7 @@ describe('Token Controller', () => {
 
     test.each([
       [false, publicSession],
-      [true, privateSession]
+      [true, privateSession],
     ])('connecting with the choice set to %s requests that access', async (includePrivate, authSession) => {
       applyStoredConnection(null);
       checkbox().checked = includePrivate;
@@ -207,9 +209,11 @@ describe('Token Controller', () => {
     test('a failed sign-in keeps the choice for the next try', async () => {
       applyStoredConnection(null);
       checkbox().checked = true;
-      mockCompleteGitHubDeviceAuth.mockRejectedValueOnce(Object.assign(new Error('expired'), {
-        code: 'expired_token'
-      }));
+      mockCompleteGitHubDeviceAuth.mockRejectedValueOnce(
+        Object.assign(new Error('expired'), {
+          code: 'expired_token',
+        })
+      );
 
       await connectGitHub({});
 
@@ -223,7 +227,7 @@ describe('Token Controller', () => {
       checkbox().checked = false;
       mockCompleteGitHubDeviceAuth.mockResolvedValueOnce({
         user: { login: 'octocat' },
-        authSession: privateSession
+        authSession: privateSession,
       });
 
       await connectGitHub({});

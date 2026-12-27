@@ -13,19 +13,15 @@ import {
   updateLocalItems,
   updateSettings,
   updateSyncItems,
-  withStorageLock
+  withStorageLock,
 } from '../shared/storage-helpers.js';
 import { hasPrivateRepoAccess } from '../shared/auth.js';
 import {
   normalizeWatchedRepos,
   resolveWatchedRepoInput,
-  validateWatchedRepo
+  validateWatchedRepo,
 } from '../shared/repo-service.js';
-import {
-  CATEGORY_SETTINGS,
-  createCategorySettings,
-  getDefaultSettings
-} from '../shared/settings-schema.js';
+import { CATEGORY_SETTINGS, createCategorySettings, getDefaultSettings } from '../shared/settings-schema.js';
 import { NotificationManager } from '../shared/ui/notification-manager.js';
 import { OnboardingManager } from '../shared/onboarding.js';
 
@@ -37,10 +33,16 @@ import {
   clearToken,
   connectGitHub,
   isSigningIn,
-  updatePrivateReposHelp
+  updatePrivateReposHelp,
 } from './controllers/token-controller.js';
 import { toggleMuteRepo, togglePinRepo } from './controllers/repository-controller.js';
-import { openImportModal, closeImportModal, filterImportRepos, importSelectedRepos, updateSelectedCount } from './controllers/import-controller.js';
+import {
+  openImportModal,
+  closeImportModal,
+  filterImportRepos,
+  importSelectedRepos,
+  updateSelectedCount,
+} from './controllers/import-controller.js';
 import { exportSettings, handleImportFile } from './controllers/export-import-controller.js';
 import { renderSnoozedRepos } from './controllers/snooze-controller.js';
 
@@ -64,7 +66,7 @@ const state = {
   currentPage: 1,
   reposPerPage: 10,
   searchQuery: '',
-  hidePinnedRepos: false
+  hidePinnedRepos: false,
 };
 
 let sidebarStatusStorageListener = null;
@@ -99,12 +101,10 @@ function setupTabNavigation() {
     return;
   }
 
-  const validTabs = tabButtons
-    .map(button => button.dataset.tab)
-    .filter(Boolean);
+  const validTabs = tabButtons.map((button) => button.dataset.tab).filter(Boolean);
 
   function getTabButton(tabName) {
-    return tabButtons.find(button => button.dataset.tab === tabName);
+    return tabButtons.find((button) => button.dataset.tab === tabName);
   }
 
   function switchTab(tabName, { focusTab = false } = {}) {
@@ -113,7 +113,7 @@ function setupTabNavigation() {
     }
 
     // Update buttons
-    tabButtons.forEach(btn => {
+    tabButtons.forEach((btn) => {
       const isActive = btn.dataset.tab === tabName;
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
@@ -121,7 +121,7 @@ function setupTabNavigation() {
     });
 
     // Update panels
-    tabPanels.forEach(panel => {
+    tabPanels.forEach((panel) => {
       const isActive = panel.dataset.tab === tabName;
       panel.hidden = !isActive;
     });
@@ -147,22 +147,22 @@ function setupTabNavigation() {
       let targetIndex;
 
       switch (event.key) {
-      case 'ArrowUp':
-      case 'ArrowLeft':
-        targetIndex = (index - 1 + tabButtons.length) % tabButtons.length;
-        break;
-      case 'ArrowDown':
-      case 'ArrowRight':
-        targetIndex = (index + 1) % tabButtons.length;
-        break;
-      case 'Home':
-        targetIndex = 0;
-        break;
-      case 'End':
-        targetIndex = tabButtons.length - 1;
-        break;
-      default:
-        return;
+        case 'ArrowUp':
+        case 'ArrowLeft':
+          targetIndex = (index - 1 + tabButtons.length) % tabButtons.length;
+          break;
+        case 'ArrowDown':
+        case 'ArrowRight':
+          targetIndex = (index + 1) % tabButtons.length;
+          break;
+        case 'Home':
+          targetIndex = 0;
+          break;
+        case 'End':
+          targetIndex = tabButtons.length - 1;
+          break;
+        default:
+          return;
       }
 
       event.preventDefault();
@@ -211,7 +211,6 @@ function handleUrlParameters() {
       }
     }, 100);
   }
-
 }
 
 function togglePopularReposPanel(forceOpen = null) {
@@ -240,15 +239,16 @@ function renderPopularReposSection() {
     return;
   }
 
-  const watchedRepoNames = new Set(state.watchedRepos.map(repo => repo.fullName.toLowerCase()));
+  const watchedRepoNames = new Set(state.watchedRepos.map((repo) => repo.fullName.toLowerCase()));
   const visibleRepos = state.popularRepos
-    .filter(repo => !watchedRepoNames.has(getPopularRepoFullName(repo).toLowerCase()))
+    .filter((repo) => !watchedRepoNames.has(getPopularRepoFullName(repo).toLowerCase()))
     .slice(0, 3);
 
   if (visibleRepos.length === 0) {
-    popularReposState.textContent = state.popularRepos.length > 0
-      ? 'You already watch all of these.'
-      : "Couldn't load popular repositories.";
+    popularReposState.textContent =
+      state.popularRepos.length > 0
+        ? 'You already watch all of these.'
+        : "Couldn't load popular repositories.";
     popularReposState.classList.remove('hidden');
     popularReposList.classList.add('hidden');
     popularReposList.innerHTML = '';
@@ -257,21 +257,23 @@ function renderPopularReposSection() {
 
   popularReposState.classList.add('hidden');
   popularReposList.classList.remove('hidden');
-  popularReposList.innerHTML = visibleRepos.map((repo) => {
-    const fullName = getPopularRepoFullName(repo);
+  popularReposList.innerHTML = visibleRepos
+    .map((repo) => {
+      const fullName = getPopularRepoFullName(repo);
 
-    return `
+      return `
       <div class="repo-item">
         ${renderRepoSummary({
           fullName,
           description: repo.description,
           language: repo.language,
-          stars: repo.stargazers_count
+          stars: repo.stargazers_count,
         })}
         <button type="button" class="button popular-repo-add-btn" data-popular-repo="${escapeHtml(fullName)}" aria-label="Add ${escapeHtml(fullName)}">Add</button>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 
   popularReposList.querySelectorAll('.popular-repo-add-btn').forEach((button) => {
     button.addEventListener('click', async () => {
@@ -286,7 +288,7 @@ function renderPopularReposSection() {
         const githubToken = await getAccessToken();
         const resolution = await resolveWatchedRepoInput(repoFullName, {
           githubToken,
-          existingRepos: state.watchedRepos
+          existingRepos: state.watchedRepos,
         });
 
         if (!resolution.valid) {
@@ -340,7 +342,7 @@ function getThemeDisplayName(theme) {
   const themeNames = {
     light: 'Light Mode',
     dark: 'Dark Mode',
-    system: 'System Theme'
+    system: 'System Theme',
   };
 
   return themeNames[theme] || theme;
@@ -353,7 +355,7 @@ function getColorThemeDisplayName(colorTheme) {
     nightfall: 'Nightfall',
     obsidian: 'Obsidian',
     sand: 'Sand',
-    'terminal-ledger': 'Terminal Ledger'
+    'terminal-ledger': 'Terminal Ledger',
   };
 
   return themeNames[colorTheme] || colorTheme;
@@ -373,7 +375,7 @@ function formatSidebarTimestamp(timestamp) {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
-    minute: '2-digit'
+    minute: '2-digit',
   }).format(date);
 }
 
@@ -386,9 +388,7 @@ function getSidebarAuthMeta(authSession, isRejected) {
     return 'Reconnect GitHub in Setup';
   }
 
-  return hasPrivateRepoAccess(authSession)
-    ? 'Private repositories included'
-    : 'Public repositories only';
+  return hasPrivateRepoAccess(authSession) ? 'Private repositories included' : 'Public repositories only';
 }
 
 function renderSidebarStatus(authSession, rateLimit, isRejected) {
@@ -402,17 +402,13 @@ function renderSidebarStatus(authSession, rateLimit, isRejected) {
   }
 
   const isConnected = Boolean(authSession?.accessToken);
-  accountEl.textContent = isConnected
-    ? `@${authSession.username || 'Connected'}`
-    : 'Not connected';
+  accountEl.textContent = isConnected ? `@${authSession.username || 'Connected'}` : 'Not connected';
   authMetaEl.textContent = getSidebarAuthMeta(authSession, isRejected);
 
   const hasRateLimit = Number.isFinite(rateLimit?.remaining) && Number.isFinite(rateLimit?.limit);
   const resetTime = hasRateLimit ? formatSidebarTimestamp(rateLimit.reset) : '';
 
-  rateValueEl.textContent = hasRateLimit
-    ? `${rateLimit.remaining} of ${rateLimit.limit} requests left`
-    : '';
+  rateValueEl.textContent = hasRateLimit ? `${rateLimit.remaining} of ${rateLimit.limit} requests left` : '';
   rateMetaEl.textContent = resetTime ? `Resets ${resetTime}` : '';
 }
 
@@ -421,12 +417,9 @@ let latestSidebarRefresh = 0;
 async function refreshSidebarStatus(overrides = {}) {
   // Reading the sign-in takes a while, and it can change in the meantime
   const refresh = ++latestSidebarRefresh;
-  const authSession = overrides.authSession !== undefined
-    ? overrides.authSession
-    : await getAuthSession();
-  const rateLimit = overrides.rateLimit !== undefined
-    ? overrides.rateLimit
-    : await getLocalItem('rateLimit', null);
+  const authSession = overrides.authSession !== undefined ? overrides.authSession : await getAuthSession();
+  const rateLimit =
+    overrides.rateLimit !== undefined ? overrides.rateLimit : await getLocalItem('rateLimit', null);
 
   const isRejected = await isSignInRejected();
 
@@ -457,8 +450,10 @@ function setupSidebarStatusAutoRefresh() {
   sidebarStatusStorageListener = async (changes, areaName) => {
     const authChanged = (areaName === 'local' || areaName === 'session') && changes.githubAuthSession;
     const rateLimitChanged = areaName === 'local' && changes.rateLimit;
-    const rejectionChanged = areaName === 'local' && changes.lastError
-      && changes.lastError.oldValue?.signInRejected !== changes.lastError.newValue?.signInRejected;
+    const rejectionChanged =
+      areaName === 'local' &&
+      changes.lastError &&
+      changes.lastError.oldValue?.signInRejected !== changes.lastError.newValue?.signInRejected;
 
     if (!authChanged && !rateLimitChanged && !rejectionChanged) {
       return;
@@ -469,7 +464,7 @@ function setupSidebarStatusAutoRefresh() {
         applyStoredConnection(await getAuthSession(), { isRejected: await isSignInRejected() });
       }
       await refreshSidebarStatus({
-        rateLimit: rateLimitChanged ? changes.rateLimit.newValue ?? null : undefined
+        rateLimit: rateLimitChanged ? (changes.rateLimit.newValue ?? null) : undefined,
       });
     } catch (error) {
       console.error('Failed to refresh sidebar status:', error);
@@ -485,12 +480,9 @@ function setupSidebarStatusAutoRefresh() {
 
 // Changes one type of activity. The others can have changed on another computer.
 function saveCategory(key, { isTracked, isNotified }) {
-  return updateSyncItems(['filters', 'notifications'], ({ filters, notifications }) => (
-    createCategorySettings(
-      { ...filters, [key]: isTracked },
-      { ...notifications, [key]: isNotified }
-    )
-  ));
+  return updateSyncItems(['filters', 'notifications'], ({ filters, notifications }) =>
+    createCategorySettings({ ...filters, [key]: isTracked }, { ...notifications, [key]: isNotified })
+  );
 }
 
 function applyCategorySettingsToOptions(settings) {
@@ -554,7 +546,7 @@ function setupEventListeners() {
   document.getElementById('connectGitHubBtn').addEventListener('click', async () => {
     const result = await connectGitHub();
     await refreshSidebarStatus({
-      authSession: result?.authSession ?? undefined
+      authSession: result?.authSession ?? undefined,
     });
   });
   document.getElementById('includePrivateRepos').addEventListener('change', async () => {
@@ -575,10 +567,18 @@ function setupEventListeners() {
   }
 
   // Import repos buttons
-  document.getElementById('importWatchedBtn').addEventListener('click', () => openImportModal('watched', state.watchedRepos));
-  document.getElementById('importStarredBtn').addEventListener('click', () => openImportModal('starred', state.watchedRepos));
-  document.getElementById('importParticipatingBtn').addEventListener('click', () => openImportModal('participating', state.watchedRepos));
-  document.getElementById('importMineBtn').addEventListener('click', () => openImportModal('mine', state.watchedRepos));
+  document
+    .getElementById('importWatchedBtn')
+    .addEventListener('click', () => openImportModal('watched', state.watchedRepos));
+  document
+    .getElementById('importStarredBtn')
+    .addEventListener('click', () => openImportModal('starred', state.watchedRepos));
+  document
+    .getElementById('importParticipatingBtn')
+    .addEventListener('click', () => openImportModal('participating', state.watchedRepos));
+  document
+    .getElementById('importMineBtn')
+    .addEventListener('click', () => openImportModal('mine', state.watchedRepos));
   document.getElementById('togglePopularReposBtn').addEventListener('click', async () => {
     togglePopularReposPanel();
 
@@ -647,12 +647,10 @@ function setupEventListeners() {
   });
 
   function bindRadioSetting(groupName, key, { formatToast, onChange } = {}) {
-    document.querySelectorAll(`input[name="${groupName}"]`).forEach(radio => {
+    document.querySelectorAll(`input[name="${groupName}"]`).forEach((radio) => {
       radio.addEventListener('change', async (e) => {
         const rawValue = e.target.value;
-        const value = groupName === 'theme' || groupName === 'colorTheme'
-          ? rawValue
-          : parseInt(rawValue, 10);
+        const value = groupName === 'theme' || groupName === 'colorTheme' ? rawValue : parseInt(rawValue, 10);
 
         await updateSettings({ [key]: value });
         await onChange?.(value);
@@ -674,26 +672,27 @@ function setupEventListeners() {
 
   bindRadioSetting('theme', 'theme', {
     onChange: async (theme) => applyTheme(theme),
-    formatToast: (theme) => `Theme changed to ${getThemeDisplayName(theme)}`
+    formatToast: (theme) => `Theme changed to ${getThemeDisplayName(theme)}`,
   });
 
   bindRadioSetting('colorTheme', 'colorTheme', {
     onChange: async (colorTheme) => applyColorTheme(colorTheme),
-    formatToast: (colorTheme) => `Color theme changed to ${getColorThemeDisplayName(colorTheme)}`
+    formatToast: (colorTheme) => `Color theme changed to ${getColorThemeDisplayName(colorTheme)}`,
   });
 
   bindRadioSetting('checkInterval', 'checkInterval', {
     onChange: async (interval) => {
       chrome.runtime.sendMessage({
         action: 'updateInterval',
-        interval
+        interval,
       });
     },
-    formatToast: (interval) => `Check interval changed to ${interval} minutes`
+    formatToast: (interval) => `Check interval changed to ${interval} minutes`,
   });
 
   bindRadioSetting('snoozeHours', 'snoozeHours', {
-    formatToast: (snoozeHours) => `Default snooze duration changed to ${snoozeHours} hour${snoozeHours > 1 ? 's' : ''}`
+    formatToast: (snoozeHours) =>
+      `Default snooze duration changed to ${snoozeHours} hour${snoozeHours > 1 ? 's' : ''}`,
   });
 
   // Auto-save itemExpiryHours changes
@@ -731,8 +730,10 @@ function setupEventListeners() {
 
   bindCheckboxSetting('markReadOnSnooze', 'markReadOnSnooze', {
     onChange: async (markReadOnSnooze) => {
-      toastManager.info(markReadOnSnooze ? 'Snoozing marks activity as read' : 'Snoozing keeps activity unread');
-    }
+      toastManager.info(
+        markReadOnSnooze ? 'Snoozing marks activity as read' : 'Snoozing keeps activity unread'
+      );
+    },
   });
 
   bindCheckboxSetting('allowUnlimitedRepos', 'allowUnlimitedRepos', {
@@ -742,7 +743,7 @@ function setupEventListeners() {
       } else {
         toastManager.info('Repository limit set to 50');
       }
-    }
+    },
   });
 
   CATEGORY_SETTINGS.forEach(({ key, optionsTrackId, optionsNotifyId }) => {
@@ -756,7 +757,9 @@ function setupEventListeners() {
 
       await saveCategory(key, { isTracked: trackToggle.checked, isNotified: notifyToggle?.checked === true });
       updateNotificationToggleStates();
-      toastManager.info(`${CATEGORY_NAMES[key]} ${trackToggle.checked ? 'show in your feed' : 'hidden from your feed'}`);
+      toastManager.info(
+        `${CATEGORY_NAMES[key]} ${trackToggle.checked ? 'show in your feed' : 'hidden from your feed'}`
+      );
     });
 
     notifyToggle?.addEventListener('change', async () => {
@@ -791,7 +794,7 @@ function setupEventListeners() {
 
   document.getElementById('selectAllImport').addEventListener('change', (e) => {
     const cards = document.querySelectorAll('.repo-item.import-variant:not(.already-added)');
-    cards.forEach(card => {
+    cards.forEach((card) => {
       if (e.target.checked) {
         card.classList.add('selected');
       } else {
@@ -828,7 +831,6 @@ function setupEventListeners() {
   document.getElementById('clearCacheBtn').addEventListener('click', clearCacheData);
   document.getElementById('clearAllDataBtn').addEventListener('click', clearAllData);
   document.getElementById('resetSettingsBtn').addEventListener('click', resetSettings);
-
 }
 
 // Panel toggle functionality (removed Add panel toggle, keeping search panel always visible)
@@ -839,7 +841,7 @@ function toggleHidePinned() {
 
   // Trigger existing hide pinned functionality
   const event = new CustomEvent('hidePinnedToggle', {
-    detail: { hidden: btn.classList.contains('active') }
+    detail: { hidden: btn.classList.contains('active') },
   });
   document.dispatchEvent(event);
 }
@@ -964,7 +966,7 @@ async function addRepo() {
     const githubToken = await getAccessToken();
     const resolution = await resolveWatchedRepoInput(repoInput, {
       githubToken,
-      existingRepos: state.watchedRepos
+      existingRepos: state.watchedRepos,
     });
 
     if (!resolution.valid) {
@@ -1070,7 +1072,7 @@ function getFilteredRepos() {
 
   // Filter out pinned repos if hide pinned is enabled
   if (state.hidePinnedRepos) {
-    repos = repos.filter(repo => {
+    repos = repos.filter((repo) => {
       return !state.pinnedRepos.includes(repo.fullName);
     });
   }
@@ -1080,13 +1082,15 @@ function getFilteredRepos() {
     return repos;
   }
 
-  return repos.filter(repo => {
+  return repos.filter((repo) => {
     const description = repo.description || '';
     const language = repo.language || '';
 
-    return repo.fullName.toLowerCase().includes(state.searchQuery) ||
-           description.toLowerCase().includes(state.searchQuery) ||
-           language.toLowerCase().includes(state.searchQuery);
+    return (
+      repo.fullName.toLowerCase().includes(state.searchQuery) ||
+      description.toLowerCase().includes(state.searchQuery) ||
+      language.toLowerCase().includes(state.searchQuery)
+    );
   });
 }
 
@@ -1098,7 +1102,6 @@ function formatNumber(num) {
   }
   return num.toString();
 }
-
 
 // Wrapper for renderRepoList to pass callbacks
 function renderRepoListWrapper() {
@@ -1114,15 +1117,15 @@ function renderRepoListWrapper() {
 // Global wrapper for external calls
 window.renderRepoList = renderRepoListWrapper;
 
-
 // Import modal wrappers to pass state
 window.openImportModalWrapper = (type) => openImportModal(type, state.watchedRepos);
 window.closeImportModalWrapper = closeImportModal;
 window.filterImportReposWrapper = filterImportRepos;
-window.importSelectedReposWrapper = () => importSelectedRepos((watchedRepos) => {
-  state.watchedRepos = watchedRepos;
-  renderRepoListWrapper();
-});
+window.importSelectedReposWrapper = () =>
+  importSelectedRepos((watchedRepos) => {
+    state.watchedRepos = watchedRepos;
+    renderRepoListWrapper();
+  });
 
 // Export/import wrappers
 window.exportSettingsWrapper = exportSettings;
@@ -1143,12 +1146,12 @@ if (typeof module !== 'undefined' && module.exports) {
     getFilteredRepos,
     renderRepoList,
     formatNumber,
-    formatDate: formatDateVerbose,  // Export verbose formatter for tests
+    formatDate: formatDateVerbose, // Export verbose formatter for tests
     exportSettings,
     handleImportFile,
     clearCacheData,
     clearAllData,
-    resetSettings
+    resetSettings,
   };
 }
 
@@ -1247,9 +1250,10 @@ async function loadVersionAndChangelog() {
     const release = await fetchLatestRelease();
 
     if (versionInfo) {
-      versionInfo.textContent = release.tag_name && release.tag_name !== `v${installedVersion}`
-        ? `v${installedVersion} installed, ${release.tag_name} available`
-        : `v${installedVersion} installed`;
+      versionInfo.textContent =
+        release.tag_name && release.tag_name !== `v${installedVersion}`
+          ? `v${installedVersion} installed, ${release.tag_name} available`
+          : `v${installedVersion} installed`;
     }
 
     if (changelogContent) {
@@ -1270,8 +1274,8 @@ async function loadVersionAndChangelog() {
 async function fetchLatestRelease() {
   const response = await fetch(LATEST_RELEASE_API_URL, {
     headers: {
-      Accept: 'application/vnd.github+json'
-    }
+      Accept: 'application/vnd.github+json',
+    },
   });
 
   if (!response.ok) {
@@ -1288,7 +1292,7 @@ async function buildBundledReleaseNotesHtml(installedVersion) {
     const changelog = (await response.text()).replace(/\r\n/g, '\n');
     const releaseBody = changelog
       .split(/^(?=## )/m)
-      .find(part => part.startsWith(`## [${installedVersion}]`))
+      .find((part) => part.startsWith(`## [${installedVersion}]`))
       ?.replace(/^.*\n/, '');
 
     return buildReleaseNotesHtml({ tag_name: `v${installedVersion}`, body: releaseBody });
@@ -1301,13 +1305,17 @@ async function buildBundledReleaseNotesHtml(installedVersion) {
 function buildReleaseNotesHtml(release) {
   const releaseUrl = isValidGitHubUrl(release.html_url) ? release.html_url : CHANGELOG_GITHUB_URL;
   const sections = parseReleaseSections(release.body, release.tag_name)
-    .map((section, index) => `
+    .map(
+      (section, index) => `
       ${index === 0 && section.title === DEFAULT_RELEASE_SECTION_TITLE ? '' : `<h3>${escapeHtml(section.title)}</h3>`}
-      ${section.paragraphs.map(paragraph => `<p>${renderReleaseInlineMarkdown(paragraph)}</p>`).join('')}
-      ${section.items.length > 0
-        ? `<ul>${section.items.map(item => `<li>${renderReleaseInlineMarkdown(item)}</li>`).join('')}</ul>`
-        : ''}
-    `)
+      ${section.paragraphs.map((paragraph) => `<p>${renderReleaseInlineMarkdown(paragraph)}</p>`).join('')}
+      ${
+        section.items.length > 0
+          ? `<ul>${section.items.map((item) => `<li>${renderReleaseInlineMarkdown(item)}</li>`).join('')}</ul>`
+          : ''
+      }
+    `
+    )
     .join('');
 
   return `
@@ -1343,7 +1351,7 @@ function parseReleaseSections(markdown, releaseTag = '') {
       currentSection = {
         title: cleanReleaseHeading(levelThreeHeading[1]),
         paragraphs: [],
-        items: []
+        items: [],
       };
       sections.push(currentSection);
       continue;
@@ -1359,7 +1367,7 @@ function parseReleaseSections(markdown, releaseTag = '') {
       currentSection = {
         title,
         paragraphs: [],
-        items: []
+        items: [],
       };
       sections.push(currentSection);
       continue;
@@ -1378,22 +1386,24 @@ function parseReleaseSections(markdown, releaseTag = '') {
     ensureSection().paragraphs.push(line);
   }
 
-  const nonEmptySections = sections.filter(section => section.items.length > 0 || section.paragraphs.length > 0);
+  const nonEmptySections = sections.filter(
+    (section) => section.items.length > 0 || section.paragraphs.length > 0
+  );
   if (nonEmptySections.length === 0 && normalizedMarkdown.trim()) {
-    return [{
-      title: DEFAULT_RELEASE_SECTION_TITLE,
-      paragraphs: [normalizedMarkdown.trim()],
-      items: []
-    }];
+    return [
+      {
+        title: DEFAULT_RELEASE_SECTION_TITLE,
+        paragraphs: [normalizedMarkdown.trim()],
+        items: [],
+      },
+    ];
   }
 
   return nonEmptySections;
 }
 
 function cleanReleaseHeading(heading) {
-  return heading
-    .replace(/\s+[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '')
-    .trim();
+  return heading.replace(/\s+[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+/gu, '').trim();
 }
 
 function shouldSkipReleaseHeading(heading, releaseTag) {
@@ -1505,10 +1515,10 @@ export {
   shouldClearStoredToken,
   syncTokenUiWithStoredCredential,
   formatNumber,
-  formatDateVerbose as formatDate,  // Export verbose formatter for tests
+  formatDateVerbose as formatDate, // Export verbose formatter for tests
   exportSettings,
   handleImportFile,
   clearCacheData,
   clearAllData,
-  resetSettings
+  resetSettings,
 };

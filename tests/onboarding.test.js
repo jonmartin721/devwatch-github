@@ -12,7 +12,7 @@ global.chrome = {
         // keys can be array or single key
         const result = {};
         if (Array.isArray(keys)) {
-          keys.forEach(k => result[k] = _localStorage[k]);
+          keys.forEach((k) => (result[k] = _localStorage[k]));
         } else {
           result[keys] = _localStorage[keys];
         }
@@ -24,7 +24,7 @@ global.chrome = {
         _localStorage = { ..._localStorage, ...items };
         if (callback) callback();
         return Promise.resolve();
-      })
+      }),
     },
     sync: {
       get: jest.fn((keys, callback) => {
@@ -34,14 +34,14 @@ global.chrome = {
       set: jest.fn((items, callback) => {
         if (callback) callback();
         return Promise.resolve();
-      })
+      }),
     },
     session: {
       get: jest.fn((keys, callback) => {
         // keys can be array or single key
         const result = {};
         if (Array.isArray(keys)) {
-          keys.forEach(k => result[k] = _sessionStorage[k]);
+          keys.forEach((k) => (result[k] = _sessionStorage[k]));
         } else {
           result[keys] = _sessionStorage[keys];
         }
@@ -61,11 +61,11 @@ global.chrome = {
         });
         if (callback) callback();
         return Promise.resolve();
-      })
-    }
+      }),
+    },
   },
   runtime: { sendMessage: jest.fn() },
-  tabs: { create: jest.fn() }
+  tabs: { create: jest.fn() },
 };
 
 // Import functions we need from popup
@@ -81,14 +81,16 @@ async function renderTokenStep(stateOverrides = {}) {
   const isConnected = stateOverrides.data?.token?.validated;
   _localStorage = {
     githubOAuthClientId: 'Iv1.test-client-id',
-    ...(isConnected ? { githubAuthSession: { accessToken: 'gho_TEST_TOKEN', authType: 'oauth_device' } } : {}),
+    ...(isConnected
+      ? { githubAuthSession: { accessToken: 'gho_TEST_TOKEN', authType: 'oauth_device' } }
+      : {}),
     onboarding_state: {
       currentStep: 1,
       completed: false,
       skippedSteps: [],
       data: {},
-      ...stateOverrides
-    }
+      ...stateOverrides,
+    },
   };
   _sessionStorage = {};
 
@@ -110,9 +112,9 @@ describe('Onboarding - token persistence', () => {
         completed: false,
         skippedSteps: [],
         data: {
-          token: { validated: true, username: 'alice', authType: 'oauth_device' }
-        }
-      }
+          token: { validated: true, username: 'alice', authType: 'oauth_device' },
+        },
+      },
     };
     _sessionStorage = {};
 
@@ -121,8 +123,8 @@ describe('Onboarding - token persistence', () => {
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,
       value: {
-        writeText: jest.fn(async () => undefined)
-      }
+        writeText: jest.fn(async () => undefined),
+      },
     });
     // Reload modules to reset module-level onboardingManager cache
     jest.resetModules();
@@ -170,8 +172,18 @@ describe('Onboarding - token persistence', () => {
       status: 200,
       statusText: 'OK',
       headers: new Map(),
-      json: async () => ({ items: [ { owner: { login: 'owner' }, name: 'repo', description: 'desc', language: 'JS', stargazers_count: 2000 } ] }),
-      text: async () => ''
+      json: async () => ({
+        items: [
+          {
+            owner: { login: 'owner' },
+            name: 'repo',
+            description: 'desc',
+            language: 'JS',
+            stargazers_count: 2000,
+          },
+        ],
+      }),
+      text: async () => '',
     });
 
     global.fetch = mockFetch;
@@ -179,7 +191,7 @@ describe('Onboarding - token persistence', () => {
     // Set an auth session in storage
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',
-      authType: 'oauth_device'
+      authType: 'oauth_device',
     };
 
     const manager = new OnboardingManager();
@@ -205,8 +217,8 @@ describe('Onboarding - token persistence', () => {
       status: 200,
       statusText: 'OK',
       headers: new Map(),
-      json: async () => ({ items: [ { owner: { login: 'owner' }, name: 'repo' } ] }),
-      text: async () => ''
+      json: async () => ({ items: [{ owner: { login: 'owner' }, name: 'repo' }] }),
+      text: async () => '',
     });
 
     global.fetch = mockFetch;
@@ -223,12 +235,14 @@ describe('Onboarding - token persistence', () => {
   test('renderReposStep uses saved popularRepos and avoids network call', async () => {
     // Provide saved popular repos in onboarding state
     const manager = new OnboardingManager();
-    const saved = [ { owner: { login: 'alice' }, name: 'fancy', description: 'desc', language: 'JS' } ];
+    const saved = [{ owner: { login: 'alice' }, name: 'fancy', description: 'desc', language: 'JS' }];
     await manager.saveStepData('popularRepos', saved);
 
     // Replace global.fetch with a failing mock to ensure it isn't called
     const oldFetch = global.fetch;
-    global.fetch = jest.fn().mockImplementation(() => { throw new Error('should not call network'); });
+    global.fetch = jest.fn().mockImplementation(() => {
+      throw new Error('should not call network');
+    });
 
     // Create minimal DOM so renderReposStep can return HTML safely
     document.body.innerHTML = '<div id="onboardingView"></div>';
@@ -248,7 +262,7 @@ describe('Onboarding - token persistence', () => {
       { owner: { login: 'alice' }, name: 'one', description: 'desc', language: 'JS' },
       { owner: { login: 'bob' }, name: 'two', description: 'desc', language: 'TS' },
       { owner: { login: 'carol' }, name: 'three', description: 'desc', language: 'Go' },
-      { owner: { login: 'dave' }, name: 'four', description: 'desc', language: 'Rust' }
+      { owner: { login: 'dave' }, name: 'four', description: 'desc', language: 'Rust' },
     ];
     await manager.saveStepData('popularRepos', saved);
 
@@ -267,8 +281,8 @@ describe('Onboarding - token persistence', () => {
         owner: { login: 'alice"><img src=x onerror=alert(1)>' },
         name: 'fancy<script>alert(1)</script>',
         description: '<img src=x onerror=alert(1)>',
-        language: 'JS<script>'
-      }
+        language: 'JS<script>',
+      },
     ];
     await manager.saveStepData('popularRepos', saved);
 
@@ -276,7 +290,9 @@ describe('Onboarding - token persistence', () => {
 
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
-    expect(html).toContain('data-repo="alice&quot;&gt;&lt;img src=x onerror=alert(1)&gt;/fancy&lt;script&gt;alert(1)&lt;/script&gt;"');
+    expect(html).toContain(
+      'data-repo="alice&quot;&gt;&lt;img src=x onerror=alert(1)&gt;/fancy&lt;script&gt;alert(1)&lt;/script&gt;"'
+    );
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).not.toContain('<img src=x onerror=alert(1)>');
   });
@@ -287,9 +303,9 @@ describe('Onboarding - token persistence', () => {
         token: {
           userCode: 'ABCD"&quot; autofocus="true',
           validated: true,
-          username: '<img src=x onerror=alert(1)>'
-        }
-      }
+          username: '<img src=x onerror=alert(1)>',
+        },
+      },
     });
 
     const onboardingHtml = document.getElementById('onboardingView').innerHTML;
@@ -306,9 +322,9 @@ describe('Onboarding - token persistence', () => {
     await renderTokenStep({
       data: {
         token: {
-          validated: true
-        }
-      }
+          validated: true,
+        },
+      },
     });
 
     expect(document.getElementById('tokenStatus').textContent).toContain('GitHub connected');
@@ -320,9 +336,9 @@ describe('Onboarding - token persistence', () => {
       data: {
         token: {
           userCode: 'ABCD-EFGH',
-          validated: false
-        }
-      }
+          validated: false,
+        },
+      },
     });
 
     expect(document.getElementById('copyTokenCodeBtn')).toBeNull();
@@ -333,9 +349,9 @@ describe('Onboarding - token persistence', () => {
       data: {
         token: {
           userCode: 'ABCD-EFGH',
-          validated: false
-        }
-      }
+          validated: false,
+        },
+      },
     });
 
     document.getElementById('tokenInput').dispatchEvent(new Event('focus'));
@@ -343,16 +359,18 @@ describe('Onboarding - token persistence', () => {
     await Promise.resolve();
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ABCD-EFGH');
-    expect(document.getElementById('tokenStatus').textContent).toContain('Code ABCD-EFGH copied to clipboard');
+    expect(document.getElementById('tokenStatus').textContent).toContain(
+      'Code ABCD-EFGH copied to clipboard'
+    );
   });
 
   test('continue without GitHub skips the token step and advances to repos', async () => {
     await renderTokenStep({
       data: {
         token: {
-          validated: false
-        }
-      }
+          validated: false,
+        },
+      },
     });
 
     document.getElementById('skipTokenStepBtn').click();
@@ -370,7 +388,7 @@ describe('Onboarding - token persistence', () => {
           return state;
         }
 
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
 
       return null;
@@ -383,14 +401,14 @@ describe('Onboarding - token persistence', () => {
     expect(state.skippedSteps).toContain('token');
     expect(state.data.token).toEqual({
       validated: false,
-      skipped: true
+      skipped: true,
     });
   });
 
   test('repos step shows anonymous guidance when no GitHub session exists', async () => {
     const manager = new OnboardingManager();
     await manager.saveStepData('popularRepos', [
-      { owner: { login: 'owner' }, name: 'repo', description: 'desc', language: 'JS' }
+      { owner: { login: 'owner' }, name: 'repo', description: 'desc', language: 'JS' },
     ]);
 
     const html = await _renderReposStep();
@@ -401,21 +419,33 @@ describe('Onboarding - token persistence', () => {
   test('signed-in repos step shows GitHub source buttons and defaults to Mine', async () => {
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',
-      authType: 'oauth_device'
+      authType: 'oauth_device',
     };
 
     const manager = new OnboardingManager();
     await manager.saveStepData('popularRepos', [
-      { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS', stargazers_count: 100 }
+      {
+        owner: { login: 'popular' },
+        name: 'starter',
+        description: 'desc',
+        language: 'JS',
+        stargazers_count: 100,
+      },
     ]);
     await manager.saveStepData('repoSource', {
       selectedSource: 'mine',
       previews: {
         mine: [
-          { owner: { login: 'owner' }, name: 'repo', description: 'desc', language: 'JS', stargazers_count: 42 }
-        ]
+          {
+            owner: { login: 'owner' },
+            name: 'repo',
+            description: 'desc',
+            language: 'JS',
+            stargazers_count: 42,
+          },
+        ],
       },
-      loadedSources: ['mine']
+      loadedSources: ['mine'],
     });
 
     const html = await _renderReposStep();
@@ -432,43 +462,46 @@ describe('Onboarding - token persistence', () => {
   test('signed-in repos step lets you switch GitHub preview sources', async () => {
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',
-      authType: 'oauth_device'
+      authType: 'oauth_device',
     };
     _localStorage.onboarding_state = {
       currentStep: 2,
       completed: false,
       skippedSteps: [],
       data: {
-        popularRepos: [
-          { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' }
-        ]
-      }
+        popularRepos: [{ owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' }],
+      },
     };
 
-    global.fetch = jest.fn()
+    global.fetch = jest
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         headers: new Map(),
-        json: async () => ([{
-          full_name: 'mine/repo',
-          description: 'Mine repo',
-          language: 'TypeScript',
-          stargazers_count: 10,
-          forks_count: 1,
-          updated_at: '2026-04-20T00:00:00Z'
-        }])
+        json: async () => [
+          {
+            full_name: 'mine/repo',
+            description: 'Mine repo',
+            language: 'TypeScript',
+            stargazers_count: 10,
+            forks_count: 1,
+            updated_at: '2026-04-20T00:00:00Z',
+          },
+        ],
       })
       .mockResolvedValueOnce({
         ok: true,
         headers: new Map(),
-        json: async () => ([{
-          full_name: 'starred/repo',
-          description: 'Starred repo',
-          language: 'JavaScript',
-          stargazers_count: 20,
-          forks_count: 2,
-          updated_at: '2026-04-20T00:00:00Z'
-        }])
+        json: async () => [
+          {
+            full_name: 'starred/repo',
+            description: 'Starred repo',
+            language: 'JavaScript',
+            stargazers_count: 20,
+            forks_count: 2,
+            updated_at: '2026-04-20T00:00:00Z',
+          },
+        ],
       });
 
     document.body.innerHTML = `
@@ -478,7 +511,7 @@ describe('Onboarding - token persistence', () => {
     await _renderOnboardingStep();
     await Promise.resolve();
     await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const waitForRepoSuggestion = async (expectedText, timeout = 400) => {
       const start = Date.now();
@@ -486,7 +519,7 @@ describe('Onboarding - token persistence', () => {
         if (document.getElementById('repoSuggestions').textContent.includes(expectedText)) {
           return true;
         }
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await new Promise((resolve) => setTimeout(resolve, 20));
       }
       return false;
     };
@@ -496,85 +529,97 @@ describe('Onboarding - token persistence', () => {
     document.querySelector('[data-source="starred"]').click();
     await Promise.resolve();
     await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(await waitForRepoSuggestion('starred/repo')).toBe(true);
   });
 
   test.each([
-    ['finishes', (mine) => mine.resolve({
-      ok: true,
-      headers: new Map(),
-      json: async () => ([{ full_name: 'mine/repo', stargazers_count: 10, updated_at: '2026-04-20T00:00:00Z' }])
-    })],
-    ['fails', (mine) => mine.reject(new Error('Mine request failed'))]
-  ])('an older source request that %s late does not replace the selected source', async (_outcome, settleMine) => {
-    _localStorage.githubAuthSession = {
-      accessToken: 'gho_TEST_TOKEN',
-      authType: 'oauth_device'
-    };
-    _localStorage.onboarding_state = {
-      currentStep: 2,
-      completed: false,
-      skippedSteps: [],
-      data: {
-        popularRepos: [
-          { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' }
-        ]
-      }
-    };
+    [
+      'finishes',
+      (mine) =>
+        mine.resolve({
+          ok: true,
+          headers: new Map(),
+          json: async () => [
+            { full_name: 'mine/repo', stargazers_count: 10, updated_at: '2026-04-20T00:00:00Z' },
+          ],
+        }),
+    ],
+    ['fails', (mine) => mine.reject(new Error('Mine request failed'))],
+  ])(
+    'an older source request that %s late does not replace the selected source',
+    async (_outcome, settleMine) => {
+      _localStorage.githubAuthSession = {
+        accessToken: 'gho_TEST_TOKEN',
+        authType: 'oauth_device',
+      };
+      _localStorage.onboarding_state = {
+        currentStep: 2,
+        completed: false,
+        skippedSteps: [],
+        data: {
+          popularRepos: [
+            { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' },
+          ],
+        },
+      };
 
-    const mine = {};
-    global.fetch = jest.fn()
-      .mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(mine, { resolve, reject })))
-      .mockResolvedValueOnce({
-        ok: true,
-        headers: new Map(),
-        json: async () => ([{ full_name: 'starred/repo', stargazers_count: 20, updated_at: '2026-04-20T00:00:00Z' }])
-      });
+      const mine = {};
+      global.fetch = jest
+        .fn()
+        .mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(mine, { resolve, reject })))
+        .mockResolvedValueOnce({
+          ok: true,
+          headers: new Map(),
+          json: async () => [
+            { full_name: 'starred/repo', stargazers_count: 20, updated_at: '2026-04-20T00:00:00Z' },
+          ],
+        });
 
-    document.body.innerHTML = `
+      document.body.innerHTML = `
       <div id="onboardingView"></div>
     `;
 
-    const settle = () => new Promise(resolve => setTimeout(resolve, 50));
-    await _renderOnboardingStep();
-    await settle();
-    document.querySelector('[data-source="starred"]').click();
-    await settle();
-    settleMine(mine);
-    await settle();
+      const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+      await _renderOnboardingStep();
+      await settle();
+      document.querySelector('[data-source="starred"]').click();
+      await settle();
+      settleMine(mine);
+      await settle();
 
-    const suggestions = document.getElementById('repoSuggestions');
-    expect(suggestions.textContent).toContain('starred/repo');
-    expect(suggestions.textContent).not.toContain('mine/repo');
-    expect(suggestions.textContent).not.toContain('Mine request failed');
+      const suggestions = document.getElementById('repoSuggestions');
+      expect(suggestions.textContent).toContain('starred/repo');
+      expect(suggestions.textContent).not.toContain('mine/repo');
+      expect(suggestions.textContent).not.toContain('Mine request failed');
 
-    const { repoSource } = _localStorage.onboarding_state.data;
-    expect(repoSource.selectedSource).toBe('starred');
-    expect(repoSource.previews.starred).toHaveLength(1);
-  });
+      const { repoSource } = _localStorage.onboarding_state.data;
+      expect(repoSource.selectedSource).toBe('starred');
+      expect(repoSource.previews.starred).toHaveLength(1);
+    }
+  );
 
   test.each([
     [['repo', 'read:user'], 'No repositories found in your account yet.'],
-    [['read:user'], 'No public repositories found.']
+    [['read:user'], 'No public repositories found.'],
   ])('signed-in repos step shows an empty state for the scopes %j', async (scopes, message) => {
     _localStorage.githubAuthSession = {
       accessToken: 'gho_TEST_TOKEN',
       authType: 'oauth_device',
-      scopes
+      scopes,
     };
 
     const manager = new OnboardingManager();
     await manager.saveStepData('popularRepos', [
-      { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' }
+      { owner: { login: 'popular' }, name: 'starter', description: 'desc', language: 'JS' },
     ]);
     await manager.saveStepData('repoSource', {
       selectedSource: 'mine',
       previews: {
-        mine: []
+        mine: [],
       },
-      loadedSources: ['mine']
+      loadedSources: ['mine'],
     });
 
     const html = await _renderReposStep();
@@ -595,59 +640,64 @@ describe('Onboarding - token persistence', () => {
             name: 'awesome-python',
             description: 'A curated list of Python frameworks',
             language: 'Python',
-            stargazers_count: 100000
+            stargazers_count: 100000,
           },
           {
             owner: { login: 'ByteByteGoHq' },
             name: 'system-design-101',
             description: 'System design interview prep',
             language: 'Markdown',
-            stargazers_count: 80000
+            stargazers_count: 80000,
           },
           {
             owner: { login: 'supabase' },
             name: 'supabase',
             description: 'The open source Firebase alternative',
             language: 'TypeScript',
-            stargazers_count: 90000
-          }
-        ]
+            stargazers_count: 90000,
+          },
+        ],
       }),
-      text: async () => ''
+      text: async () => '',
     });
 
     const manager = new OnboardingManager();
     const result = await manager.getPopularRepos();
 
     expect(result).toHaveLength(3);
-    expect(result.some(repo => `${repo.owner.login}/${repo.name}` === 'supabase/supabase')).toBe(true);
-    expect(result.some(repo => `${repo.owner.login}/${repo.name}` === 'microsoft/vscode')).toBe(true);
-    expect(result.some(repo => /awesome-python/i.test(`${repo.owner.login}/${repo.name}`))).toBe(false);
+    expect(result.some((repo) => `${repo.owner.login}/${repo.name}` === 'supabase/supabase')).toBe(true);
+    expect(result.some((repo) => `${repo.owner.login}/${repo.name}` === 'microsoft/vscode')).toBe(true);
+    expect(result.some((repo) => /awesome-python/i.test(`${repo.owner.login}/${repo.name}`))).toBe(false);
   });
 
   test('connect step shows device instructions when sign-in starts', async () => {
-    global.fetch = jest.fn().mockResolvedValueOnce({
-      ok: true,
-      text: async () => JSON.stringify({
-        device_code: 'device-code',
-        user_code: 'ABCD-EFGH',
-        verification_uri: 'https://github.com/login/device',
-        expires_in: 900,
-        interval: 0
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            device_code: 'device-code',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://github.com/login/device',
+            expires_in: 900,
+            interval: 0,
+          }),
       })
-    }).mockResolvedValueOnce({
-      ok: true,
-      text: async () => JSON.stringify({
-        error: 'authorization_pending'
-      })
-    });
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            error: 'authorization_pending',
+          }),
+      });
 
     await renderTokenStep();
 
     document.getElementById('validateTokenBtn').click();
     await Promise.resolve();
     await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(document.getElementById('tokenInput').value).toBe('ABCD-EFGH');
     expect(document.getElementById('tokenStatus').textContent).toContain('ABCD-EFGH');
@@ -656,22 +706,24 @@ describe('Onboarding - token persistence', () => {
 
   test.each([
     [false, 'read:user'],
-    [true, 'repo read:user']
+    [true, 'repo read:user'],
   ])('connect step with private repositories set to %s requests %s', async (includePrivate, scope) => {
-    global.fetch = jest.fn()
+    global.fetch = jest
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
-        text: async () => JSON.stringify({
-          device_code: 'device-code',
-          user_code: 'ABCD-EFGH',
-          verification_uri: 'https://github.com/login/device',
-          expires_in: 900,
-          interval: 0
-        })
+        text: async () =>
+          JSON.stringify({
+            device_code: 'device-code',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://github.com/login/device',
+            expires_in: 900,
+            interval: 0,
+          }),
       })
       .mockResolvedValue({
         ok: true,
-        text: async () => JSON.stringify({ error: 'expired_token' })
+        text: async () => JSON.stringify({ error: 'expired_token' }),
       });
 
     await renderTokenStep();
@@ -681,7 +733,7 @@ describe('Onboarding - token persistence', () => {
 
     document.getElementById('validateTokenBtn').click();
     expect(checkbox.disabled).toBe(true);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const body = new URLSearchParams(global.fetch.mock.calls[0][1].body);
     expect(body.get('scope')).toBe(scope);
@@ -693,29 +745,32 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('connect step handles cancelled sign-in', async () => {
-    global.fetch = jest.fn()
+    global.fetch = jest
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
-        text: async () => JSON.stringify({
-          device_code: 'device-code',
-          user_code: 'ABCD-EFGH',
-          verification_uri: 'https://github.com/login/device',
-          expires_in: 900,
-          interval: 0
-        })
+        text: async () =>
+          JSON.stringify({
+            device_code: 'device-code',
+            user_code: 'ABCD-EFGH',
+            verification_uri: 'https://github.com/login/device',
+            expires_in: 900,
+            interval: 0,
+          }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        text: async () => JSON.stringify({
-          error: 'access_denied'
-        })
+        text: async () =>
+          JSON.stringify({
+            error: 'access_denied',
+          }),
       });
 
     await renderTokenStep();
     document.getElementById('validateTokenBtn').click();
     await Promise.resolve();
     await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(document.getElementById('tokenStatus').textContent).toBe('GitHub connection was cancelled');
   });
@@ -727,7 +782,7 @@ describe('Onboarding - token persistence', () => {
 
     document.getElementById('validateTokenBtn').click();
     await Promise.resolve();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(document.getElementById('tokenStatus').textContent).toBe('GitHub connection failed');
   });
@@ -737,31 +792,33 @@ describe('Onboarding - token persistence', () => {
       if (url === 'https://github.com/login/device/code') {
         return {
           ok: true,
-          text: async () => JSON.stringify({
-            device_code: 'device-code',
-            user_code: 'ABCD-EFGH',
-            verification_uri: 'https://github.com/login/device',
-            expires_in: 900,
-            interval: 0
-          })
+          text: async () =>
+            JSON.stringify({
+              device_code: 'device-code',
+              user_code: 'ABCD-EFGH',
+              verification_uri: 'https://github.com/login/device',
+              expires_in: 900,
+              interval: 0,
+            }),
         };
       }
 
       if (url === 'https://github.com/login/oauth/access_token') {
         return {
           ok: true,
-          text: async () => JSON.stringify({
-            access_token: 'oauth-token',
-            token_type: 'bearer',
-            scope: 'repo read:user'
-          })
+          text: async () =>
+            JSON.stringify({
+              access_token: 'oauth-token',
+              token_type: 'bearer',
+              scope: 'repo read:user',
+            }),
         };
       }
 
       if (url === 'https://api.github.com/user') {
         return {
           ok: true,
-          json: async () => ({ login: '<img src=x onerror=alert(1)>' })
+          json: async () => ({ login: '<img src=x onerror=alert(1)>' }),
         };
       }
 
@@ -773,8 +830,11 @@ describe('Onboarding - token persistence', () => {
     document.getElementById('validateTokenBtn').click();
 
     // Drawn again after the sign-in
-    await waitFor(() => expect(document.querySelector('.token-connected-title').textContent)
-      .toBe('Connected as <img src=x onerror=alert(1)>'));
+    await waitFor(() =>
+      expect(document.querySelector('.token-connected-title').textContent).toBe(
+        'Connected as <img src=x onerror=alert(1)>'
+      )
+    );
     expect(document.getElementById('tokenStatus').innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(document.getElementById('tokenInput')).toBeNull();
     expect(document.getElementById('validateTokenBtn')).toBeNull();
@@ -786,8 +846,8 @@ describe('Onboarding - token persistence', () => {
         currentStep: 0,
         completed: false,
         skippedSteps: [],
-        data: {}
-      }
+        data: {},
+      },
     };
 
     document.body.innerHTML = `
@@ -820,8 +880,8 @@ describe('Onboarding - token persistence', () => {
         currentStep: 2,
         completed: false,
         skippedSteps: [],
-        data: {}
-      }
+        data: {},
+      },
     };
 
     global.fetch = jest.fn().mockResolvedValue({
@@ -836,11 +896,11 @@ describe('Onboarding - token persistence', () => {
             name: 'repo',
             description: 'Repository description',
             language: 'TypeScript',
-            stargazers_count: 5000
-          }
-        ]
+            stargazers_count: 5000,
+          },
+        ],
       }),
-      text: async () => ''
+      text: async () => '',
     });
 
     document.body.innerHTML = `
@@ -863,9 +923,9 @@ describe('Onboarding - token persistence', () => {
         completed: false,
         skippedSteps: [],
         data: {
-          popularRepos: []
-        }
-      }
+          popularRepos: [],
+        },
+      },
     };
 
     document.body.innerHTML = `

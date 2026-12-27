@@ -23,8 +23,8 @@ export function isValidGitHubUrl(url) {
 
     // Only allow github.com and its subdomains
     const allowedDomains = ['github.com', 'raw.githubusercontent.com', 'gist.github.com'];
-    const isAllowedDomain = allowedDomains.some(domain =>
-      parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
+    const isAllowedDomain = allowedDomains.some(
+      (domain) => parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
     );
 
     if (!isAllowedDomain) {
@@ -52,9 +52,9 @@ export function isValidGitHubAuthUrl(url) {
   try {
     const parsed = new URL(url);
 
-    return parsed.protocol === 'https:'
-      && parsed.hostname === 'github.com'
-      && parsed.pathname === '/login/device';
+    return (
+      parsed.protocol === 'https:' && parsed.hostname === 'github.com' && parsed.pathname === '/login/device'
+    );
   } catch {
     return false;
   }
@@ -100,8 +100,8 @@ export function isValidApiUrl(url, allowedDomains = ['api.github.com', 'registry
     }
 
     // Check if domain is allowed
-    const isAllowed = allowedDomains.some(domain =>
-      parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
+    const isAllowed = allowedDomains.some(
+      (domain) => parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
     );
 
     return isAllowed;

@@ -20,21 +20,17 @@ const requiredFiles = [
   'options/options.js',
   'icons/icon16.png',
   'icons/icon48.png',
-  'icons/icon128.png'
+  'icons/icon128.png',
 ];
 
-const requiredDirs = [
-  'popup',
-  'options',
-  'icons'
-];
+const requiredDirs = ['popup', 'options', 'icons'];
 
 let errors = 0;
 
 // Check directories
 console.log('Checking directories...');
 const rootDir = path.join(__dirname, '..');
-requiredDirs.forEach(dir => {
+requiredDirs.forEach((dir) => {
   const dirPath = path.join(rootDir, dir);
   if (!fs.existsSync(dirPath)) {
     console.error(`✗ Missing directory: ${dir}`);
@@ -45,7 +41,7 @@ requiredDirs.forEach(dir => {
 });
 
 console.log('\nChecking required files...');
-requiredFiles.forEach(file => {
+requiredFiles.forEach((file) => {
   const filePath = path.join(rootDir, file);
   if (!fs.existsSync(filePath)) {
     console.error(`✗ Missing file: ${file}`);
@@ -64,7 +60,7 @@ try {
 
   // Check required manifest fields
   const requiredFields = ['manifest_version', 'name', 'version', 'description'];
-  requiredFields.forEach(field => {
+  requiredFields.forEach((field) => {
     if (!manifest[field]) {
       console.error(`✗ Missing manifest field: ${field}`);
       errors++;
@@ -82,7 +78,9 @@ try {
   // Check the version is the same everywhere a release reads it
   const packageJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   if (packageJson.version !== manifest.version) {
-    console.error(`✗ package.json version ${packageJson.version} does not match manifest.json ${manifest.version}`);
+    console.error(
+      `✗ package.json version ${packageJson.version} does not match manifest.json ${manifest.version}`
+    );
     errors++;
   }
 
@@ -103,7 +101,6 @@ try {
     console.error('✗ Missing action configuration');
     errors++;
   }
-
 } catch (error) {
   console.error(`✗ Error parsing manifest.json: ${error.message}`);
   errors++;

@@ -92,6 +92,7 @@ The popup and settings pages load the Mona Sans font from Google Fonts (fonts.go
 ### No Other Third Parties
 
 GitHub Devwatch does **NOT**:
+
 - Use advertising networks
 - Use analytics services
 - Connect to any servers we operate
@@ -138,6 +139,7 @@ These measures reduce risk in normal use, but they should not be read as a forma
 ## Changes to This Policy
 
 We may update this privacy policy from time to time. Changes will be reflected in:
+
 - The "Last Updated" date at the top of this document
 - The extension's release notes in CHANGELOG.md
 

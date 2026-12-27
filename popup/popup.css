@@ -146,7 +146,7 @@ header {
 
 .header-btn:hover,
 .header-btn.active,
-.header-btn[aria-expanded="true"] {
+.header-btn[aria-expanded='true'] {
   background: var(--accent);
   color: var(--foreground);
 }
@@ -156,7 +156,9 @@ header {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .header-btn.refresh-complete {
@@ -172,7 +174,9 @@ header {
   padding: 6px;
   border-radius: 10px;
   background: var(--popover);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.42),
+    0 0 0 1px var(--border);
 }
 
 .menu-item {
@@ -276,7 +280,9 @@ header {
 .repo-group {
   margin-top: 10px;
   background: var(--card);
-  transition: opacity 200ms, transform 200ms;
+  transition:
+    opacity 200ms,
+    transform 200ms;
 }
 
 .repo-group:first-child {
@@ -430,7 +436,9 @@ header {
   padding: 4px 8px 5px;
   border-radius: 8px;
   cursor: pointer;
-  transition: opacity 200ms, transform 200ms;
+  transition:
+    opacity 200ms,
+    transform 200ms;
 }
 
 .activity-item:hover {
@@ -444,7 +452,7 @@ header {
 
 /* The branch runs down the group and stops at the last node */
 .activity-item::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 0;
   bottom: 0;
@@ -656,7 +664,10 @@ header {
 }
 
 @keyframes toast-in {
-  from { transform: translateY(12px); opacity: 0; }
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
 }
 
 .error-summary {
@@ -745,7 +756,7 @@ header {
 }
 
 .setup-track li::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 2px;
   left: 0;
@@ -758,7 +769,7 @@ header {
 }
 
 .setup-track li:not(:last-child)::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 7.5px;
   right: 0;
@@ -833,7 +844,7 @@ header {
 }
 
 .setup-outline li::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 1px;
   left: 0;
@@ -845,7 +856,7 @@ header {
 }
 
 .setup-outline li:not(:last-child)::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 12px;
   bottom: -12px;
@@ -981,9 +992,15 @@ header {
   font-size: 12.5px;
 }
 
-.status-success { color: var(--success-text); }
-.status-error { color: var(--error-text); }
-.status-loading { color: var(--muted-foreground); }
+.status-success {
+  color: var(--success-text);
+}
+.status-error {
+  color: var(--error-text);
+}
+.status-loading {
+  color: var(--muted-foreground);
+}
 
 /* Repositories step */
 .popular-repos,
@@ -1187,7 +1204,7 @@ header {
 }
 
 .toggle-switch::before {
-  content: "";
+  content: '';
   display: block;
   width: 16px;
   height: 16px;

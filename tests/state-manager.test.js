@@ -15,12 +15,12 @@ const mockGetSettings = jest.fn(async () => ({
   colorTheme: 'polar',
   itemExpiryHours: null,
   markReadOnSnooze: false,
-  allowUnlimitedRepos: false
+  allowUnlimitedRepos: false,
 }));
 const mockGetActivityData = jest.fn(async () => ({
   activities: [],
   readItems: [],
-  collapsedRepos: []
+  collapsedRepos: [],
 }));
 const mockGetWatchedRepos = jest.fn(async () => []);
 const mockSetWatchedRepos = jest.fn(async () => {});
@@ -28,7 +28,7 @@ const mockGetExcludedRepos = jest.fn((mutedRepos = [], snoozedRepos = []) => {
   const now = Date.now();
   return new Set([
     ...mutedRepos,
-    ...snoozedRepos.filter(repo => repo.expiresAt > now).map(repo => repo.repo)
+    ...snoozedRepos.filter((repo) => repo.expiresAt > now).map((repo) => repo.repo),
   ]);
 });
 
@@ -37,16 +37,16 @@ global.chrome = {
   storage: {
     sync: {
       get: jest.fn((keys, callback) => callback({})),
-      set: jest.fn((items, callback) => callback())
+      set: jest.fn((items, callback) => callback()),
     },
     local: {
       get: jest.fn((keys, callback) => callback({})),
-      set: jest.fn((items, callback) => callback())
-    }
+      set: jest.fn((items, callback) => callback()),
+    },
   },
   runtime: {
-    lastError: null
-  }
+    lastError: null,
+  },
 };
 
 // Mock storage helpers
@@ -59,8 +59,18 @@ jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
   setWatchedRepos: mockSetWatchedRepos,
   getExcludedRepos: mockGetExcludedRepos,
   STORAGE_KEYS: {
-    SETTINGS: ['watchedRepos', 'mutedRepos', 'snoozedRepos', 'pinnedRepos', 'filters', 'notifications', 'checkInterval', 'theme', 'itemExpiryHours'],
-    ACTIVITY: ['activities', 'readItems', 'collapsedRepos']
+    SETTINGS: [
+      'watchedRepos',
+      'mutedRepos',
+      'snoozedRepos',
+      'pinnedRepos',
+      'filters',
+      'notifications',
+      'checkInterval',
+      'theme',
+      'itemExpiryHours',
+    ],
+    ACTIVITY: ['activities', 'readItems', 'collapsedRepos'],
   },
   STORAGE_DEFAULTS: {
     watchedRepos: [],
@@ -78,8 +88,8 @@ jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
     markReadOnSnooze: false,
     allowUnlimitedRepos: false,
     activities: [],
-    readItems: []
-  }
+    readItems: [],
+  },
 }));
 
 const { stateManager, getFilteredActivities } = await import('../shared/state-manager.js');
@@ -103,12 +113,12 @@ describe('state-manager', () => {
       colorTheme: 'polar',
       itemExpiryHours: null,
       markReadOnSnooze: false,
-      allowUnlimitedRepos: false
+      allowUnlimitedRepos: false,
     });
     mockGetActivityData.mockResolvedValue({
       activities: [],
       readItems: [],
-      collapsedRepos: []
+      collapsedRepos: [],
     });
 
     // Reset state manager
@@ -135,7 +145,7 @@ describe('state-manager', () => {
       markReadOnSnooze: false,
       allowUnlimitedRepos: false,
       isLoading: false,
-      error: null
+      error: null,
     };
     stateManager.subscribers = new Map();
   });
@@ -146,10 +156,34 @@ describe('state-manager', () => {
       const now = Date.now();
 
       stateManager.state.allActivities = [
-        { id: '1', type: 'pr', title: 'Add feature', repo: 'facebook/react', createdAt: new Date(now - 1000).toISOString() },
-        { id: '2', type: 'issue', title: 'Bug report', repo: 'facebook/react', createdAt: new Date(now - 2000).toISOString() },
-        { id: '3', type: 'release', title: 'v1.0.0', repo: 'vuejs/vue', createdAt: new Date(now - 3000).toISOString() },
-        { id: '4', type: 'pr', title: 'Fix bug', repo: 'vuejs/vue', createdAt: new Date(now - 4000).toISOString() }
+        {
+          id: '1',
+          type: 'pr',
+          title: 'Add feature',
+          repo: 'facebook/react',
+          createdAt: new Date(now - 1000).toISOString(),
+        },
+        {
+          id: '2',
+          type: 'issue',
+          title: 'Bug report',
+          repo: 'facebook/react',
+          createdAt: new Date(now - 2000).toISOString(),
+        },
+        {
+          id: '3',
+          type: 'release',
+          title: 'v1.0.0',
+          repo: 'vuejs/vue',
+          createdAt: new Date(now - 3000).toISOString(),
+        },
+        {
+          id: '4',
+          type: 'pr',
+          title: 'Fix bug',
+          repo: 'vuejs/vue',
+          createdAt: new Date(now - 4000).toISOString(),
+        },
       ];
       stateManager.state.readItems = ['2'];
     });
@@ -158,7 +192,7 @@ describe('state-manager', () => {
       const filtered = getFilteredActivities();
 
       expect(filtered).toHaveLength(3);
-      expect(filtered.map(a => a.id)).toEqual(['1', '3', '4']);
+      expect(filtered.map((a) => a.id)).toEqual(['1', '3', '4']);
     });
 
     test('filters by type', () => {
@@ -166,7 +200,7 @@ describe('state-manager', () => {
       const filtered = getFilteredActivities();
 
       expect(filtered).toHaveLength(2);
-      expect(filtered.every(a => a.type === 'pr')).toBe(true);
+      expect(filtered.every((a) => a.type === 'pr')).toBe(true);
     });
 
     test('counts every type whichever filter is selected', () => {
@@ -197,14 +231,26 @@ describe('state-manager', () => {
       const filtered = getFilteredActivities();
 
       expect(filtered).toHaveLength(2);
-      expect(filtered.every(a => a.repo === 'vuejs/vue')).toBe(true);
+      expect(filtered.every((a) => a.repo === 'vuejs/vue')).toBe(true);
     });
 
     test('applies time-based expiry filter', () => {
       const now = Date.now();
       stateManager.state.allActivities = [
-        { id: '1', type: 'pr', title: 'Recent', repo: 'test/repo', createdAt: new Date(now - 1000).toISOString() },
-        { id: '2', type: 'pr', title: 'Old', repo: 'test/repo', createdAt: new Date(now - 25 * 60 * 60 * 1000).toISOString() }
+        {
+          id: '1',
+          type: 'pr',
+          title: 'Recent',
+          repo: 'test/repo',
+          createdAt: new Date(now - 1000).toISOString(),
+        },
+        {
+          id: '2',
+          type: 'pr',
+          title: 'Old',
+          repo: 'test/repo',
+          createdAt: new Date(now - 25 * 60 * 60 * 1000).toISOString(),
+        },
       ];
       stateManager.state.itemExpiryHours = 24;
       stateManager.state.readItems = [];
@@ -221,7 +267,7 @@ describe('state-manager', () => {
       const filtered = getFilteredActivities();
 
       expect(filtered).toHaveLength(2);
-      expect(filtered.every(activity => activity.repo === 'vuejs/vue')).toBe(true);
+      expect(filtered.every((activity) => activity.repo === 'vuejs/vue')).toBe(true);
     });
 
     test('combines multiple filters', () => {
@@ -312,7 +358,7 @@ describe('state-manager', () => {
         colorTheme: 'graphite',
         itemExpiryHours: null,
         markReadOnSnooze: false,
-        allowUnlimitedRepos: false
+        allowUnlimitedRepos: false,
       });
 
       await Promise.all([firstInitialize, secondInitialize]);
@@ -341,7 +387,7 @@ describe('state-manager', () => {
     test('supports functional updater callbacks', () => {
       stateManager.setState((currentState) => ({
         ...currentState,
-        searchQuery: `${currentState.searchQuery}react`
+        searchQuery: `${currentState.searchQuery}react`,
       }));
 
       expect(stateManager.getState('searchQuery')).toBe('react');
@@ -349,7 +395,12 @@ describe('state-manager', () => {
 
     test('never writes what is shown back to storage', () => {
       stateManager.setState({
-        allActivities: [], readItems: [], pinnedRepos: [], collapsedRepos: new Set(), theme: 'light', watchedRepos: []
+        allActivities: [],
+        readItems: [],
+        pinnedRepos: [],
+        collapsedRepos: new Set(),
+        theme: 'light',
+        watchedRepos: [],
       });
 
       expect(chrome.storage.sync.set).not.toHaveBeenCalled();

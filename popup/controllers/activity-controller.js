@@ -11,10 +11,7 @@ const MIN_REFRESH_SPIN_MS = 500;
  * @param {Object} options - Loading options
  * @param {boolean} options.skipLoadingIndicator - Don't show loading state if true (for refresh)
  */
-export async function loadActivities(
-  renderActivitiesCallback,
-  options = {}
-) {
+export async function loadActivities(renderActivitiesCallback, options = {}) {
   const { skipLoadingIndicator = false } = options;
   const list = document.getElementById('activityList');
 
@@ -26,7 +23,13 @@ export async function loadActivities(
   showOfflineStatus('errorMessage');
 
   try {
-    const data = await chrome.storage.local.get(['activities', 'readItems', 'rateLimit', 'lastError', 'collapsedRepos']);
+    const data = await chrome.storage.local.get([
+      'activities',
+      'readItems',
+      'rateLimit',
+      'lastError',
+      'collapsedRepos',
+    ]);
     const { mutedRepos, snoozedRepos, pinnedRepos } = await getFilteringSettings();
 
     setState({
@@ -35,7 +38,7 @@ export async function loadActivities(
       mutedRepos,
       snoozedRepos,
       pinnedRepos,
-      collapsedRepos: new Set(data.collapsedRepos || [])
+      collapsedRepos: new Set(data.collapsedRepos || []),
     });
 
     renderActivitiesCallback();
@@ -58,7 +61,13 @@ export async function loadActivities(
  */
 export async function handleRefresh(loadActivitiesCallback) {
   if (isOffline()) {
-    showError('errorMessage', new Error('Cannot refresh while offline'), null, { action: 'refresh activities' }, 3000);
+    showError(
+      'errorMessage',
+      new Error('Cannot refresh while offline'),
+      null,
+      { action: 'refresh activities' },
+      3000
+    );
     return;
   }
 
@@ -81,7 +90,7 @@ export async function handleRefresh(loadActivitiesCallback) {
   } finally {
     const elapsed = Date.now() - refreshStartedAt;
     if (elapsed < MIN_REFRESH_SPIN_MS) {
-      await new Promise(resolve => setTimeout(resolve, MIN_REFRESH_SPIN_MS - elapsed));
+      await new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_SPIN_MS - elapsed));
     }
 
     btn.disabled = false;
@@ -127,9 +136,7 @@ export function updateRateLimit(rateLimit) {
     return;
   }
 
-  const minutesUntilReset = rateLimit.reset
-    ? Math.ceil((new Date(rateLimit.reset) - new Date()) / 60000)
-    : 0;
+  const minutesUntilReset = rateLimit.reset ? Math.ceil((new Date(rateLimit.reset) - new Date()) / 60000) : 0;
   const resetText = minutesUntilReset > 0 ? `, resets in ${minutesUntilReset}m` : '';
 
   rateLimitInfo.textContent = `${rateLimit.remaining} of ${rateLimit.limit} GitHub requests left${resetText}`;

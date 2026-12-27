@@ -351,10 +351,7 @@ describe('ActivityListRenderer', () => {
 
   describe('generateRenderKey', () => {
     test('generates unique key from activities and options', () => {
-      const activities = [
-        { id: '1' },
-        { id: '2' }
-      ];
+      const activities = [{ id: '1' }, { id: '2' }];
       const options = { groupByRepo: true };
 
       const key = renderer.generateRenderKey(activities, options);
@@ -383,7 +380,7 @@ describe('ActivityListRenderer', () => {
       const activities = [
         { id: '1', repo: 'owner/repo1' },
         { id: '2', repo: 'owner/repo2' },
-        { id: '3', repo: 'owner/repo1' }
+        { id: '3', repo: 'owner/repo1' },
       ];
 
       const grouped = renderer.groupActivitiesByRepo(activities);
@@ -446,7 +443,7 @@ describe('ActivityListRenderer', () => {
         author: 'ada',
         title: 'Test PR',
         createdAt: new Date().toISOString(),
-        url: 'https://github.com/test/repo/pull/1'
+        url: 'https://github.com/test/repo/pull/1',
       };
 
       const html = renderer.generateSingleActivityHTML(activity);
@@ -459,13 +456,16 @@ describe('ActivityListRenderer', () => {
     });
 
     test('read activity has no mark as read button', () => {
-      const html = renderer.generateSingleActivityHTML({
-        id: '124',
-        type: 'issue',
-        title: 'Test Issue',
-        createdAt: new Date().toISOString(),
-        url: 'https://github.com/test/repo/issues/1'
-      }, true);
+      const html = renderer.generateSingleActivityHTML(
+        {
+          id: '124',
+          type: 'issue',
+          title: 'Test Issue',
+          createdAt: new Date().toISOString(),
+          url: 'https://github.com/test/repo/issues/1',
+        },
+        true
+      );
 
       expect(html).toContain('Test Issue');
       expect(html).not.toContain('data-action="mark-read"');
@@ -477,7 +477,7 @@ describe('ActivityListRenderer', () => {
         type: 'ReleaseEvent',
         title: 'v1.0.0',
         createdAt: new Date().toISOString(),
-        url: 'https://github.com/test/repo/releases/tag/v1.0.0'
+        url: 'https://github.com/test/repo/releases/tag/v1.0.0',
       };
 
       const html1 = renderer.generateSingleActivityHTML(activity);
@@ -495,7 +495,7 @@ describe('ActivityListRenderer', () => {
         title: '" onclick="alert(1)" x="<img src=x onerror=alert(1)>',
         author: '<b>ada</b>',
         createdAt: new Date().toISOString(),
-        url: 'https://github.com/test/repo/issues/2?a="b"'
+        url: 'https://github.com/test/repo/issues/2?a="b"',
       });
 
       const item = container.querySelector('.activity-item');
@@ -522,8 +522,8 @@ describe('ActivityListRenderer', () => {
           title: 'PR 1',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/test/repo/pull/1',
-          repo: 'test/repo'
-        }
+          repo: 'test/repo',
+        },
       ];
 
       const html = renderer.generateActivityHTML(activities, { groupByRepo: false });
@@ -541,8 +541,8 @@ describe('ActivityListRenderer', () => {
           title: 'PR 1',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/test/repo/pull/1',
-          repo: 'test/repo'
-        }
+          repo: 'test/repo',
+        },
       ];
 
       const html = renderer.generateActivityHTML(activities, { groupByRepo: true });
@@ -562,7 +562,7 @@ describe('ActivityListRenderer', () => {
           title: 'PR 1',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/owner/repo1/pull/1',
-          repo: 'owner/repo1'
+          repo: 'owner/repo1',
         },
         {
           id: '2',
@@ -570,7 +570,7 @@ describe('ActivityListRenderer', () => {
           title: 'Issue 1',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/owner/repo1/issues/1',
-          repo: 'owner/repo1'
+          repo: 'owner/repo1',
         },
         {
           id: '3',
@@ -578,8 +578,8 @@ describe('ActivityListRenderer', () => {
           title: 'v1.0.0',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/owner/repo2/releases/tag/v1.0.0',
-          repo: 'owner/repo2'
-        }
+          repo: 'owner/repo2',
+        },
       ];
 
       const html = renderer.generateGroupedHTML(activities);
@@ -600,8 +600,8 @@ describe('ActivityListRenderer', () => {
           title: 'PR 1',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/test/repo/pull/1',
-          repo: 'test/repo'
-        }
+          repo: 'test/repo',
+        },
       ];
 
       const html = renderer.generateFlatHTML(activities);
@@ -620,7 +620,7 @@ describe('ActivityListRenderer', () => {
         title: `PR ${i}`,
         createdAt: new Date().toISOString(),
         url: `https://github.com/test/repo/pull/${i}`,
-        repo: 'test/repo'
+        repo: 'test/repo',
       }));
 
       renderer.render(activities, { maxItems: 50 });
@@ -637,8 +637,8 @@ describe('ActivityListRenderer', () => {
           title: 'PR 1',
           createdAt: new Date().toISOString(),
           url: 'https://github.com/test/repo/pull/1',
-          repo: 'test/repo'
-        }
+          repo: 'test/repo',
+        },
       ];
 
       renderer.render(activities);
@@ -651,8 +651,26 @@ describe('ActivityListRenderer', () => {
     });
 
     test('updates render when activities change', () => {
-      const activities1 = [{ id: '1', type: 'PullRequestEvent', title: 'PR 1', createdAt: new Date().toISOString(), url: 'https://github.com/test/repo/pull/1', repo: 'test/repo' }];
-      const activities2 = [{ id: '2', type: 'IssuesEvent', title: 'Issue 1', createdAt: new Date().toISOString(), url: 'https://github.com/test/repo/issues/1', repo: 'test/repo' }];
+      const activities1 = [
+        {
+          id: '1',
+          type: 'PullRequestEvent',
+          title: 'PR 1',
+          createdAt: new Date().toISOString(),
+          url: 'https://github.com/test/repo/pull/1',
+          repo: 'test/repo',
+        },
+      ];
+      const activities2 = [
+        {
+          id: '2',
+          type: 'IssuesEvent',
+          title: 'Issue 1',
+          createdAt: new Date().toISOString(),
+          url: 'https://github.com/test/repo/issues/1',
+          repo: 'test/repo',
+        },
+      ];
 
       renderer.render(activities1);
       const firstKey = renderer.lastRenderedData;

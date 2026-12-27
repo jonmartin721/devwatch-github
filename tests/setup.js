@@ -11,9 +11,12 @@ function createFakeLocks() {
   return {
     request: (name, task) => {
       const result = (queues.get(name) ?? Promise.resolve()).then(() => task());
-      queues.set(name, result.catch(() => {}));
+      queues.set(
+        name,
+        result.catch(() => {})
+      );
       return result;
-    }
+    },
   };
 }
 
@@ -31,7 +34,7 @@ function createStorageArea() {
     remove: jest.fn((keys, callback) => {
       if (callback) callback();
       return Promise.resolve();
-    })
+    }),
   };
 }
 
@@ -50,8 +53,8 @@ global.chrome = {
     session: createStorageArea(),
     onChanged: {
       addListener: jest.fn(),
-      removeListener: jest.fn()
-    }
+      removeListener: jest.fn(),
+    },
   },
   runtime: {
     sendMessage: jest.fn(),
@@ -59,36 +62,36 @@ global.chrome = {
     getPlatformInfo: jest.fn(),
     lastError: null,
     onInstalled: {
-      addListener: jest.fn()
+      addListener: jest.fn(),
     },
     onStartup: {
-      addListener: jest.fn()
+      addListener: jest.fn(),
     },
     onMessage: {
-      addListener: jest.fn()
-    }
+      addListener: jest.fn(),
+    },
   },
   alarms: {
     clear: jest.fn(),
     create: jest.fn(),
     onAlarm: {
-      addListener: jest.fn()
-    }
+      addListener: jest.fn(),
+    },
   },
   notifications: {
     create: jest.fn(),
     clear: jest.fn(),
     onClicked: {
-      addListener: jest.fn()
-    }
+      addListener: jest.fn(),
+    },
   },
   tabs: {
-    create: jest.fn()
+    create: jest.fn(),
   },
   action: {
     setBadgeText: jest.fn(),
-    setBadgeBackgroundColor: jest.fn()
-  }
+    setBadgeBackgroundColor: jest.fn(),
+  },
 };
 
 // Mock fetch API
@@ -97,11 +100,11 @@ global.fetch = jest.fn();
 // Mock navigator.onLine
 Object.defineProperty(navigator, 'onLine', {
   writable: true,
-  value: true
+  value: true,
 });
 
 function formatConsoleArgs(args) {
-  return args.map(arg => inspect(arg, { depth: 3, breakLength: 120 })).join(' ');
+  return args.map((arg) => inspect(arg, { depth: 3, breakLength: 120 })).join(' ');
 }
 
 const consoleGuardState = {};
@@ -115,7 +118,7 @@ function installConsoleGuard(method) {
     allowed: false,
     calls: [],
     guard,
-    initialImplementation: guard.getMockImplementation()
+    initialImplementation: guard.getMockImplementation(),
   };
 }
 
@@ -139,35 +142,36 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  const guardViolations = ['error', 'warn']
-    .flatMap((method) => {
-      const state = consoleGuardState[method];
-      if (!state) {
-        return [];
-      }
-
-      if (console[method] !== state.guard || state.guard.getMockImplementation() !== state.initialImplementation) {
-        return [
-          `console.${method} guard was overridden during the test. Use allowUnexpectedConsole('${method}') instead of replacing console.${method}.`
-        ];
-      }
-
+  const guardViolations = ['error', 'warn'].flatMap((method) => {
+    const state = consoleGuardState[method];
+    if (!state) {
       return [];
-    });
+    }
 
-  const unexpectedMessages = ['error', 'warn']
-    .flatMap((method) => {
-      const state = consoleGuardState[method];
-      if (!state) {
-        return [];
-      }
+    if (
+      console[method] !== state.guard ||
+      state.guard.getMockImplementation() !== state.initialImplementation
+    ) {
+      return [
+        `console.${method} guard was overridden during the test. Use allowUnexpectedConsole('${method}') instead of replacing console.${method}.`,
+      ];
+    }
 
-      if (state.allowed || state.calls.length === 0) {
-        return [];
-      }
+    return [];
+  });
 
-      return state.calls.map(args => `console.${method}: ${formatConsoleArgs(args)}`);
-    });
+  const unexpectedMessages = ['error', 'warn'].flatMap((method) => {
+    const state = consoleGuardState[method];
+    if (!state) {
+      return [];
+    }
+
+    if (state.allowed || state.calls.length === 0) {
+      return [];
+    }
+
+    return state.calls.map((args) => `console.${method}: ${formatConsoleArgs(args)}`);
+  });
 
   ['error', 'warn'].forEach((method) => {
     const state = consoleGuardState[method];
@@ -183,8 +187,10 @@ afterEach(() => {
         ...guardViolations,
         unexpectedMessages.length > 0
           ? `Unexpected console output. Allow console.${unexpectedMessages.length > 1 ? 'error/console.warn' : unexpectedMessages[0].includes('console.error') ? 'error' : 'warn'} in the test.\n${unexpectedMessages.join('\n')}`
-          : null
-      ].filter(Boolean).join('\n')
+          : null,
+      ]
+        .filter(Boolean)
+        .join('\n')
     );
   }
 });

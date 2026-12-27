@@ -11,6 +11,7 @@ This is primarily a solo project, but contributions are welcome. Here's what I e
 ### When Participating
 
 **Do:**
+
 - Be kind and patient with others
 - Give constructive feedback
 - Accept that people have different skill levels and perspectives
@@ -18,6 +19,7 @@ This is primarily a solo project, but contributions are welcome. Here's what I e
 - Show empathy toward other community members
 
 **Don't:**
+
 - Use offensive language or personal attacks
 - Troll, insult, or make derogatory comments
 - Harass anyone publicly or privately
@@ -27,6 +29,7 @@ This is primarily a solo project, but contributions are welcome. Here's what I e
 ### Scope
 
 This applies to:
+
 - GitHub issues and pull requests
 - Code reviews
 - Community discussions
@@ -35,6 +38,7 @@ This applies to:
 ### Enforcement
 
 If someone's behavior is problematic, I'll:
+
 1. Usually start with a friendly reminder
 2. If it continues, issue a warning
 3. For serious or repeated violations, block from the project

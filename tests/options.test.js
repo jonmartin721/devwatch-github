@@ -15,7 +15,7 @@ global.chrome = {
       remove: jest.fn((keys, callback) => {
         if (callback) callback();
         return Promise.resolve();
-      })
+      }),
     },
     local: {
       get: jest.fn((keys, callback) => {
@@ -29,7 +29,7 @@ global.chrome = {
       remove: jest.fn((keys, callback) => {
         if (callback) callback();
         return Promise.resolve();
-      })
+      }),
     },
     session: {
       get: jest.fn((keys, callback) => {
@@ -41,24 +41,20 @@ global.chrome = {
       remove: jest.fn((keys, callback) => {
         if (callback) callback();
         return Promise.resolve();
-      })
-    }
+      }),
+    },
   },
   runtime: {
-    sendMessage: jest.fn(() => Promise.resolve())
-  }
+    sendMessage: jest.fn(() => Promise.resolve()),
+  },
 };
 
 // Mock fetch
 global.fetch = jest.fn();
 // Import functions dynamically after mocking
 const { fetchGitHubRepoFromNpm } = await import('../shared/api/npm-api.js');
-const {
-  validateRepo,
-  cleanupRepoNotifications,
-  formatNumber,
-  formatDate
-} = await import('../options/options.js');
+const { validateRepo, cleanupRepoNotifications, formatNumber, formatDate } =
+  await import('../options/options.js');
 
 describe('Options Page - Repository Management', () => {
   beforeEach(() => {
@@ -67,16 +63,15 @@ describe('Options Page - Repository Management', () => {
 
   describe('fetchGitHubRepoFromNpm', () => {
     test('parses valid npm package with GitHub repo', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           name: 'react',
           repository: {
             type: 'git',
-            url: 'git+https://github.com/facebook/react.git'
-          }
-        })
+            url: 'git+https://github.com/facebook/react.git',
+          },
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('react');
@@ -86,13 +81,12 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles npm package with string repository field', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           name: 'test-package',
-          repository: 'https://github.com/owner/repo.git'
-        })
+          repository: 'https://github.com/owner/repo.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('test-package');
@@ -102,14 +96,13 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('removes .git suffix from repo URL', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           repository: {
-            url: 'https://github.com/owner/repo.git'
-          }
-        })
+            url: 'https://github.com/owner/repo.git',
+          },
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('test');
@@ -118,10 +111,9 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles 404 package not found', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: false,
-        status: 404
+        status: 404,
       });
 
       const result = await fetchGitHubRepoFromNpm('nonexistent-package');
@@ -131,13 +123,12 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles package with no repository field', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          name: 'test-package'
+          name: 'test-package',
           // No repository field
-        })
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('test-package');
@@ -147,14 +138,13 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles package hosted on non-GitHub platform', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           repository: {
-            url: 'https://gitlab.com/owner/repo.git'
-          }
-        })
+            url: 'https://gitlab.com/owner/repo.git',
+          },
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('test-package');
@@ -164,7 +154,6 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles network errors', async () => {
-
       fetch.mockRejectedValueOnce(new Error('Network error'));
 
       const result = await fetchGitHubRepoFromNpm('test-package');
@@ -188,7 +177,6 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('validates existing repository and fetches metadata', async () => {
-
       // Mock repo API response
       fetch.mockResolvedValueOnce({
         ok: true,
@@ -198,8 +186,8 @@ describe('Options Page - Repository Management', () => {
           language: 'JavaScript',
           stargazers_count: 234567,
           forks_count: 45678,
-          updated_at: '2025-01-10T10:00:00Z'
-        })
+          updated_at: '2025-01-10T10:00:00Z',
+        }),
       });
 
       // Mock releases API response
@@ -207,8 +195,8 @@ describe('Options Page - Repository Management', () => {
         ok: true,
         json: async () => ({
           tag_name: 'v18.3.1',
-          published_at: '2025-01-05T10:00:00Z'
-        })
+          published_at: '2025-01-05T10:00:00Z',
+        }),
       });
 
       const result = await validateRepo('facebook/react');
@@ -219,15 +207,14 @@ describe('Options Page - Repository Management', () => {
         description: 'A declarative library for building UIs',
         language: 'JavaScript',
         stars: 234567,
-        forks: 45678
+        forks: 45678,
       });
       expect(result.metadata.latestRelease).toMatchObject({
-        version: 'v18.3.1'
+        version: 'v18.3.1',
       });
     });
 
     test('handles repositories with no releases', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -236,14 +223,14 @@ describe('Options Page - Repository Management', () => {
           language: 'Python',
           stargazers_count: 100,
           forks_count: 10,
-          updated_at: '2025-01-01T10:00:00Z'
-        })
+          updated_at: '2025-01-01T10:00:00Z',
+        }),
       });
 
       // Releases endpoint returns 404
       fetch.mockResolvedValueOnce({
         ok: false,
-        status: 404
+        status: 404,
       });
 
       const result = await validateRepo('owner/repo');
@@ -253,10 +240,9 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles 404 repository not found', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: false,
-        status: 404
+        status: 404,
       });
 
       const result = await validateRepo('nonexistent/repo');
@@ -266,7 +252,6 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles 403 rate limit exceeded', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: false,
         status: 403,
@@ -274,8 +259,8 @@ describe('Options Page - Repository Management', () => {
           get: jest.fn().mockImplementation((header) => {
             if (header === 'X-RateLimit-Remaining') return '0';
             return null;
-          })
-        }
+          }),
+        },
       });
 
       const result = await validateRepo('some/repo');
@@ -285,10 +270,9 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('handles 401 invalid token', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: false,
-        status: 401
+        status: 401,
       });
 
       const result = await validateRepo('some/repo');
@@ -298,7 +282,6 @@ describe('Options Page - Repository Management', () => {
     });
 
     test('provides default values for missing metadata', async () => {
-
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -307,8 +290,8 @@ describe('Options Page - Repository Management', () => {
           language: null, // No language
           stargazers_count: 0,
           forks_count: 0,
-          updated_at: '2025-01-01T10:00:00Z'
-        })
+          updated_at: '2025-01-01T10:00:00Z',
+        }),
       });
 
       fetch.mockResolvedValueOnce({ ok: false, status: 404 });
@@ -353,60 +336,52 @@ describe('Options Page - Repository Management', () => {
       {
         fullName: 'facebook/react',
         description: 'A JavaScript library for building user interfaces',
-        language: 'JavaScript'
+        language: 'JavaScript',
       },
       {
         fullName: 'vuejs/vue',
         description: 'Progressive JavaScript framework',
-        language: 'JavaScript'
+        language: 'JavaScript',
       },
       {
         fullName: 'angular/angular',
         description: 'One framework for web, mobile, and desktop',
-        language: 'TypeScript'
-      }
+        language: 'TypeScript',
+      },
     ];
 
     test('filters by repo name', () => {
       const query = 'react';
-      const filtered = mockRepos.filter(r =>
-        r.fullName.toLowerCase().includes(query.toLowerCase())
-      );
+      const filtered = mockRepos.filter((r) => r.fullName.toLowerCase().includes(query.toLowerCase()));
       expect(filtered).toHaveLength(1);
       expect(filtered[0].fullName).toBe('facebook/react');
     });
 
     test('filters by description', () => {
       const query = 'progressive';
-      const filtered = mockRepos.filter(r =>
-        r.description.toLowerCase().includes(query.toLowerCase())
-      );
+      const filtered = mockRepos.filter((r) => r.description.toLowerCase().includes(query.toLowerCase()));
       expect(filtered).toHaveLength(1);
       expect(filtered[0].fullName).toBe('vuejs/vue');
     });
 
     test('filters by language', () => {
       const query = 'typescript';
-      const filtered = mockRepos.filter(r =>
-        r.language.toLowerCase().includes(query.toLowerCase())
-      );
+      const filtered = mockRepos.filter((r) => r.language.toLowerCase().includes(query.toLowerCase()));
       expect(filtered).toHaveLength(1);
       expect(filtered[0].fullName).toBe('angular/angular');
     });
 
     test('is case-insensitive', () => {
       const query = 'REACT';
-      const filtered = mockRepos.filter(r =>
-        r.fullName.toLowerCase().includes(query.toLowerCase())
-      );
+      const filtered = mockRepos.filter((r) => r.fullName.toLowerCase().includes(query.toLowerCase()));
       expect(filtered).toHaveLength(1);
     });
 
     test('returns all when no query', () => {
       const query = '';
-      const filtered = query ? mockRepos.filter(r =>
-        r.fullName.toLowerCase().includes(query.toLowerCase())
-      ) : mockRepos;
+      const filtered = query
+        ? mockRepos.filter((r) => r.fullName.toLowerCase().includes(query.toLowerCase()))
+        : mockRepos;
       expect(filtered).toHaveLength(3);
     });
   });
@@ -536,24 +511,18 @@ describe('Options Page - Repository Management', () => {
 
   describe('Duplicate Detection', () => {
     test('detects duplicate by fullName', () => {
-      const watchedRepos = [
-        { fullName: 'facebook/react' },
-        { fullName: 'vuejs/vue' }
-      ];
+      const watchedRepos = [{ fullName: 'facebook/react' }, { fullName: 'vuejs/vue' }];
 
       const newRepo = 'facebook/react';
-      const isDuplicate = watchedRepos.some(r => r.fullName === newRepo);
+      const isDuplicate = watchedRepos.some((r) => r.fullName === newRepo);
       expect(isDuplicate).toBe(true);
     });
 
     test('allows non-duplicate repos', () => {
-      const watchedRepos = [
-        { fullName: 'facebook/react' },
-        { fullName: 'vuejs/vue' }
-      ];
+      const watchedRepos = [{ fullName: 'facebook/react' }, { fullName: 'vuejs/vue' }];
 
       const newRepo = 'angular/angular';
-      const isDuplicate = watchedRepos.some(r => r.fullName === newRepo);
+      const isDuplicate = watchedRepos.some((r) => r.fullName === newRepo);
       expect(isDuplicate).toBe(false);
     });
   });
@@ -564,7 +533,7 @@ describe('Options Page - Repository Management', () => {
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
         action: 'removeRepoData',
-        repo: 'facebook/react'
+        repo: 'facebook/react',
       });
     });
 
@@ -573,7 +542,7 @@ describe('Options Page - Repository Management', () => {
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
         action: 'removeRepoData',
-        repo: 'nonexistent/repo'
+        repo: 'nonexistent/repo',
       });
     });
 
@@ -590,7 +559,7 @@ describe('Options Page - Repository Management', () => {
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
         action: 'removeRepoData',
-        repo: 'repo2/test'
+        repo: 'repo2/test',
       });
     });
   });

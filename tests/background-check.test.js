@@ -8,7 +8,7 @@ import {
   createPullRequest,
   createRelease,
   getRequestedPaths,
-  mockGitHub
+  mockGitHub,
 } from './fake-github.js';
 import { waitFor } from './wait-for.js';
 
@@ -25,11 +25,15 @@ const HOUR = 60 * MINUTE;
 const ago = (ms) => new Date(Date.now() - ms).toISOString();
 const watch = (fullName, addedAt = ago(24 * 30 * HOUR)) => ({ fullName, addedAt });
 const activity = (id, repo = 'octo/one', createdAt = ago(HOUR)) => ({
-  id, repo, createdAt, type: 'issue', title: id, url: `https://github.com/${repo}/issues/1`
+  id,
+  repo,
+  createdAt,
+  type: 'issue',
+  title: id,
+  url: `https://github.com/${repo}/issues/1`,
 });
-const everything = (from, seen = []) => Object.fromEntries(
-  ['prs', 'issues', 'releases'].map(type => [type, { from, seen }])
-);
+const everything = (from, seen = []) =>
+  Object.fromEntries(['prs', 'issues', 'releases'].map((type) => [type, { from, seen }]));
 
 let storage;
 
@@ -40,7 +44,7 @@ function start({ local = {}, sync = {} } = {}) {
 }
 
 function send(message) {
-  return new Promise(resolve => onMessage(message, {}, resolve));
+  return new Promise((resolve) => onMessage(message, {}, resolve));
 }
 
 const check = () => send({ action: 'checkNow' });
@@ -54,10 +58,21 @@ describe('checking GitHub for new activity', () => {
     jest.useFakeTimers({
       now: NOW,
       doNotFake: [
-        'nextTick', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout',
-        'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback',
-        'cancelIdleCallback', 'hrtime', 'performance'
-      ]
+        'nextTick',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'setTimeout',
+        'clearTimeout',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'requestIdleCallback',
+        'cancelIdleCallback',
+        'hrtime',
+        'performance',
+      ],
     });
     navigator.onLine = true;
     chrome.alarms.clear.mockImplementation((_name, callback) => callback());
@@ -81,7 +96,7 @@ describe('checking GitHub for new activity', () => {
 
     test('other alarms are ignored', async () => {
       onAlarm({ name: 'somethingElse' });
-      await new Promise(resolve => setTimeout(resolve, 20));
+      await new Promise((resolve) => setTimeout(resolve, 20));
 
       expect(fetch).not.toHaveBeenCalled();
     });
@@ -90,7 +105,11 @@ describe('checking GitHub for new activity', () => {
       start({ sync: { checkInterval: 60 } });
       await onStartup();
 
-      expect(chrome.alarms.create).toHaveBeenCalledWith('checkGitHub', { periodInMinutes: 60 }, expect.any(Function));
+      expect(chrome.alarms.create).toHaveBeenCalledWith(
+        'checkGitHub',
+        { periodInMinutes: 60 },
+        expect.any(Function)
+      );
       expect(getRequestedPaths()).toContain('octo/one/issues');
     });
 
@@ -101,7 +120,11 @@ describe('checking GitHub for new activity', () => {
       };
       await onInstalled({ reason: 'update' });
 
-      expect(chrome.alarms.create).toHaveBeenCalledWith('checkGitHub', { periodInMinutes: 15 }, expect.any(Function));
+      expect(chrome.alarms.create).toHaveBeenCalledWith(
+        'checkGitHub',
+        { periodInMinutes: 15 },
+        expect.any(Function)
+      );
     });
 
     test('asking twice at once checks and notifies once', async () => {
@@ -115,20 +138,25 @@ describe('checking GitHub for new activity', () => {
 
     test('asking during a check covers a repository that was just added', async () => {
       let isFirst = true;
-      mockGitHub([['octo/one/pulls', async () => {
-        if (isFirst) {
-          isFirst = false;
-          await storage.local.set({ watchedRepos: [watch('octo/one'), watch('octo/two')] });
-          answers.push(check(), check());
-        }
-        return {};
-      }]]);
+      mockGitHub([
+        [
+          'octo/one/pulls',
+          async () => {
+            if (isFirst) {
+              isFirst = false;
+              await storage.local.set({ watchedRepos: [watch('octo/one'), watch('octo/two')] });
+              answers.push(check(), check());
+            }
+            return {};
+          },
+        ],
+      ]);
       const answers = [];
       onAlarm({ name: 'checkGitHub' });
       await waitFor(() => expect(answers).toHaveLength(2));
       await Promise.all(answers);
 
-      const count = (path) => getRequestedPaths().filter(requested => requested === path).length;
+      const count = (path) => getRequestedPaths().filter((requested) => requested === path).length;
       expect(count('octo/two/pulls')).toBe(1);
       expect(count('octo/one/pulls')).toBe(2);
     });
@@ -137,7 +165,15 @@ describe('checking GitHub for new activity', () => {
       jest.useRealTimers();
       jest.useFakeTimers({ now: NOW });
       let answer;
-      mockGitHub([['', () => new Promise((resolve) => { answer = () => resolve({}); })]]);
+      mockGitHub([
+        [
+          '',
+          () =>
+            new Promise((resolve) => {
+              answer = () => resolve({});
+            }),
+        ],
+      ]);
       const isDone = jest.fn();
       check().then(isDone);
 
@@ -186,9 +222,14 @@ describe('checking GitHub for new activity', () => {
   describe('what counts as new', () => {
     test('only what happened since the last check', async () => {
       start({ local: { watchedRepos: [watch('octo/one', ago(24 * HOUR))], lastCheck: ago(10 * MINUTE) } });
-      mockGitHub([['/issues', {
-        body: [createIssue('octo/one', 2, ago(5 * MINUTE)), createIssue('octo/one', 1, ago(20 * MINUTE))]
-      }]]);
+      mockGitHub([
+        [
+          '/issues',
+          {
+            body: [createIssue('octo/one', 2, ago(5 * MINUTE)), createIssue('octo/one', 1, ago(20 * MINUTE))],
+          },
+        ],
+      ]);
       await check();
 
       expect(getStoredIds()).toEqual(['issue-octo/one-2']);
@@ -196,9 +237,14 @@ describe('checking GitHub for new activity', () => {
 
     test('only what happened after the repository was added', async () => {
       start({ local: { watchedRepos: [watch('octo/one', ago(HOUR))], lastCheck: ago(3 * HOUR) } });
-      mockGitHub([['/issues', {
-        body: [createIssue('octo/one', 2, ago(HOUR / 2)), createIssue('octo/one', 1, ago(2 * HOUR))]
-      }]]);
+      mockGitHub([
+        [
+          '/issues',
+          {
+            body: [createIssue('octo/one', 2, ago(HOUR / 2)), createIssue('octo/one', 1, ago(2 * HOUR))],
+          },
+        ],
+      ]);
       await check();
 
       expect(getStoredIds()).toEqual(['issue-octo/one-2']);
@@ -207,12 +253,16 @@ describe('checking GitHub for new activity', () => {
     // Import, another computer and the switch all change only this list
     test.each([
       ['a repository was muted', { mutedRepos: ['octo/one'] }, { mutedRepos: [] }],
-      ['every type was turned off',
+      [
+        'every type was turned off',
         { filters: { prs: false, issues: false, releases: false } },
-        { filters: { prs: true, issues: true, releases: true } }]
+        { filters: { prs: true, issues: true, releases: true } },
+      ],
     ])('not what happened while %s', async (_name, off, on) => {
       const issues = [];
-      mockGitHub([['/issues', () => ({ body: [...issues].reverse(), headers: { Date: new Date().toUTCString() } })]]);
+      mockGitHub([
+        ['/issues', () => ({ body: [...issues].reverse(), headers: { Date: new Date().toUTCString() } })],
+      ]);
       await check();
       await storage.sync.set(off);
       for (let day = 1; day <= 5; day++) {
@@ -232,11 +282,11 @@ describe('checking GitHub for new activity', () => {
       allowUnexpectedConsole('warn');
       start({
         local: { watchedRepos: [watch('octo/one'), watch('octo/gone')], lastCheck: ago(HOUR) },
-        sync: { mutedRepos: ['octo/one'] }
+        sync: { mutedRepos: ['octo/one'] },
       });
       mockGitHub([
         ['octo/gone/', { status: 404 }],
-        ['octo/one/issues', { body: [createIssue('octo/one', 1, ago(MINUTE))] }]
+        ['octo/one/issues', { body: [createIssue('octo/one', 1, ago(MINUTE))] }],
       ]);
       passTime(HOUR);
       await check();
@@ -248,16 +298,23 @@ describe('checking GitHub for new activity', () => {
 
     test('a release counts from when it was published, not created', async () => {
       start({ local: { lastCheck: ago(HOUR) } });
-      mockGitHub([['/releases', {
-        body: [createRelease('octo/one', 3, ago(MINUTE), { created_at: ago(500 * HOUR) })]
-      }]]);
+      mockGitHub([
+        [
+          '/releases',
+          {
+            body: [createRelease('octo/one', 3, ago(MINUTE), { created_at: ago(500 * HOUR) })],
+          },
+        ],
+      ]);
       await check();
 
       expect(getStoredIds()).toEqual(['release-octo/one-3']);
     });
 
     test('a draft release does not count', async () => {
-      mockGitHub([['/releases', { body: [createRelease('octo/one', 3, null, { created_at: ago(MINUTE) })] }]]);
+      mockGitHub([
+        ['/releases', { body: [createRelease('octo/one', 3, null, { created_at: ago(MINUTE) })] }],
+      ]);
       await check();
 
       expect(getStoredIds()).toEqual([]);
@@ -267,7 +324,10 @@ describe('checking GitHub for new activity', () => {
       const pullRequest = createPullRequest('octo/one', 5, ago(MINUTE));
       mockGitHub([
         ['/pulls', { body: [pullRequest] }],
-        ['/issues', { body: [{ ...pullRequest, pull_request: {} }, createIssue('octo/one', 4, ago(MINUTE))] }]
+        [
+          '/issues',
+          { body: [{ ...pullRequest, pull_request: {} }, createIssue('octo/one', 4, ago(MINUTE))] },
+        ],
       ]);
       await check();
 
@@ -285,7 +345,7 @@ describe('checking GitHub for new activity', () => {
       start({ local: { watchedRepos: [watch('octo/quiet'), watch('octo/one'), watch('octo/two')] } });
       mockGitHub([
         ['octo/one/issues', { body: [createIssue('octo/one', 1, ago(HOUR))] }],
-        ['octo/two/issues', { body: [createIssue('octo/two', 2, ago(MINUTE))] }]
+        ['octo/two/issues', { body: [createIssue('octo/two', 2, ago(MINUTE))] }],
       ]);
       await check();
 
@@ -294,9 +354,14 @@ describe('checking GitHub for new activity', () => {
 
     test('activity already in the feed is not announced again', async () => {
       start({ local: { lastCheck: ago(HOUR), activities: [activity('release-octo/one-1')] } });
-      mockGitHub([['/releases', {
-        body: [createRelease('octo/one', 2, ago(MINUTE)), createRelease('octo/one', 1, ago(2 * MINUTE))]
-      }]]);
+      mockGitHub([
+        [
+          '/releases',
+          {
+            body: [createRelease('octo/one', 2, ago(MINUTE)), createRelease('octo/one', 1, ago(2 * MINUTE))],
+          },
+        ],
+      ]);
       await check();
 
       expect(chrome.notifications.create).toHaveBeenCalledTimes(1);
@@ -353,7 +418,7 @@ describe('checking GitHub for new activity', () => {
       mockGitHub([
         ['/pulls', { status: 503 }],
         ['/issues', { body: [createIssue('octo/one', 2, ago(HOUR))] }],
-        ['/releases', { body: [createRelease('octo/one', 3, ago(HOUR))] }]
+        ['/releases', { body: [createRelease('octo/one', 3, ago(HOUR))] }],
       ]);
       await check();
       expect(getStoredIds().sort()).toEqual(['issue-octo/one-2', 'release-octo/one-3']);
@@ -368,12 +433,17 @@ describe('checking GitHub for new activity', () => {
     test('finds what appears while a slow check is running', async () => {
       start({ local: { watchedRepos: [watch('octo/one'), watch('octo/slow')] } });
       let bornAt;
-      mockGitHub([['octo/slow/pulls', async () => {
-        await waitFor(() => expect(getRequestedPaths()).toContain('octo/one/releases'));
-        bornAt = new Date(Date.now() + 1000).toISOString();
-        passTime(10 * MINUTE);
-        return {};
-      }]]);
+      mockGitHub([
+        [
+          'octo/slow/pulls',
+          async () => {
+            await waitFor(() => expect(getRequestedPaths()).toContain('octo/one/releases'));
+            bornAt = new Date(Date.now() + 1000).toISOString();
+            passTime(10 * MINUTE);
+            return {};
+          },
+        ],
+      ]);
       await check();
 
       mockGitHub([['octo/one/issues', { body: [createIssue('octo/one', 1, bornAt)] }]]);
@@ -395,25 +465,36 @@ describe('checking GitHub for new activity', () => {
     test('keeps what a check found while a repository was muted by mistake', async () => {
       await check();
       passTime(10 * MINUTE);
-      mockGitHub([['/issues', async () => {
-        await storage.sync.set({ mutedRepos: ['octo/one'] });
-        return { body: [createIssue('octo/one', 1, new Date(NOW + 5 * MINUTE).toISOString())] };
-      }]]);
+      mockGitHub([
+        [
+          '/issues',
+          async () => {
+            await storage.sync.set({ mutedRepos: ['octo/one'] });
+            return { body: [createIssue('octo/one', 1, new Date(NOW + 5 * MINUTE).toISOString())] };
+          },
+        ],
+      ]);
       await check();
       expect(getStoredIds()).toEqual([]);
 
       await storage.sync.set({ mutedRepos: [] });
-      mockGitHub([['/issues', { body: [createIssue('octo/one', 1, new Date(NOW + 5 * MINUTE).toISOString())] }]]);
+      mockGitHub([
+        ['/issues', { body: [createIssue('octo/one', 1, new Date(NOW + 5 * MINUTE).toISOString())] }],
+      ]);
       await check();
       expect(getStoredIds()).toEqual(['issue-octo/one-1']);
     });
 
-    test.each([['ahead', 6 * HOUR], ['behind', -HOUR]])('works after the clock was %s', async (_name, offset) => {
+    test.each([
+      ['ahead', 6 * HOUR],
+      ['behind', -HOUR],
+    ])('works after the clock was %s', async (_name, offset) => {
       const realTime = (ms) => new Date(NOW + ms).toISOString();
-      const github = (time, ...items) => mockGitHub([
-        ['/issues', { body: items, headers: { Date: new Date(NOW + time).toUTCString() } }],
-        ['', { headers: { Date: new Date(NOW + time).toUTCString() } }]
-      ]);
+      const github = (time, ...items) =>
+        mockGitHub([
+          ['/issues', { body: items, headers: { Date: new Date(NOW + time).toUTCString() } }],
+          ['', { headers: { Date: new Date(NOW + time).toUTCString() } }],
+        ]);
       jest.setSystemTime(NOW + offset);
       start({ local: { watchedRepos: [watch('octo/one', ago(0))] } });
       github(0);
@@ -427,10 +508,16 @@ describe('checking GitHub for new activity', () => {
 
     test('does not bring back cleared items while the clock is behind', async () => {
       const issue = createIssue('octo/one', 1, new Date(NOW + 50 * MINUTE).toISOString());
-      const github = (time) => mockGitHub([['', (url) => ({
-        body: url.includes('/issues') ? [issue] : [],
-        headers: { Date: new Date(time).toUTCString() }
-      })]]);
+      const github = (time) =>
+        mockGitHub([
+          [
+            '',
+            (url) => ({
+              body: url.includes('/issues') ? [issue] : [],
+              headers: { Date: new Date(time).toUTCString() },
+            }),
+          ],
+        ]);
       github(NOW + HOUR);
       await check();
       await send({ action: 'markAsRead', id: 'issue-octo/one-1' });
@@ -446,12 +533,19 @@ describe('checking GitHub for new activity', () => {
 
     test('gives up when the connection drops halfway', async () => {
       allowUnexpectedConsole('warn');
-      start({ local: { watchedRepos: Array.from({ length: 30 }, (_, index) => watch(`octo/repo-${index}`)) } });
+      start({
+        local: { watchedRepos: Array.from({ length: 30 }, (_, index) => watch(`octo/repo-${index}`)) },
+      });
       let answers = 0;
-      mockGitHub([['', () => {
-        answers += 1;
-        return answers > 12 ? new TypeError('Failed to fetch') : {};
-      }]]);
+      mockGitHub([
+        [
+          '',
+          () => {
+            answers += 1;
+            return answers > 12 ? new TypeError('Failed to fetch') : {};
+          },
+        ],
+      ]);
       await check();
 
       expect(fetch.mock.calls.length).toBeLessThan(25);
@@ -460,8 +554,12 @@ describe('checking GitHub for new activity', () => {
 
     test('goes on when single requests fail', async () => {
       allowUnexpectedConsole('warn');
-      start({ local: { watchedRepos: Array.from({ length: 30 }, (_, index) => watch(`octo/repo-${index}`)) } });
-      mockGitHub([0, 7, 14, 21, 28].map(index => [`octo/repo-${index}/pulls`, new TypeError('Failed to fetch')]));
+      start({
+        local: { watchedRepos: Array.from({ length: 30 }, (_, index) => watch(`octo/repo-${index}`)) },
+      });
+      mockGitHub(
+        [0, 7, 14, 21, 28].map((index) => [`octo/repo-${index}/pulls`, new TypeError('Failed to fetch')])
+      );
       await check();
 
       expect(fetch).toHaveBeenCalledTimes(90);
@@ -470,19 +568,20 @@ describe('checking GitHub for new activity', () => {
     test('follows every page until it reaches known activity', async () => {
       start({ local: { lastCheck: ago(10 * HOUR) } });
       const next = { Link: '<https://api.github.com/next>; rel="next"' };
-      const issues = (first, count, age) => Array.from(
-        { length: count },
-        (_, index) => createIssue('octo/one', first - index, ago(age))
-      );
+      const issues = (first, count, age) =>
+        Array.from({ length: count }, (_, index) => createIssue('octo/one', first - index, ago(age)));
       mockGitHub([
-        ['issues?state=open&sort=created&direction=desc&per_page=100&since=2026-06-01T02:00:00Z&page=2', { body: issues(200, 100, 2 * HOUR), headers: next }],
+        [
+          'issues?state=open&sort=created&direction=desc&per_page=100&since=2026-06-01T02:00:00Z&page=2',
+          { body: issues(200, 100, 2 * HOUR), headers: next },
+        ],
         ['&page=3', { body: [...issues(100, 5, 3 * HOUR), ...issues(95, 5, 20 * HOUR)], headers: next }],
-        ['/issues', { body: issues(300, 100, HOUR), headers: next }]
+        ['/issues', { body: issues(300, 100, HOUR), headers: next }],
       ]);
       await check();
 
       expect(getStoredIds()).toHaveLength(205);
-      expect(getRequestedPaths().filter(path => path.endsWith('/issues'))).toHaveLength(3);
+      expect(getRequestedPaths().filter((path) => path.endsWith('/issues'))).toHaveLength(3);
     });
 
     test('uses the clock of GitHub and looks back two minutes', async () => {
@@ -490,7 +589,7 @@ describe('checking GitHub for new activity', () => {
       await check();
 
       expect(storage.local.read().checkpoints).toEqual({
-        'octo/one': everything('2026-06-01T11:48:00.000Z')
+        'octo/one': everything('2026-06-01T11:48:00.000Z'),
       });
       expect(storage.local.read().lastCheck).toBe('2026-06-01T12:00:00.000Z');
     });
@@ -511,7 +610,7 @@ describe('checking GitHub for new activity', () => {
     test('a check on another computer changes nothing here', async () => {
       start({
         local: { checkpoints: { 'octo/one': everything(ago(5 * HOUR)) }, lastCheck: ago(5 * HOUR) },
-        sync: { lastCheck: ago(10 * MINUTE) }
+        sync: { lastCheck: ago(10 * MINUTE) },
       });
       mockGitHub([['/issues', { body: [createIssue('octo/one', 1, ago(3 * HOUR))] }]]);
       await check();
@@ -521,7 +620,9 @@ describe('checking GitHub for new activity', () => {
     });
 
     test('continues from the synced time that older versions saved', async () => {
-      start({ sync: { lastCheck: ago(50 * HOUR), unmutedRepos: [{ repo: 'octo/one', unmutedAt: ago(60 * HOUR) }] } });
+      start({
+        sync: { lastCheck: ago(50 * HOUR), unmutedRepos: [{ repo: 'octo/one', unmutedAt: ago(60 * HOUR) }] },
+      });
       mockGitHub([['/issues', { body: [createIssue('octo/one', 1, ago(48 * HOUR))] }]]);
       await check();
 
@@ -533,7 +634,7 @@ describe('checking GitHub for new activity', () => {
     test('a snoozed repository catches up when its snooze is over', async () => {
       start({
         local: { checkpoints: { 'octo/one': everything(ago(HOUR)) } },
-        sync: { snoozedRepos: [{ repo: 'octo/one', expiresAt: NOW + 2 * HOUR }] }
+        sync: { snoozedRepos: [{ repo: 'octo/one', expiresAt: NOW + 2 * HOUR }] },
       });
       await check();
       expect(fetch).not.toHaveBeenCalled();
@@ -550,19 +651,26 @@ describe('checking GitHub for new activity', () => {
       const names = Array.from({ length: 9 }, (_, index) => `octo/repo-${index}`);
       start({
         local: {
-          watchedRepos: names.map(name => watch(name)),
-          checkpoints: Object.fromEntries(names.map((name, index) => [name, everything(ago((index + 1) * HOUR))]))
-        }
+          watchedRepos: names.map((name) => watch(name)),
+          checkpoints: Object.fromEntries(
+            names.map((name, index) => [name, everything(ago((index + 1) * HOUR))])
+          ),
+        },
       });
       let running = 0;
       let mostRunning = 0;
-      mockGitHub([['', async () => {
-        running += 1;
-        mostRunning = Math.max(mostRunning, running);
-        await new Promise(resolve => setTimeout(resolve, 2));
-        running -= 1;
-        return {};
-      }]]);
+      mockGitHub([
+        [
+          '',
+          async () => {
+            running += 1;
+            mostRunning = Math.max(mostRunning, running);
+            await new Promise((resolve) => setTimeout(resolve, 2));
+            running -= 1;
+            return {};
+          },
+        ],
+      ]);
       await check();
 
       expect(getRequestedPaths()[0]).toBe('octo/repo-8/pulls');
@@ -573,7 +681,7 @@ describe('checking GitHub for new activity', () => {
     test('forgets checkpoints of removed repositories and turned off types', async () => {
       start({
         local: { checkpoints: { 'octo/one': everything(ago(HOUR)), 'octo/gone': everything(ago(HOUR)) } },
-        sync: { filters: { prs: true, issues: false, releases: true } }
+        sync: { filters: { prs: true, issues: false, releases: true } },
       });
       await check();
 
@@ -590,10 +698,33 @@ describe('checking GitHub for new activity', () => {
     });
 
     test.each([
-      ['no requests left', { status: 403, headers: { 'X-RateLimit-Remaining': 0, 'X-RateLimit-Limit': 60, 'X-RateLimit-Reset': (NOW + 20 * MINUTE) / 1000 } }, 20 * MINUTE],
-      ['a time to wait, with requests left', { status: 403, headers: { 'X-RateLimit-Remaining': 4000, 'Retry-After': 300 } }, 5 * MINUTE],
+      [
+        'no requests left',
+        {
+          status: 403,
+          headers: {
+            'X-RateLimit-Remaining': 0,
+            'X-RateLimit-Limit': 60,
+            'X-RateLimit-Reset': (NOW + 20 * MINUTE) / 1000,
+          },
+        },
+        20 * MINUTE,
+      ],
+      [
+        'a time to wait, with requests left',
+        { status: 403, headers: { 'X-RateLimit-Remaining': 4000, 'Retry-After': 300 } },
+        5 * MINUTE,
+      ],
       ['429 and nothing else', { status: 429 }, MINUTE],
-      ['only a message', { status: 403, body: { message: 'You have exceeded a secondary rate limit.' }, headers: { 'X-RateLimit-Remaining': 4000 } }, MINUTE]
+      [
+        'only a message',
+        {
+          status: 403,
+          body: { message: 'You have exceeded a secondary rate limit.' },
+          headers: { 'X-RateLimit-Remaining': 4000 },
+        },
+        MINUTE,
+      ],
     ])('%s: waits, then finds what it missed', async (_name, answer, delay) => {
       mockGitHub([['', answer]]);
       await check();
@@ -626,7 +757,9 @@ describe('checking GitHub for new activity', () => {
     });
 
     test('sends no more requests in the same check', async () => {
-      start({ local: { watchedRepos: Array.from({ length: 30 }, (_, index) => watch(`octo/repo-${index}`)) } });
+      start({
+        local: { watchedRepos: Array.from({ length: 30 }, (_, index) => watch(`octo/repo-${index}`)) },
+      });
       mockGitHub([['', { status: 429 }]]);
       await check();
 
@@ -643,7 +776,18 @@ describe('checking GitHub for new activity', () => {
     });
 
     test('shows the requests that are left', async () => {
-      mockGitHub([['', { headers: { 'X-RateLimit-Remaining': 4990, 'X-RateLimit-Limit': 5000, 'X-RateLimit-Reset': 1780320000 } }]]);
+      mockGitHub([
+        [
+          '',
+          {
+            headers: {
+              'X-RateLimit-Remaining': 4990,
+              'X-RateLimit-Limit': 5000,
+              'X-RateLimit-Reset': 1780320000,
+            },
+          },
+        ],
+      ]);
       await check();
 
       expect(storage.local.read().rateLimit).toEqual({ remaining: 4990, limit: 5000, reset: 1780320000000 });
@@ -655,13 +799,18 @@ describe('checking GitHub for new activity', () => {
 
     test.each([
       [404, {}, {}, 'If it is private, connect GitHub with private repositories included'],
-      [404, connected, { 'X-OAuth-Scopes': 'read:user' }, 'reconnect GitHub with private repositories included'],
+      [
+        404,
+        connected,
+        { 'X-OAuth-Scopes': 'read:user' },
+        'reconnect GitHub with private repositories included',
+      ],
       [404, connected, { 'X-OAuth-Scopes': 'repo, read:user' }, 'Repository not found or access denied'],
       [401, connected, {}, 'GitHub sign-in expired or was revoked'],
       [403, {}, {}, 'Anonymous GitHub access hit the rate limit'],
       [403, connected, {}, 'Its organization may restrict outside apps'],
       [403, connected, { 'X-RateLimit-Remaining': 0 }, 'GitHub rate limit exceeded'],
-      [500, connected, {}, 'Unable to fetch repository activity']
+      [500, connected, {}, 'Unable to fetch repository activity'],
     ])('explains a %i answer', async (status, local, headers, message) => {
       allowUnexpectedConsole('warn');
       start({ local });
@@ -674,7 +823,10 @@ describe('checking GitHub for new activity', () => {
     test('a problem with the connection comes before one with a repository', async () => {
       allowUnexpectedConsole('warn');
       start({ local: { ...connected, watchedRepos: [watch('octo/gone'), watch('octo/one')] } });
-      mockGitHub([['octo/gone/', { status: 404 }], ['octo/one/', { status: 401 }]]);
+      mockGitHub([
+        ['octo/gone/', { status: 404 }],
+        ['octo/one/', { status: 401 }],
+      ]);
       await check();
 
       expect(storage.local.read().lastError.message).toMatch('GitHub sign-in expired');
@@ -711,10 +863,15 @@ describe('checking GitHub for new activity', () => {
     test('an error from before the sign-in changed is not blamed on the new one', async () => {
       allowUnexpectedConsole('warn');
       start({ local: { ...connected } });
-      mockGitHub([['/pulls', async () => {
-        await setAuthSession({ accessToken: 'gho_new', username: 'octocat' });
-        return { status: 401 };
-      }]]);
+      mockGitHub([
+        [
+          '/pulls',
+          async () => {
+            await setAuthSession({ accessToken: 'gho_new', username: 'octocat' });
+            return { status: 401 };
+          },
+        ],
+      ]);
       await check();
 
       expect(storage.local.read().checkpoints).toBeDefined();
@@ -730,7 +887,9 @@ describe('checking GitHub for new activity', () => {
       start({ local: { lastCheck: ago(HOUR) } });
       const before = storage.local.read();
       mockGitHub([['/issues', { body: [newIssue()] }]]);
-      storage.local.onSet = () => { throw new Error('disk error'); };
+      storage.local.onSet = () => {
+        throw new Error('disk error');
+      };
       await check();
       expect(storage.local.read()).toEqual(before);
       expect(chrome.notifications.create).not.toHaveBeenCalled();
@@ -743,19 +902,32 @@ describe('checking GitHub for new activity', () => {
 
     test.each([[50], [25]])('keeps the newest %i items when more do not fit', async (limit) => {
       allowUnexpectedConsole('warn');
-      start({ local: { lastCheck: ago(HOUR), activities: Array.from({ length: 80 }, (_, index) => activity(`old-${index}`)) } });
+      start({
+        local: {
+          lastCheck: ago(HOUR),
+          activities: Array.from({ length: 80 }, (_, index) => activity(`old-${index}`)),
+        },
+      });
       mockGitHub([['/issues', { body: [newIssue()] }]]);
       storage.local.onSet = ({ activities = [] }) => {
         if (activities.length > limit) throw new Error('QUOTA_BYTES quota exceeded');
       };
       await check();
 
-      expect(getStoredIds()).toEqual(['issue-octo/one-9', ...Array.from({ length: limit - 1 }, (_, index) => `old-${index}`)]);
+      expect(getStoredIds()).toEqual([
+        'issue-octo/one-9',
+        ...Array.from({ length: limit - 1 }, (_, index) => `old-${index}`),
+      ]);
       expect(storage.local.read().checkpoints['octo/one']).toBeDefined();
     });
 
     test('keeps the newest 2000 items', async () => {
-      start({ local: { lastCheck: ago(HOUR), activities: Array.from({ length: 1999 }, (_, index) => activity(`old-${index}`)) } });
+      start({
+        local: {
+          lastCheck: ago(HOUR),
+          activities: Array.from({ length: 1999 }, (_, index) => activity(`old-${index}`)),
+        },
+      });
       mockGitHub([['/issues', { body: [newIssue(), createIssue('octo/one', 8, ago(2 * MINUTE))] }]]);
       await check();
 
@@ -768,23 +940,28 @@ describe('checking GitHub for new activity', () => {
       start({
         local: {
           watchedRepos: [watch('octo/one'), watch('octo/muted'), watch('octo/snoozed')],
-          activities: [activity('muted-1', 'octo/muted'), activity('snoozed-1', 'octo/snoozed')]
+          activities: [activity('muted-1', 'octo/muted'), activity('snoozed-1', 'octo/snoozed')],
         },
-        sync: { mutedRepos: ['octo/muted'], snoozedRepos: [{ repo: 'octo/snoozed', expiresAt: NOW + HOUR }] }
+        sync: { mutedRepos: ['octo/muted'], snoozedRepos: [{ repo: 'octo/snoozed', expiresAt: NOW + HOUR }] },
       });
       mockGitHub([['octo/one/issues', { body: [newIssue()] }]]);
       await check();
 
-      expect(getRequestedPaths().every(path => path.startsWith('octo/one/'))).toBe(true);
+      expect(getRequestedPaths().every((path) => path.startsWith('octo/one/'))).toBe(true);
       expect(getStoredIds()).toEqual(['issue-octo/one-9', 'muted-1', 'snoozed-1']);
     });
 
     // What people do while requests are still running
     function duringCheck(change) {
-      mockGitHub([['octo/one/issues', async () => {
-        await change();
-        return { body: [newIssue()] };
-      }]]);
+      mockGitHub([
+        [
+          'octo/one/issues',
+          async () => {
+            await change();
+            return { body: [newIssue()] };
+          },
+        ],
+      ]);
       return check();
     }
 
@@ -824,7 +1001,12 @@ describe('checking GitHub for new activity', () => {
   });
 
   describe('the badge', () => {
-    const feed = [activity('a1'), activity('a2'), activity('muted-1', 'octo/muted'), activity('snoozed-1', 'octo/snoozed')];
+    const feed = [
+      activity('a1'),
+      activity('a2'),
+      activity('muted-1', 'octo/muted'),
+      activity('snoozed-1', 'octo/snoozed'),
+    ];
 
     test('counts unread items after a check without anything new', async () => {
       start({ local: { activities: feed.slice(0, 2), readItems: ['a2'] } });
@@ -834,7 +1016,12 @@ describe('checking GitHub for new activity', () => {
     });
 
     test('counts new items', async () => {
-      mockGitHub([['/issues', { body: [createIssue('octo/one', 1, ago(MINUTE)), createIssue('octo/one', 2, ago(MINUTE))] }]]);
+      mockGitHub([
+        [
+          '/issues',
+          { body: [createIssue('octo/one', 1, ago(MINUTE)), createIssue('octo/one', 2, ago(MINUTE))] },
+        ],
+      ]);
       await check();
 
       expect(getBadge()).toBe('2');
@@ -851,7 +1038,7 @@ describe('checking GitHub for new activity', () => {
     test('leaves out muted and snoozed repositories until they are back', async () => {
       start({
         local: { activities: feed },
-        sync: { mutedRepos: ['octo/muted'], snoozedRepos: [{ repo: 'octo/snoozed', expiresAt: NOW + HOUR }] }
+        sync: { mutedRepos: ['octo/muted'], snoozedRepos: [{ repo: 'octo/snoozed', expiresAt: NOW + HOUR }] },
       });
       await check();
       expect(getBadge()).toBe('2');
@@ -862,8 +1049,10 @@ describe('checking GitHub for new activity', () => {
 
     test('leaves out items older than the chosen age', async () => {
       start({
-        local: { activities: [activity('new', 'octo/one', ago(HOUR)), activity('old', 'octo/one', ago(30 * HOUR))] },
-        sync: { itemExpiryHours: 24 }
+        local: {
+          activities: [activity('new', 'octo/one', ago(HOUR)), activity('old', 'octo/one', ago(30 * HOUR))],
+        },
+        sync: { itemExpiryHours: 24 },
       });
       await check();
 
@@ -879,7 +1068,7 @@ describe('checking GitHub for new activity', () => {
 
     test('ignores changes that do not affect it', async () => {
       await storage.local.set({ rateLimit: null });
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise((resolve) => setTimeout(resolve, 10));
 
       expect(chrome.action.setBadgeText).not.toHaveBeenCalled();
     });
@@ -888,7 +1077,7 @@ describe('checking GitHub for new activity', () => {
   describe('changing the feed from the popup', () => {
     const feed = () => ({
       activities: [activity('a1'), activity('a2'), activity('b1', 'octo/two')],
-      readItems: ['a2']
+      readItems: ['a2'],
     });
     const getReadItems = () => storage.local.read().readItems.sort();
 
@@ -916,7 +1105,7 @@ describe('checking GitHub for new activity', () => {
       await Promise.all([
         send({ action: 'markAsRead', id: 'a1' }),
         send({ action: 'markAsRead', id: 'b1' }),
-        send({ action: 'markAsUnread', id: 'a2' })
+        send({ action: 'markAsUnread', id: 'a2' }),
       ]);
 
       expect(getReadItems()).toEqual(['a1', 'b1']);
@@ -937,7 +1126,7 @@ describe('checking GitHub for new activity', () => {
 
     test.each([
       [false, ['a2']],
-      [true, ['a1', 'a2']]
+      [true, ['a1', 'a2']],
     ])('snoozes for the chosen hours, with "mark as read" %s', async (markReadOnSnooze, readItems) => {
       start({ local: feed(), sync: { snoozeHours: 4, markReadOnSnooze } });
       await send({ action: 'snoozeRepo', repo: 'octo/one' });
@@ -952,7 +1141,7 @@ describe('checking GitHub for new activity', () => {
       ['markAsUnread', 'Missing id parameter'],
       ['markRepoAsRead', 'Missing repo parameter'],
       ['snoozeRepo', 'Missing repo parameter'],
-      ['removeRepoData', 'Missing repo parameter']
+      ['removeRepoData', 'Missing repo parameter'],
     ])('%s says what is missing', async (action, error) => {
       allowUnexpectedConsole('error');
 
@@ -961,22 +1150,29 @@ describe('checking GitHub for new activity', () => {
 
     test('says when a change could not be saved', async () => {
       allowUnexpectedConsole('error');
-      storage.local.onSet = () => { throw new Error('disk error'); };
+      storage.local.onSet = () => {
+        throw new Error('disk error');
+      };
 
       expect(await send({ action: 'markAsRead', id: 'a1' })).toMatchObject({ success: false });
     });
   });
 
   describe('updating from an older version', () => {
-    const setup = (token) => ({ currentStep: 4, completed: true, skippedSteps: [], data: { token, repos: ['x'] } });
+    const setup = (token) => ({
+      currentStep: 4,
+      completed: true,
+      skippedSteps: [],
+      data: { token, repos: ['x'] },
+    });
 
     test('asks to reconnect after setup with a personal access token, and removes the copy', async () => {
       start({
         local: {
           onboarding_state: setup({ token: 'ghp_old', validated: true, username: 'octocat' }),
           activities_cache: { data: [] },
-          readItems_cache: { data: [] }
-        }
+          readItems_cache: { data: [] },
+        },
       });
       await onInstalled({ reason: 'update' });
 
@@ -990,7 +1186,7 @@ describe('checking GitHub for new activity', () => {
     test.each([
       ['connected through GitHub', { validated: true, username: 'octocat', authType: 'oauth_device' }],
       ['skipped the connection', { validated: false, skipped: true }],
-      ['never got to that step', undefined]
+      ['never got to that step', undefined],
     ])('says nothing to people who %s', async (_name, token) => {
       start({ local: { onboarding_state: setup(token) } });
       await onInstalled({ reason: 'update' });
@@ -1003,8 +1199,8 @@ describe('checking GitHub for new activity', () => {
       start({
         local: {
           onboarding_state: setup({ validated: true, username: 'octocat' }),
-          githubAuthSession: { accessToken: 'gho_test', username: 'octocat' }
-        }
+          githubAuthSession: { accessToken: 'gho_test', username: 'octocat' },
+        },
       });
       await onInstalled({ reason: 'update' });
 

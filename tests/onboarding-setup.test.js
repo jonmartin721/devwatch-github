@@ -6,7 +6,7 @@ import { useFakeStorage } from './fake-storage.js';
 import { waitFor } from './wait-for.js';
 
 const byId = (id) => document.getElementById(id);
-const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let storage;
 let view;
@@ -18,9 +18,9 @@ async function openSetup(currentStep, { data = {}, sync = {}, local = {} } = {})
     local: {
       githubOAuthClientId: 'Iv1.test-client-id',
       onboarding_state: { currentStep, completed: false, skippedSteps: [], data },
-      ...local
+      ...local,
     },
-    sync
+    sync,
   });
   await reopenPopup();
 }
@@ -52,8 +52,8 @@ const pendingSignIn = (overrides = {}) => ({
     expiresIn: 900,
     issuedAt: Date.now(),
     expiresAt: Date.now() + 900000,
-    ...overrides
-  }
+    ...overrides,
+  },
 });
 
 beforeEach(() => {
@@ -66,7 +66,11 @@ beforeEach(() => {
 
     if (url.includes('/login/device/code')) {
       return answer({
-        device_code: 'device-1', user_code: 'ABCD-EFGH', verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 0.01
+        device_code: 'device-1',
+        user_code: 'ABCD-EFGH',
+        verification_uri: 'https://github.com/login/device',
+        expires_in: 900,
+        interval: 0.01,
       });
     }
     if (url.includes('/oauth/access_token')) {
@@ -81,27 +85,32 @@ beforeEach(() => {
 });
 
 // The step is drawn again after the sign-in, so wait for that and not for the message before it
-const waitForConnected = () => waitFor(() => (
-  expect(document.querySelector('.token-connected-title').textContent).toBe('Connected as octocat')
-));
+const waitForConnected = () =>
+  waitFor(() =>
+    expect(document.querySelector('.token-connected-title').textContent).toBe('Connected as octocat')
+  );
 const approved = { access_token: 'gho_new', token_type: 'bearer', scope: 'read:user' };
 
 describe('setup, activity step', () => {
   const saved = {
     filters: { prs: true, issues: false, releases: true },
-    notifications: { prs: true, issues: false, releases: false }
+    notifications: { prs: true, issues: false, releases: false },
   };
-  const getSwitches = () => Object.fromEntries(
-    [...document.querySelectorAll('.toggle-checkbox')].map(({ id, checked }) => [id, checked])
-  );
+  const getSwitches = () =>
+    Object.fromEntries(
+      [...document.querySelectorAll('.toggle-checkbox')].map(({ id, checked }) => [id, checked])
+    );
 
   test('starts with everything tracked and no notifications', async () => {
     await openSetup(3);
 
     expect(getSwitches()).toEqual({
-      pullRequests: true, pullRequestsNotifications: false,
-      issues: true, issuesNotifications: false,
-      releases: true, releasesNotifications: false
+      pullRequests: true,
+      pullRequestsNotifications: false,
+      issues: true,
+      issuesNotifications: false,
+      releases: true,
+      releasesNotifications: false,
     });
   });
 
@@ -109,23 +118,29 @@ describe('setup, activity step', () => {
     await openSetup(3, { sync: saved });
 
     expect(getSwitches()).toEqual({
-      pullRequests: true, pullRequestsNotifications: true,
-      issues: false, issuesNotifications: false,
-      releases: true, releasesNotifications: false
+      pullRequests: true,
+      pullRequestsNotifications: true,
+      issues: false,
+      issuesNotifications: false,
+      releases: true,
+      releasesNotifications: false,
     });
     expect(byId('issuesNotifications').disabled).toBe(true);
   });
 
-  test.each([['finishBtn'], ['skipSetupBtn']])('%s saves what is on screen, touched or not', async (button) => {
-    await openSetup(3);
-    byId(button).click();
+  test.each([['finishBtn'], ['skipSetupBtn']])(
+    '%s saves what is on screen, touched or not',
+    async (button) => {
+      await openSetup(3);
+      byId(button).click();
 
-    await waitFor(() => expect(getSetupState().completed).toBe(true));
-    expect(storage.sync.read()).toEqual({
-      filters: { prs: true, issues: true, releases: true },
-      notifications: { prs: false, issues: false, releases: false }
-    });
-  });
+      await waitFor(() => expect(getSetupState().completed).toBe(true));
+      expect(storage.sync.read()).toEqual({
+        filters: { prs: true, issues: true, releases: true },
+        notifications: { prs: false, issues: false, releases: false },
+      });
+    }
+  );
 
   test.each([['finishBtn'], ['skipSetupBtn']])('%s keeps choices that were saved before', async (button) => {
     await openSetup(3, { sync: saved });
@@ -139,7 +154,9 @@ describe('setup, activity step', () => {
     await openSetup(3, { sync: saved });
     toggle('releasesNotifications', true);
 
-    await waitFor(() => expect(storage.sync.read().notifications).toEqual({ prs: true, issues: false, releases: true }));
+    await waitFor(() =>
+      expect(storage.sync.read().notifications).toEqual({ prs: true, issues: false, releases: true })
+    );
     expect(storage.sync.read().filters).toEqual(saved.filters);
   });
 
@@ -148,11 +165,15 @@ describe('setup, activity step', () => {
     toggle('pullRequests', false);
 
     expect(byId('pullRequestsNotifications').disabled).toBe(true);
-    expect(byId('pullRequestsNotifications').closest('.toggle-label').classList.contains('disabled')).toBe(true);
-    await waitFor(() => expect(storage.sync.read()).toEqual({
-      filters: { prs: false, issues: false, releases: true },
-      notifications: { prs: false, issues: false, releases: false }
-    }));
+    expect(byId('pullRequestsNotifications').closest('.toggle-label').classList.contains('disabled')).toBe(
+      true
+    );
+    await waitFor(() =>
+      expect(storage.sync.read()).toEqual({
+        filters: { prs: false, issues: false, releases: true },
+        notifications: { prs: false, issues: false, releases: false },
+      })
+    );
   });
 
   test('skipping setup before this step leaves saved choices alone', async () => {
@@ -173,7 +194,11 @@ describe('setup, GitHub step', () => {
     await waitForConnected();
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://github.com/login/device' });
     expect((await getAuthSession()).accessToken).toBe('gho_new');
-    expect(getSetupState().data.token).toEqual({ validated: true, username: 'octocat', authType: 'oauth_device' });
+    expect(getSetupState().data.token).toEqual({
+      validated: true,
+      username: 'octocat',
+      authType: 'oauth_device',
+    });
   });
 
   test('continues a sign-in when the popup opens again', async () => {
@@ -188,20 +213,23 @@ describe('setup, GitHub step', () => {
   test('says so when the code expired while the popup was closed', async () => {
     await openSetup(1, { data: { token: pendingSignIn({ expiresAt: Date.now() - 1000 }) } });
 
-    await waitFor(() => expect(byId('tokenStatus').textContent).toBe('GitHub connection expired. Start again.'));
+    await waitFor(() =>
+      expect(byId('tokenStatus').textContent).toBe('GitHub connection expired. Start again.')
+    );
     expect(byId('validateTokenBtn').disabled).toBe(false);
     expect(getSetupState().data.token.pendingDeviceAuth).toBeUndefined();
   });
 
   test('asks GitHub from one place at a time after moving between steps', async () => {
     const waiting = new Set();
-    const answerNever = (signal) => new Promise((_resolve, reject) => {
-      waiting.add(signal);
-      signal.addEventListener('abort', () => {
-        waiting.delete(signal);
-        reject(signal.reason);
+    const answerNever = (signal) =>
+      new Promise((_resolve, reject) => {
+        waiting.add(signal);
+        signal.addEventListener('abort', () => {
+          waiting.delete(signal);
+          reject(signal.reason);
+        });
       });
-    });
     tokenAnswers = Array(10).fill(answerNever);
     await openSetup(1, { data: { token: pendingSignIn() } });
     for (let i = 0; i < 3; i++) {
@@ -231,11 +259,16 @@ describe('setup, GitHub step', () => {
 
   test.each([
     ['while it waits', { error: 'authorization_pending' }],
-    ['just as GitHub approves', approved]
+    ['just as GitHub approves', approved],
   ])('continuing without GitHub %s drops the sign-in', async (_when, answer) => {
     await openSetup(1);
     let answerToken;
-    tokenAnswers = [() => new Promise((resolve) => { answerToken = () => resolve(answer); })];
+    tokenAnswers = [
+      () =>
+        new Promise((resolve) => {
+          answerToken = () => resolve(answer);
+        }),
+    ];
     byId('validateTokenBtn').click();
     await waitFor(() => expect(answerToken).toBeDefined());
 
@@ -253,7 +286,12 @@ describe('setup, GitHub step', () => {
   test('a sign-in from before a reset is not saved', async () => {
     await openSetup(1);
     let answerToken;
-    tokenAnswers = [() => new Promise((resolve) => { answerToken = () => resolve(approved); })];
+    tokenAnswers = [
+      () =>
+        new Promise((resolve) => {
+          answerToken = () => resolve(approved);
+        }),
+    ];
     byId('validateTokenBtn').click();
     await waitFor(() => expect(answerToken).toBeDefined());
 
@@ -290,21 +328,27 @@ describe('setup, repositories step', () => {
   test('two repositories added at the same time are both kept', async () => {
     await openSetup(2, {
       data: {
-        popularRepos: ['one', 'two'].map(name => ({ owner: { login: 'octo' }, name, stargazers_count: 1 }))
+        popularRepos: ['one', 'two'].map((name) => ({ owner: { login: 'octo' }, name, stargazers_count: 1 })),
       },
-      local: { watchedRepos: [{ fullName: 'octo/before', addedAt: '2026-01-01T00:00:00.000Z' }] }
+      local: { watchedRepos: [{ fullName: 'octo/before', addedAt: '2026-01-01T00:00:00.000Z' }] },
     });
     fetch.mockImplementation(async (url) => {
       const fullName = url.match(/repos\/(octo\/\w+)/)?.[1];
-      const body = url.endsWith('/releases/latest') ? { tag_name: 'v1' } : { full_name: fullName, name: fullName?.split('/')[1], owner: { login: 'octo' } };
+      const body = url.endsWith('/releases/latest')
+        ? { tag_name: 'v1' }
+        : { full_name: fullName, name: fullName?.split('/')[1], owner: { login: 'octo' } };
       return createResponse({ body });
     });
 
     const buttons = [...document.querySelectorAll('.add-repo-btn')];
-    buttons.forEach(button => button.click());
+    buttons.forEach((button) => button.click());
 
     await waitFor(() => expect(buttons.map(({ textContent }) => textContent)).toEqual(['Added', 'Added']));
-    expect(storage.local.read().watchedRepos.map(({ fullName }) => fullName).sort())
-      .toEqual(['octo/before', 'octo/one', 'octo/two']);
+    expect(
+      storage.local
+        .read()
+        .watchedRepos.map(({ fullName }) => fullName)
+        .sort()
+    ).toEqual(['octo/before', 'octo/one', 'octo/two']);
   });
 });

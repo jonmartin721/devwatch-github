@@ -7,7 +7,7 @@ async function isDarkThemeActive() {
 }
 
 export async function toggleDarkMode() {
-  const newTheme = await isDarkThemeActive() ? 'light' : 'dark';
+  const newTheme = (await isDarkThemeActive()) ? 'light' : 'dark';
 
   await setSyncItem('theme', newTheme);
   applyTheme(newTheme);
@@ -18,5 +18,5 @@ export async function updateDarkModeLabel() {
   const button = document.getElementById('darkModeBtn');
   if (!button) return;
 
-  button.textContent = await isDarkThemeActive() ? 'Light mode' : 'Dark mode';
+  button.textContent = (await isDarkThemeActive()) ? 'Light mode' : 'Dark mode';
 }

@@ -11,14 +11,16 @@ export function createFakeIndexedDB() {
       objectStore: () => ({
         get(key) {
           const request = {};
-          Promise.resolve().then(() => {
-            request.result = values.get(key);
-            request.onsuccess();
-            current.oncomplete();
-          }).catch((error) => {
-            current.error = error;
-            current.onabort();
-          });
+          Promise.resolve()
+            .then(() => {
+              request.result = values.get(key);
+              request.onsuccess();
+              current.oncomplete();
+            })
+            .catch((error) => {
+              current.error = error;
+              current.onabort();
+            });
           return request;
         },
         put(value, key) {
@@ -26,8 +28,8 @@ export function createFakeIndexedDB() {
             throw new Error('The transaction is read-only.');
           }
           values.set(key, value);
-        }
-      })
+        },
+      }),
     };
     return current;
   }
@@ -36,10 +38,10 @@ export function createFakeIndexedDB() {
     open() {
       const request = {
         result: {
-          createObjectStore: name => stores.set(name, new Map()),
+          createObjectStore: (name) => stores.set(name, new Map()),
           transaction,
-          close() {}
-        }
+          close() {},
+        },
       };
       Promise.resolve().then(() => {
         if (stores.size === 0) {
@@ -48,6 +50,6 @@ export function createFakeIndexedDB() {
         request.onsuccess();
       });
       return request;
-    }
+    },
   };
 }

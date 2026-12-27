@@ -5,26 +5,25 @@ global.chrome = {
   storage: {
     sync: {
       get: jest.fn(),
-      set: jest.fn()
+      set: jest.fn(),
     },
     local: {
       get: jest.fn(),
-      set: jest.fn()
-    }
+      set: jest.fn(),
+    },
   },
   runtime: {
-    sendMessage: jest.fn()
+    sendMessage: jest.fn(),
   },
   tabs: {
-    create: jest.fn()
-  }
+    create: jest.fn(),
+  },
 };
 
 // Import functions from shared utilities
 import { formatDate, applyTheme, applyColorTheme } from '../shared/utils.js';
 
 describe('Date Formatting', () => {
-
   test('formats recent dates correctly', () => {
     const now = new Date();
     const fiveMinutesAgo = new Date(now - 5 * 60 * 1000);
@@ -61,15 +60,15 @@ describe('Activity Filtering', () => {
   const mockActivities = [
     { type: 'pr', repo: 'test/repo', title: 'Test PR' },
     { type: 'issue', repo: 'test/repo', title: 'Test Issue' },
-    { type: 'release', repo: 'test/repo', title: 'v1.0.0' }
+    { type: 'release', repo: 'test/repo', title: 'v1.0.0' },
   ];
 
   test('filters activities by type', () => {
-    const prs = mockActivities.filter(a => a.type === 'pr');
+    const prs = mockActivities.filter((a) => a.type === 'pr');
     expect(prs).toHaveLength(1);
     expect(prs[0].title).toBe('Test PR');
 
-    const issues = mockActivities.filter(a => a.type === 'issue');
+    const issues = mockActivities.filter((a) => a.type === 'issue');
     expect(issues).toHaveLength(1);
     expect(issues[0].title).toBe('Test Issue');
   });
@@ -90,7 +89,7 @@ describe('Color Theme Application', () => {
     window.matchMedia = jest.fn().mockReturnValue({
       matches: false,
       addEventListener: jest.fn(),
-      removeEventListener: jest.fn()
+      removeEventListener: jest.fn(),
     });
   });
 
@@ -131,7 +130,7 @@ describe('Color Theme Application', () => {
     window.matchMedia = jest.fn().mockReturnValue({
       matches: true,
       addEventListener: jest.fn(),
-      removeEventListener: jest.fn()
+      removeEventListener: jest.fn(),
     });
 
     applyTheme('system');

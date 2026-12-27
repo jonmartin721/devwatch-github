@@ -5,13 +5,10 @@ import {
   hasPrivateRepoAccess,
   openGitHubDevicePage,
   pollForGitHubAccessToken,
-  requestGitHubDeviceCode
+  requestGitHubDeviceCode,
 } from '../../shared/auth.js';
 import { OnboardingManager } from '../../shared/onboarding.js';
-import {
-  fetchGitHubRepoSource,
-  getGitHubRepoSourceConfig
-} from '../../shared/github-repo-sources.js';
+import { fetchGitHubRepoSource, getGitHubRepoSourceConfig } from '../../shared/github-repo-sources.js';
 import {
   addWatchedRepos,
   getAccessToken,
@@ -19,7 +16,7 @@ import {
   getSyncItems,
   getWatchedRepos,
   setAuthSession,
-  updateSettings
+  updateSettings,
 } from '../../shared/storage-helpers.js';
 import { resolveWatchedRepoInput } from '../../shared/repo-service.js';
 import { CATEGORY_SETTINGS, createCategorySettings } from '../../shared/settings-schema.js';
@@ -38,9 +35,7 @@ function getStatusMarkup(type, message) {
 }
 
 function getConnectedStatusMarkup(username) {
-  const connectedLabel = username
-    ? `Connected as ${escapeHtml(username)}`
-    : 'GitHub connected';
+  const connectedLabel = username ? `Connected as ${escapeHtml(username)}` : 'GitHub connected';
 
   return `
     <div class="token-connected-card">
@@ -59,7 +54,7 @@ async function addWatchedRepoFromInput(rawInput) {
   const existingRepos = await getWatchedRepos();
   const resolution = await resolveWatchedRepoInput(rawInput, {
     githubToken,
-    existingRepos
+    existingRepos,
   });
 
   if (!resolution.valid) {
@@ -106,7 +101,7 @@ async function copyTextToClipboard(text) {
 
 function createPendingDeviceAuthState(deviceCodeData) {
   const issuedAt = Date.now();
-  const expiresAt = issuedAt + ((deviceCodeData.expiresIn ?? 900) * 1000);
+  const expiresAt = issuedAt + (deviceCodeData.expiresIn ?? 900) * 1000;
 
   return {
     deviceCode: deviceCodeData.deviceCode,
@@ -116,7 +111,7 @@ function createPendingDeviceAuthState(deviceCodeData) {
     interval: deviceCodeData.interval ?? 5,
     expiresIn: deviceCodeData.expiresIn ?? 900,
     issuedAt,
-    expiresAt
+    expiresAt,
   };
 }
 
@@ -133,16 +128,14 @@ function getPendingDeviceCodeData(tokenData) {
     verificationUriComplete: pending.verificationUriComplete || null,
     interval: pending.interval ?? 5,
     expiresIn: pending.expiresIn ?? 900,
-    expiresAt: pending.expiresAt ?? (Date.now() + ((pending.expiresIn ?? 900) * 1000))
+    expiresAt: pending.expiresAt ?? Date.now() + (pending.expiresIn ?? 900) * 1000,
   };
 }
 
 // GitHub can be disconnected, or setup restarted, after the sign-in was saved
 async function getSignInStepData() {
   const tokenData = await onboardingManager.getStepData('token');
-  return tokenData?.validated && !await getAccessToken()
-    ? { ...tokenData, validated: false }
-    : tokenData;
+  return tokenData?.validated && !(await getAccessToken()) ? { ...tokenData, validated: false } : tokenData;
 }
 
 async function persistConnectedTokenState(result) {
@@ -150,7 +143,7 @@ async function persistConnectedTokenState(result) {
   await onboardingManager.saveStepData('token', {
     validated: true,
     username: result.user.login,
-    authType: result.authSession.authType || 'oauth_device'
+    authType: result.authSession.authType || 'oauth_device',
   });
 }
 
@@ -174,12 +167,15 @@ async function completePendingDeviceAuth(tokenData, elements, options) {
     const result = {
       tokenData: tokenDataResult,
       user,
-      authSession: createGitHubAuthSession(tokenDataResult, user)
+      authSession: createGitHubAuthSession(tokenDataResult, user),
     };
 
     // Settings can be reset while this waits, which takes the sign-in back too
     const latestTokenData = await onboardingManager.getStepData('token');
-    if (signal.aborted || latestTokenData?.pendingDeviceAuth?.deviceCode !== pendingDeviceCodeData.deviceCode) {
+    if (
+      signal.aborted ||
+      latestTokenData?.pendingDeviceAuth?.deviceCode !== pendingDeviceCodeData.deviceCode
+    ) {
       return null;
     }
 
@@ -201,7 +197,7 @@ async function completePendingDeviceAuth(tokenData, elements, options) {
       await onboardingManager.saveStepData('token', {
         validated: false,
         authType: 'oauth_device',
-        includePrivate: tokenData.includePrivate
+        includePrivate: tokenData.includePrivate,
       });
     }
 
@@ -216,13 +212,13 @@ function renderRepoSuggestion(repo, index = 0) {
   const rawName = repo?.name || fullNameName || 'unknown';
   const owner = escapeHtml(rawOwner);
   const name = escapeHtml(rawName);
-  const description = escapeHtml(repo?.description || `${repo?.language || 'Popular'} project worth watching`);
+  const description = escapeHtml(
+    repo?.description || `${repo?.language || 'Popular'} project worth watching`
+  );
   const language = escapeHtml(repo?.language || '');
   const repoFullName = `${rawOwner}/${rawName}`;
   const starCount = Number.isFinite(repo?.stargazers_count) ? repo.stargazers_count : repo?.stars;
-  const stars = Number.isFinite(starCount)
-    ? starCount.toLocaleString()
-    : '';
+  const stars = Number.isFinite(starCount) ? starCount.toLocaleString() : '';
 
   return `
     <div class="repo-suggestion repo-color-${(index % REPO_COLOR_COUNT) + 1}" data-owner="${owner}" data-name="${name}">
@@ -284,7 +280,7 @@ export async function renderOnboardingStep(loadActivitiesCallback) {
       <ol class="setup-track" aria-label="Step ${progress.current} of ${progress.total}">
         ${SETUP_STEP_LABELS.map((label, index) => {
           const isCurrent = index === progress.current - 1;
-          const stepClass = isCurrent ? 'current' : (index < progress.current - 1 ? 'done' : '');
+          const stepClass = isCurrent ? 'current' : index < progress.current - 1 ? 'done' : '';
           return `<li class="${stepClass}"${isCurrent ? ' aria-current="step"' : ''}>${label}</li>`;
         }).join('')}
       </ol>
@@ -320,7 +316,7 @@ export async function renderOnboardingStep(loadActivitiesCallback) {
   // Navigation buttons
   const isFinalStep = progress.current === progress.total;
   const isTokenStep = currentStep === 'token';
-  const nextButtonText = isTokenStep ? 'Continue' : (progress.current >= 1 ? 'Next' : 'Get started');
+  const nextButtonText = isTokenStep ? 'Continue' : progress.current >= 1 ? 'Next' : 'Get started';
   const tokenStepData = isTokenStep ? await getSignInStepData() : null;
   // The GitHub step has its own way past it, "Continue without GitHub"
   const canSkipSetup = progress.showProgress && currentStep !== 'complete' && !isTokenStep;
@@ -377,7 +373,10 @@ async function renderTokenStep() {
   return `
     <div class="onboarding-step token-step">
       <h2>Connect your GitHub account</h2>
-      ${isConnected ? '' : `
+      ${
+        isConnected
+          ? ''
+          : `
         <ol class="token-instructions">
           <li>Click <strong>Connect GitHub</strong>. GitHub opens in a new tab and your code is copied.</li>
           <li>Paste the code if GitHub asks for it, then approve access.</li>
@@ -406,7 +405,8 @@ async function renderTokenStep() {
           </div>
           ${canSkipTokenStep ? '<button id="skipTokenStepBtn" class="onboarding-btn link token-skip-link" type="button">Continue without GitHub</button>' : ''}
         </div>
-      `}
+      `
+      }
 
       <div id="tokenStatus" class="${tokenStatusClass}">${statusHtml}</div>
     </div>
@@ -436,7 +436,10 @@ function renderRepoSourceButton(type, selectedSource) {
   `;
 }
 
-function renderRepoSuggestionsContent(repos, { loadingMessage = 'Loading repositories...', emptyMessage = 'No repositories found.' } = {}) {
+function renderRepoSuggestionsContent(
+  repos,
+  { loadingMessage = 'Loading repositories...', emptyMessage = 'No repositories found.' } = {}
+) {
   if (!Array.isArray(repos)) {
     return `<div class="repo-loading" id="repoLoading">${escapeHtml(loadingMessage)}</div>`;
   }
@@ -451,21 +454,21 @@ function renderRepoSuggestionsContent(repos, { loadingMessage = 'Loading reposit
 function filterSuggestedRepos(repos, watchedRepos) {
   const watchedRepoNames = new Set(
     (Array.isArray(watchedRepos) ? watchedRepos : [])
-      .map(repo => repo?.fullName?.toLowerCase())
+      .map((repo) => repo?.fullName?.toLowerCase())
       .filter(Boolean)
   );
 
   return (Array.isArray(repos) ? repos : []).filter((repo) => {
-    const fullName = String(repo?.fullName || `${repo?.owner?.login || ''}/${repo?.name || ''}`).toLowerCase();
+    const fullName = String(
+      repo?.fullName || `${repo?.owner?.login || ''}/${repo?.name || ''}`
+    ).toLowerCase();
     return fullName && !watchedRepoNames.has(fullName);
   });
 }
 
 async function getSavedRepoSourceState() {
   const state = await onboardingManager.getStepData('repoSource');
-  return state && typeof state === 'object'
-    ? state
-    : {};
+  return state && typeof state === 'object' ? state : {};
 }
 
 async function saveRepoSourceState(nextState) {
@@ -489,11 +492,14 @@ async function loadAuthenticatedRepoSourcePreview(sourceType, options = {}) {
     perPage: 12,
     maxPages: 1,
     maxRepos: 12,
-    timeLimitMs: 10000
+    timeLimitMs: 10000,
   });
 
   const filteredPreview = previewRepos
-    .filter((repo) => !existingRepos.some(existing => existing?.fullName?.toLowerCase() === repo.fullName.toLowerCase()))
+    .filter(
+      (repo) =>
+        !existingRepos.some((existing) => existing?.fullName?.toLowerCase() === repo.fullName.toLowerCase())
+    )
     .slice(0, 3);
 
   // Another source may have been selected or loaded during the request
@@ -503,13 +509,13 @@ async function loadAuthenticatedRepoSourcePreview(sourceType, options = {}) {
     selectedSource: latestState.selectedSource || sourceType,
     previews: {
       ...(latestState.previews || {}),
-      [sourceType]: filteredPreview
+      [sourceType]: filteredPreview,
     },
     loadedSources: Array.from(new Set([...(latestState.loadedSources || []), sourceType])),
     errors: {
       ...(latestState.errors || {}),
-      [sourceType]: null
-    }
+      [sourceType]: null,
+    },
   };
 
   await saveRepoSourceState(nextState);
@@ -536,12 +542,13 @@ export async function renderReposStep() {
       ? sourceState.selectedSource
       : 'mine';
     const sourceConfig = getGitHubRepoSourceConfig(selectedSource, {
-      includesPrivate: hasPrivateRepoAccess(authSession)
+      includesPrivate: hasPrivateRepoAccess(authSession),
     });
     const cachedPreview = Array.isArray(sourceState?.previews?.[selectedSource])
       ? filterSuggestedRepos(sourceState.previews[selectedSource], watchedRepos).slice(0, 3)
       : null;
-    const isLoaded = Array.isArray(sourceState?.loadedSources) && sourceState.loadedSources.includes(selectedSource);
+    const isLoaded =
+      Array.isArray(sourceState?.loadedSources) && sourceState.loadedSources.includes(selectedSource);
     const sourceError = sourceState?.errors?.[selectedSource];
 
     return `
@@ -551,20 +558,19 @@ export async function renderReposStep() {
         <div class="popular-repos repo-source-panel">
           <h3>From your GitHub account</h3>
           <div class="repo-source-tabs" id="repoSourceTabs">
-            ${ONBOARDING_REPO_SOURCE_TYPES.map(type => renderRepoSourceButton(type, selectedSource)).join('')}
+            ${ONBOARDING_REPO_SOURCE_TYPES.map((type) => renderRepoSourceButton(type, selectedSource)).join('')}
           </div>
           <div class="repo-suggestions" id="repoSuggestions" data-source="${escapeHtml(selectedSource)}" data-loaded="${isLoaded ? 'true' : 'false'}">
-            ${sourceError
-              ? `<div class="repo-loading repo-error">${escapeHtml(sourceError)}</div>`
-              : renderRepoSuggestionsContent(
-                cachedPreview,
-                {
-                  loadingMessage: `Loading ${sourceConfig.label.toLowerCase()} repositories...`,
-                  emptyMessage: isLoaded
-                    ? sourceConfig.emptyState
-                    : `Loading ${sourceConfig.label.toLowerCase()} repositories...`
-                }
-              )}
+            ${
+              sourceError
+                ? `<div class="repo-loading repo-error">${escapeHtml(sourceError)}</div>`
+                : renderRepoSuggestionsContent(cachedPreview, {
+                    loadingMessage: `Loading ${sourceConfig.label.toLowerCase()} repositories...`,
+                    emptyMessage: isLoaded
+                      ? sourceConfig.emptyState
+                      : `Loading ${sourceConfig.label.toLowerCase()} repositories...`,
+                  })
+            }
           </div>
         </div>
 
@@ -572,7 +578,7 @@ export async function renderReposStep() {
           <h3>Popular repositories</h3>
           <div class="repo-suggestions" id="popularRepoSuggestions">
             ${renderRepoSuggestionsContent(visiblePopularRepos, {
-              emptyMessage: 'No popular repositories available right now.'
+              emptyMessage: 'No popular repositories available right now.',
             })}
           </div>
         </div>
@@ -603,9 +609,10 @@ export async function renderReposStep() {
       <div class="popular-repos">
         <h3>Popular repositories</h3>
         <div class="repo-suggestions" id="repoSuggestions">
-          ${visiblePopularRepos.length > 0 ?
-            visiblePopularRepos.map(renderRepoSuggestion).join('') :
-            '<div class="repo-loading" id="repoLoading">Loading popular repositories...</div>'
+          ${
+            visiblePopularRepos.length > 0
+              ? visiblePopularRepos.map(renderRepoSuggestion).join('')
+              : '<div class="repo-loading" id="repoLoading">Loading popular repositories...</div>'
           }
         </div>
       </div>
@@ -650,7 +657,7 @@ async function renderCategoriesStep() {
   const { filters, notifications } = await getSyncItems(['filters', 'notifications']);
   const getChoice = (key) => ({
     isTracked: filters?.[key] !== false,
-    isNotified: notifications?.[key] === true
+    isNotified: notifications?.[key] === true,
   });
 
   return `
@@ -748,14 +755,20 @@ function setupTokenStepListeners(loadActivitiesCallback) {
     try {
       const copied = await copyTextToClipboard(userCode);
       if (copied) {
-        tokenStatus.innerHTML = getStatusMarkup('success', `Code ${userCode} copied to clipboard in case GitHub asks for it.`);
+        tokenStatus.innerHTML = getStatusMarkup(
+          'success',
+          `Code ${userCode} copied to clipboard in case GitHub asks for it.`
+        );
         return true;
       }
     } catch (_error) {
       // Fall through to the shared fallback message below.
     }
 
-    tokenStatus.innerHTML = getStatusMarkup('error', 'Could not copy the code automatically. Select it manually.');
+    tokenStatus.innerHTML = getStatusMarkup(
+      'error',
+      'Could not copy the code automatically. Select it manually.'
+    );
     return false;
   };
 
@@ -799,7 +812,8 @@ function setupTokenStepListeners(loadActivitiesCallback) {
         return;
       }
 
-      tokenStatus.innerHTML = getStatusMarkup('error',
+      tokenStatus.innerHTML = getStatusMarkup(
+        'error',
         error?.code === 'client_id_missing'
           ? 'GitHub OAuth client ID is not configured for this build.'
           : error?.code === 'access_denied'
@@ -838,7 +852,8 @@ function setupTokenStepListeners(loadActivitiesCallback) {
 
       const copied = await copyTextToClipboard(deviceCodeData.userCode).catch(() => false);
       signal.throwIfAborted();
-      tokenStatus.innerHTML = getStatusMarkup('loading',
+      tokenStatus.innerHTML = getStatusMarkup(
+        'loading',
         copied
           ? `Code ${deviceCodeData.userCode} copied to clipboard in case GitHub asks for it.`
           : `If GitHub asks for a code, enter ${deviceCodeData.userCode}.`
@@ -849,14 +864,14 @@ function setupTokenStepListeners(loadActivitiesCallback) {
         validated: false,
         authType: 'oauth_device',
         includePrivate,
-        pendingDeviceAuth
+        pendingDeviceAuth,
       };
       await onboardingManager.saveStepData('token', pendingTokenData);
 
       openGitHubDevicePage(deviceCodeData);
       return completePendingDeviceAuth(pendingTokenData, tokenElements, {
         showCheckingStatus: false,
-        signal
+        signal,
       });
     });
   });
@@ -865,7 +880,7 @@ function setupTokenStepListeners(loadActivitiesCallback) {
     await signInRunner.cancel();
     await onboardingManager.saveStepData('token', {
       validated: false,
-      skipped: true
+      skipped: true,
     });
     await onboardingManager.skipStep();
     await renderOnboardingStep(loadActivitiesCallback);
@@ -915,7 +930,7 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
   try {
     const previewRepos = await loadAuthenticatedRepoSourcePreview(sourceType, options);
     const { emptyState } = getGitHubRepoSourceConfig(sourceType, {
-      includesPrivate: hasPrivateRepoAccess(await getAuthSession())
+      includesPrivate: hasPrivateRepoAccess(await getAuthSession()),
     });
     if (request !== latestRepoSourceRequest) {
       return;
@@ -923,7 +938,7 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
 
     repoSuggestions.dataset.loaded = 'true';
     repoSuggestions.innerHTML = renderRepoSuggestionsContent(previewRepos, {
-      emptyMessage: emptyState
+      emptyMessage: emptyState,
     });
     attachRepoButtonListeners();
   } catch (error) {
@@ -932,8 +947,8 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
       ...sourceState,
       errors: {
         ...(sourceState.errors || {}),
-        [sourceType]: error?.message || 'Failed to load repositories'
-      }
+        [sourceType]: error?.message || 'Failed to load repositories',
+      },
     });
     if (request !== latestRepoSourceRequest) {
       return;
@@ -947,7 +962,7 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
 function attachRepoButtonListeners() {
   const addButtons = document.querySelectorAll('.add-repo-btn:not([data-listener-attached])');
 
-  addButtons.forEach(btn => {
+  addButtons.forEach((btn) => {
     btn.dataset.listenerAttached = 'true';
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -1005,7 +1020,7 @@ function setupReposStepListeners() {
         const sourceState = await getSavedRepoSourceState();
         await saveRepoSourceState({
           ...sourceState,
-          selectedSource: sourceType
+          selectedSource: sourceType,
         });
 
         await loadRepoSourcePreviewIntoDom(sourceType);

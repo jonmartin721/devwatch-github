@@ -1,8 +1,5 @@
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
-import {
-  setupKeyboardNavigation,
-  updateFilterButtonAria
-} from '../popup/controllers/keyboard-controller.js';
+import { setupKeyboardNavigation, updateFilterButtonAria } from '../popup/controllers/keyboard-controller.js';
 
 describe('Keyboard Controller', () => {
   beforeEach(() => {
@@ -196,7 +193,7 @@ describe('Keyboard Controller', () => {
       updateFilterButtonAria();
 
       const inactiveButtons = document.querySelectorAll('.filter-btn:not(.active)');
-      inactiveButtons.forEach(btn => {
+      inactiveButtons.forEach((btn) => {
         expect(btn.getAttribute('aria-selected')).toBe('false');
         expect(btn.getAttribute('tabindex')).toBe('-1');
       });

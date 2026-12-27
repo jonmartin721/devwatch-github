@@ -11,15 +11,13 @@
  */
 export function setListedRepos(list, repos, isListed) {
   const updated = new Set(Array.isArray(list) ? list : []);
-  repos.forEach(repo => (isListed ? updated.add(repo) : updated.delete(repo)));
+  repos.forEach((repo) => (isListed ? updated.add(repo) : updated.delete(repo)));
   return [...updated];
 }
 
 export function upsertSnoozedRepo(snoozedRepos = [], repo, expiresAt) {
-  const normalized = Array.isArray(snoozedRepos)
-    ? snoozedRepos.map(item => ({ ...item }))
-    : [];
-  const existingIndex = normalized.findIndex(item => item.repo === repo);
+  const normalized = Array.isArray(snoozedRepos) ? snoozedRepos.map((item) => ({ ...item })) : [];
+  const existingIndex = normalized.findIndex((item) => item.repo === repo);
 
   if (existingIndex >= 0) {
     normalized[existingIndex].expiresAt = expiresAt;
@@ -30,31 +28,29 @@ export function upsertSnoozedRepo(snoozedRepos = [], repo, expiresAt) {
 }
 
 export function getAllActivityIds(activities = []) {
-  return activities
-    .map(activity => activity?.id)
-    .filter(Boolean);
+  return activities.map((activity) => activity?.id).filter(Boolean);
 }
 
 export function getUnreadActivityIds(activities = [], readItems = []) {
   const readSet = new Set(Array.isArray(readItems) ? readItems : []);
 
   return activities
-    .filter(activity => activity?.id && !readSet.has(activity.id))
-    .map(activity => activity.id);
+    .filter((activity) => activity?.id && !readSet.has(activity.id))
+    .map((activity) => activity.id);
 }
 
 export function getRepoUnreadActivityIds(activities = [], readItems = [], repo) {
   const readSet = new Set(Array.isArray(readItems) ? readItems : []);
 
   return activities
-    .filter(activity => activity?.repo === repo && activity?.id && !readSet.has(activity.id))
-    .map(activity => activity.id);
+    .filter((activity) => activity?.repo === repo && activity?.id && !readSet.has(activity.id))
+    .map((activity) => activity.id);
 }
 
 export function markActivitiesAsRead(readItems = [], activityIds = []) {
   const updated = new Set(Array.isArray(readItems) ? readItems : []);
 
-  activityIds.forEach(id => {
+  activityIds.forEach((id) => {
     if (id) {
       updated.add(id);
     }
@@ -64,22 +60,22 @@ export function markActivitiesAsRead(readItems = [], activityIds = []) {
 }
 
 export function markActivityAsUnread(readItems = [], activityId) {
-  return (Array.isArray(readItems) ? readItems : []).filter(id => id !== activityId);
+  return (Array.isArray(readItems) ? readItems : []).filter((id) => id !== activityId);
 }
 
 export function removeRepoFeedData({ activities = [], readItems = [] }, repo) {
-  const updatedActivities = (Array.isArray(activities) ? activities : [])
-    .filter(activity => activity?.repo !== repo);
+  const updatedActivities = (Array.isArray(activities) ? activities : []).filter(
+    (activity) => activity?.repo !== repo
+  );
   const removedActivityIds = new Set(
     (Array.isArray(activities) ? activities : [])
-      .filter(activity => activity?.repo === repo && activity?.id)
-      .map(activity => activity.id)
+      .filter((activity) => activity?.repo === repo && activity?.id)
+      .map((activity) => activity.id)
   );
 
   return {
     activities: updatedActivities,
-    readItems: (Array.isArray(readItems) ? readItems : [])
-      .filter(id => !removedActivityIds.has(id))
+    readItems: (Array.isArray(readItems) ? readItems : []).filter((id) => !removedActivityIds.has(id)),
   };
 }
 
@@ -87,8 +83,9 @@ export function clearArchivedFeedData({ activities = [], readItems = [] }) {
   const archivedIds = new Set(Array.isArray(readItems) ? readItems : []);
 
   return {
-    activities: (Array.isArray(activities) ? activities : [])
-      .filter(activity => activity?.id ? !archivedIds.has(activity.id) : true),
-    readItems: []
+    activities: (Array.isArray(activities) ? activities : []).filter((activity) =>
+      activity?.id ? !archivedIds.has(activity.id) : true
+    ),
+    readItems: [],
   };
 }

@@ -17,7 +17,7 @@ describe('options theme-controller', () => {
       addEventListener: jest.fn((event, listener) => {
         mockListener = listener;
       }),
-      removeEventListener: jest.fn()
+      removeEventListener: jest.fn(),
     };
 
     window.matchMedia = jest.fn(() => mockMatchMedia);

@@ -13,14 +13,18 @@ import {
   snoozeRepoWithAnimation,
   togglePinRepo,
   toggleReadState,
-  toggleRepoCollapse
+  toggleRepoCollapse,
 } from '../popup/controllers/repository-controller.js';
 import { useFakeStorage } from './fake-storage.js';
 import { waitFor } from './wait-for.js';
 
 const onMessage = chrome.runtime.onMessage.addListener.mock.calls[0][0];
 const activity = (id, repo = 'octo/one') => ({
-  id, repo, type: 'issue', title: id, createdAt: new Date(Date.now() - 60000).toISOString()
+  id,
+  repo,
+  type: 'issue',
+  title: id,
+  createdAt: new Date(Date.now() - 60000).toISOString(),
 });
 
 let storage;
@@ -30,8 +34,12 @@ let render;
 // changed storage after the popup opened.
 async function openPopup({ local = {}, sync = {} } = {}) {
   storage = useFakeStorage({
-    local: { activities: [activity('a1'), activity('a2'), activity('b1', 'octo/two')], readItems: [], ...local },
-    sync
+    local: {
+      activities: [activity('a1'), activity('a2'), activity('b1', 'octo/two')],
+      readItems: [],
+      ...local,
+    },
+    sync,
   });
   stateManager.initialized = false;
   await stateManager.initialize();
@@ -43,7 +51,9 @@ const getError = () => document.getElementById('errorMessage').textContent;
 describe('popup feed actions', () => {
   beforeEach(async () => {
     document.body.innerHTML = '<div id="errorMessage"></div>';
-    chrome.runtime.sendMessage.mockImplementation(message => new Promise(resolve => onMessage(message, {}, resolve)));
+    chrome.runtime.sendMessage.mockImplementation(
+      (message) => new Promise((resolve) => onMessage(message, {}, resolve))
+    );
     render = jest.fn();
     await openPopup();
   });
@@ -104,7 +114,9 @@ describe('popup feed actions', () => {
 
     test('says so and changes nothing on screen when saving fails', async () => {
       allowUnexpectedConsole('error');
-      storage.local.onSet = () => { throw new Error('disk error'); };
+      storage.local.onSet = () => {
+        throw new Error('disk error');
+      };
       await toggleReadState('a1', render);
 
       expect(useState().readItems).toEqual([]);
@@ -139,7 +151,9 @@ describe('popup feed actions', () => {
 
     test('says so when clearing fails', async () => {
       allowUnexpectedConsole('error');
-      storage.local.onSet = () => { throw new Error('disk error'); };
+      storage.local.onSet = () => {
+        throw new Error('disk error');
+      };
       await clearArchive(render);
 
       expect(useState().allActivities).toHaveLength(3);
@@ -185,7 +199,9 @@ describe('popup feed actions', () => {
 
     test('says so and keeps the old pins when saving fails', async () => {
       allowUnexpectedConsole('error');
-      storage.sync.onSet = () => { throw new Error('disk error'); };
+      storage.sync.onSet = () => {
+        throw new Error('disk error');
+      };
       await togglePinRepo('octo/one', [], undefined, render);
 
       expect(useState().pinnedRepos).toEqual([]);

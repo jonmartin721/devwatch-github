@@ -7,7 +7,7 @@ global.chrome = {
       get: jest.fn((keys, callback) => {
         callback({ darkMode: false });
       }),
-      set: jest.fn()
+      set: jest.fn(),
     },
     local: {
       get: jest.fn((keys, callback) => {
@@ -15,25 +15,25 @@ global.chrome = {
           activities: [],
           readItems: [],
           rateLimit: null,
-          lastError: null
+          lastError: null,
         });
       }),
-      set: jest.fn()
-    }
+      set: jest.fn(),
+    },
   },
   runtime: {
     sendMessage: jest.fn(),
-    openOptionsPage: jest.fn()
+    openOptionsPage: jest.fn(),
   },
   tabs: {
-    create: jest.fn()
-  }
+    create: jest.fn(),
+  },
 };
 
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation(query => ({
+  value: jest.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -52,7 +52,7 @@ jest.mock('../shared/storage-helpers.js', () => ({
     if (key === 'theme') return 'dark';
     return defaultValue;
   }),
-  __esModule: true
+  __esModule: true,
 }));
 
 // Import functions from popup modules
@@ -94,7 +94,7 @@ describe('Rate Limit Display', () => {
     const rateLimit = {
       remaining: 500,
       limit: 5000,
-      reset: Date.now() + 3600000
+      reset: Date.now() + 3600000,
     };
 
     updateRateLimit(rateLimit);
@@ -111,7 +111,7 @@ describe('Rate Limit Display', () => {
     const rateLimit = {
       remaining: 4500,
       limit: 5000,
-      reset: Date.now() + 3600000
+      reset: Date.now() + 3600000,
     };
 
     updateRateLimit(rateLimit);
@@ -140,7 +140,7 @@ describe('Error Display', () => {
     const error = {
       message: 'GitHub sign-in expired or was revoked',
       repo: 'facebook/react',
-      timestamp: Date.now()
+      timestamp: Date.now(),
     };
 
     showError('errorMessage', error);
@@ -154,7 +154,7 @@ describe('Error Display', () => {
   test('displays all errors when shown', () => {
     allowUnexpectedConsole('error');
     const error = {
-      message: 'Old error'
+      message: 'Old error',
     };
 
     showError('errorMessage', error);
@@ -167,17 +167,13 @@ describe('Error Display', () => {
 
 describe('Read/Unread State', () => {
   test('filters unread activities correctly', () => {
-    const activities = [
-      { id: 'pr-1' },
-      { id: 'pr-2' },
-      { id: 'pr-3' }
-    ];
+    const activities = [{ id: 'pr-1' }, { id: 'pr-2' }, { id: 'pr-3' }];
 
     const readItems = ['pr-1'];
 
-    const unread = activities.filter(a => !readItems.includes(a.id));
+    const unread = activities.filter((a) => !readItems.includes(a.id));
     expect(unread).toHaveLength(2);
-    expect(unread.map(a => a.id)).toEqual(['pr-2', 'pr-3']);
+    expect(unread.map((a) => a.id)).toEqual(['pr-2', 'pr-3']);
   });
 });
 
@@ -186,22 +182,20 @@ describe('Activity Filtering', () => {
     { id: 'pr-1', type: 'pr', repo: 'test/repo', title: 'Test PR' },
     { id: 'issue-1', type: 'issue', repo: 'test/repo', title: 'Test Issue' },
     { id: 'release-1', type: 'release', repo: 'test/repo', title: 'v1.0.0' },
-    { id: 'pr-2', type: 'pr', repo: 'other/repo', title: 'Another PR' }
+    { id: 'pr-2', type: 'pr', repo: 'other/repo', title: 'Another PR' },
   ];
 
   test('filters activities by type - PRs only', () => {
     const filter = 'pr';
-    const filtered = filter === 'all'
-      ? mockActivities
-      : mockActivities.filter(a => a.type === filter);
+    const filtered = filter === 'all' ? mockActivities : mockActivities.filter((a) => a.type === filter);
 
     expect(filtered).toHaveLength(2);
-    expect(filtered.every(a => a.type === 'pr')).toBe(true);
+    expect(filtered.every((a) => a.type === 'pr')).toBe(true);
   });
 
   test('filters activities by type - issues only', () => {
     const filter = 'issue';
-    const filtered = mockActivities.filter(a => a.type === filter);
+    const filtered = mockActivities.filter((a) => a.type === filter);
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].title).toBe('Test Issue');
@@ -209,7 +203,7 @@ describe('Activity Filtering', () => {
 
   test('filters activities by type - releases only', () => {
     const filter = 'release';
-    const filtered = mockActivities.filter(a => a.type === filter);
+    const filtered = mockActivities.filter((a) => a.type === filter);
 
     expect(filtered).toHaveLength(1);
     expect(filtered[0].title).toBe('v1.0.0');
@@ -217,9 +211,7 @@ describe('Activity Filtering', () => {
 
   test('shows all activities when filter is "all"', () => {
     const filter = 'all';
-    const filtered = filter === 'all'
-      ? mockActivities
-      : mockActivities.filter(a => a.type === filter);
+    const filtered = filter === 'all' ? mockActivities : mockActivities.filter((a) => a.type === filter);
 
     expect(filtered).toHaveLength(4);
   });
@@ -243,38 +235,28 @@ describe('Activity Rendering', () => {
   });
 
   test('renders unread count correctly', () => {
-    const activities = [
-      { id: 'pr-1' },
-      { id: 'pr-2' },
-      { id: 'pr-3' }
-    ];
+    const activities = [{ id: 'pr-1' }, { id: 'pr-2' }, { id: 'pr-3' }];
     const readItems = ['pr-1'];
 
-    const unreadCount = activities.filter(a => !readItems.includes(a.id)).length;
+    const unreadCount = activities.filter((a) => !readItems.includes(a.id)).length;
 
     expect(unreadCount).toBe(2);
   });
 
   test('hides mark all read button when all activities are read', () => {
-    const activities = [
-      { id: 'pr-1' },
-      { id: 'pr-2' }
-    ];
+    const activities = [{ id: 'pr-1' }, { id: 'pr-2' }];
     const readItems = ['pr-1', 'pr-2'];
 
-    const hasUnread = activities.some(a => !readItems.includes(a.id));
+    const hasUnread = activities.some((a) => !readItems.includes(a.id));
 
     expect(hasUnread).toBe(false);
   });
 
   test('shows mark all read button when unread activities exist', () => {
-    const activities = [
-      { id: 'pr-1' },
-      { id: 'pr-2' }
-    ];
+    const activities = [{ id: 'pr-1' }, { id: 'pr-2' }];
     const readItems = ['pr-1'];
 
-    const hasUnread = activities.some(a => !readItems.includes(a.id));
+    const hasUnread = activities.some((a) => !readItems.includes(a.id));
 
     expect(hasUnread).toBe(true);
   });
@@ -302,16 +284,10 @@ describe('Mark As Read', () => {
   });
 
   test('marks all unread activities', () => {
-    const activities = [
-      { id: 'pr-1' },
-      { id: 'pr-2' },
-      { id: 'pr-3' }
-    ];
+    const activities = [{ id: 'pr-1' }, { id: 'pr-2' }, { id: 'pr-3' }];
     const readItems = ['pr-1'];
 
-    const unreadIds = activities
-      .filter(a => !readItems.includes(a.id))
-      .map(a => a.id);
+    const unreadIds = activities.filter((a) => !readItems.includes(a.id)).map((a) => a.id);
 
     expect(unreadIds).toEqual(['pr-2', 'pr-3']);
     // These would be added to readItems

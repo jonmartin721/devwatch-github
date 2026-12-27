@@ -18,7 +18,7 @@ describe('theme boot', () => {
     window.matchMedia = jest.fn().mockReturnValue({
       matches: false,
       addEventListener: jest.fn(),
-      removeEventListener: jest.fn()
+      removeEventListener: jest.fn(),
     });
 
     global.chrome = {
@@ -27,19 +27,22 @@ describe('theme boot', () => {
           get: jest.fn((keys, callback) => {
             callback({
               theme: 'dark',
-              colorTheme: 'graphite'
+              colorTheme: 'graphite',
             });
-          })
-        }
-      }
+          }),
+        },
+      },
     };
   });
 
   test('hydrates the document theme from cached preferences immediately', async () => {
-    localStorage.setItem('devwatch:theme-preferences', JSON.stringify({
-      theme: 'dark',
-      colorTheme: 'obsidian'
-    }));
+    localStorage.setItem(
+      'devwatch:theme-preferences',
+      JSON.stringify({
+        theme: 'dark',
+        colorTheme: 'obsidian',
+      })
+    );
 
     await loadThemeBootModule();
 

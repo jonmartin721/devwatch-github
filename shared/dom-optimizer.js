@@ -12,7 +12,7 @@ import {
   formatRelativeTime as formatSharedRelativeTime,
   getActivityByline,
   getActivityTypeLabel as getSharedActivityTypeLabel,
-  getSortedRepoGroups
+  getSortedRepoGroups,
 } from './feed-presentation.js';
 
 /**
@@ -58,9 +58,7 @@ class DOMOptimizer {
     }
 
     // Convert new content to DOM element if it's a string
-    const newElement = typeof newContent === 'string'
-      ? this.createElementFromHTML(newContent)
-      : newContent;
+    const newElement = typeof newContent === 'string' ? this.createElementFromHTML(newContent) : newContent;
 
     // Guard against null/undefined newElement
     if (!newElement) {
@@ -95,7 +93,7 @@ class DOMOptimizer {
       type,
       props,
       children,
-      key: props.key || null
+      key: props.key || null,
     };
   }
 
@@ -281,7 +279,7 @@ class ActivityListRenderer {
       collapsedRepos = new Set(),
       pinnedRepos = [],
       readItems = [],
-      watchedRepoNames = []
+      watchedRepoNames = [],
     } = options;
 
     // Limit activities to prevent performance issues
@@ -304,7 +302,7 @@ class ActivityListRenderer {
       collapsedRepos,
       pinnedRepos,
       readItems,
-      watchedRepoNames
+      watchedRepoNames,
     });
     this.container.innerHTML = html;
     return true; // HTML was updated, event listeners should be re-attached
@@ -317,14 +315,14 @@ class ActivityListRenderer {
    * @returns {string} Render key
    */
   generateRenderKey(activities, options) {
-    const activityIds = activities.map(a => a.id).join(',');
+    const activityIds = activities.map((a) => a.id).join(',');
 
     // Include repository structure in the key to detect when repos are added/removed
-    const repos = [...new Set(activities.map(a => a.repo))].sort().join(',');
+    const repos = [...new Set(activities.map((a) => a.repo))].sort().join(',');
 
     // Handle Set objects in options (like collapsedRepos)
     const processedOptions = {};
-    Object.keys(options).forEach(k => {
+    Object.keys(options).forEach((k) => {
       if (options[k] instanceof Set) {
         processedOptions[k] = [...options[k]].sort().join(',');
       } else if (Array.isArray(options[k])) {
@@ -334,7 +332,10 @@ class ActivityListRenderer {
       }
     });
 
-    const optionKeys = Object.keys(processedOptions).sort().map(k => `${k}:${processedOptions[k]}`).join(',');
+    const optionKeys = Object.keys(processedOptions)
+      .sort()
+      .map((k) => `${k}:${processedOptions[k]}`)
+      .join(',');
     return `${activityIds}|repos:${repos}|${optionKeys}`;
   }
 
@@ -350,7 +351,7 @@ class ActivityListRenderer {
       collapsedRepos = new Set(),
       pinnedRepos = [],
       readItems = [],
-      watchedRepoNames = []
+      watchedRepoNames = [],
     } = options;
 
     if (activities.length === 0) {
@@ -377,12 +378,18 @@ class ActivityListRenderer {
    * @param {Array} watchedRepoNames - Watched repository names, used to pick colors
    * @returns {string} Generated HTML
    */
-  generateGroupedHTML(activities, collapsedRepos = new Set(), pinnedRepos = [], readItems = [], watchedRepoNames = []) {
+  generateGroupedHTML(
+    activities,
+    collapsedRepos = new Set(),
+    pinnedRepos = [],
+    readItems = [],
+    watchedRepoNames = []
+  ) {
     const grouped = getSortedRepoGroups(activities, pinnedRepos);
     let html = '';
 
     for (const [repo, repoActivities] of grouped) {
-      const repoUnreadCount = repoActivities.filter(a => !readItems.includes(a.id)).length;
+      const repoUnreadCount = repoActivities.filter((a) => !readItems.includes(a.id)).length;
       const isCollapsed = collapsedRepos.has(repo);
       const isPinned = pinnedRepos.includes(repo);
       const safeRepo = escapeHtml(repo);
@@ -409,17 +416,23 @@ class ActivityListRenderer {
               <button class="repo-snooze-btn" data-repo="${safeRepo}" title="Snooze this repository" aria-label="Snooze ${safeRepo} repository">
                 ${createSvg(SNOOZE_ICON)}
               </button>
-              ${repoUnreadCount > 0 ? `
+              ${
+                repoUnreadCount > 0
+                  ? `
               <button class="repo-mark-read-btn" data-repo="${safeRepo}" title="Mark all as read" aria-label="Mark all ${safeRepo} activities as read">
                 ${createSvg(CHECK_ICON)}
-              </button>` : ''}
+              </button>`
+                  : ''
+              }
             </div>
           </div>
           <div class="repo-activities ${isCollapsed ? 'collapsed' : ''}" data-repo="${safeRepo}">
-            ${repoActivities.map(activity => {
-              const isRead = readItems.includes(activity.id);
-              return this.generateSingleActivityHTML(activity, isRead);
-            }).join('')}
+            ${repoActivities
+              .map((activity) => {
+                const isRead = readItems.includes(activity.id);
+                return this.generateSingleActivityHTML(activity, isRead);
+              })
+              .join('')}
           </div>
         </section>
       `;
@@ -437,10 +450,12 @@ class ActivityListRenderer {
   generateFlatHTML(activities, readItems = []) {
     return `
       <div class="activities-list">
-        ${activities.map(activity => {
-          const isRead = readItems.includes(activity.id);
-          return this.generateSingleActivityHTML(activity, isRead);
-        }).join('')}
+        ${activities
+          .map((activity) => {
+            const isRead = readItems.includes(activity.id);
+            return this.generateSingleActivityHTML(activity, isRead);
+          })
+          .join('')}
       </div>
     `;
   }
@@ -453,7 +468,8 @@ class ActivityListRenderer {
    */
   generateSingleActivityHTML(activity, isRead = false) {
     const cached = this.itemCache.get(`${activity.id}-${isRead}`);
-    if (cached && cached.timestamp > Date.now() - 60000) { // Cache for 1 minute
+    if (cached && cached.timestamp > Date.now() - 60000) {
+      // Cache for 1 minute
       return cached.html;
     }
 
@@ -473,15 +489,19 @@ class ActivityListRenderer {
           <div class="activity-meta">${escapeHtml(getActivityByline(activity))}</div>
         </div>
         <span class="activity-time" title="${relativeTime}">${escapeHtml(formatCompactTime(activity.createdAt))}</span>
-        ${!isRead ? `<button class="action-btn mark-read-btn" data-action="mark-read" title="Mark as read" aria-label="Mark ${sanitizedTitle} as read">
+        ${
+          !isRead
+            ? `<button class="action-btn mark-read-btn" data-action="mark-read" title="Mark as read" aria-label="Mark ${sanitizedTitle} as read">
           ${createSvg(CHECK_ICON)}
-        </button>` : ''}
+        </button>`
+            : ''
+        }
       </div>
     `;
 
     this.itemCache.set(`${activity.id}-${isRead}`, {
       html,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     return html;
@@ -493,7 +513,8 @@ class ActivityListRenderer {
   cleanupCache() {
     const now = Date.now();
     for (const [id, cached] of this.itemCache) {
-      if (now - cached.timestamp > 300000) { // 5 minutes
+      if (now - cached.timestamp > 300000) {
+        // 5 minutes
         this.itemCache.delete(id);
       }
     }

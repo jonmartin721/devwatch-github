@@ -21,7 +21,7 @@ const {
   clearActivityData,
   clearAuthSession,
   getAccessToken,
-  updateSettings
+  updateSettings,
 } = await import('../shared/storage-helpers.js');
 
 describe('Storage Helpers', () => {
@@ -32,7 +32,7 @@ describe('Storage Helpers', () => {
   beforeEach(() => {
     // Reset mocks
     jest.clearAllMocks();
-    
+
     // Mock storage with in-memory objects
     mockSyncStorage = {};
     mockLocalStorage = {};
@@ -45,7 +45,7 @@ describe('Storage Helpers', () => {
           get: jest.fn((keys, callback) => {
             const result = {};
             const keyArray = Array.isArray(keys) ? keys : [keys];
-            keyArray.forEach(key => {
+            keyArray.forEach((key) => {
               if (Object.prototype.hasOwnProperty.call(mockSyncStorage, key)) {
                 result[key] = mockSyncStorage[key];
               }
@@ -58,17 +58,17 @@ describe('Storage Helpers', () => {
           }),
           remove: jest.fn((keys, callback) => {
             const keyArray = Array.isArray(keys) ? keys : [keys];
-            keyArray.forEach(key => {
+            keyArray.forEach((key) => {
               delete mockSyncStorage[key];
             });
             if (callback) callback();
-          })
+          }),
         },
         local: {
           get: jest.fn((keys, callback) => {
             const result = {};
             const keyArray = Array.isArray(keys) ? keys : [keys];
-            keyArray.forEach(key => {
+            keyArray.forEach((key) => {
               if (Object.prototype.hasOwnProperty.call(mockLocalStorage, key)) {
                 result[key] = mockLocalStorage[key];
               }
@@ -81,17 +81,17 @@ describe('Storage Helpers', () => {
           }),
           remove: jest.fn((keys, callback) => {
             const keyArray = Array.isArray(keys) ? keys : [keys];
-            keyArray.forEach(key => {
+            keyArray.forEach((key) => {
               delete mockLocalStorage[key];
             });
             if (callback) callback();
-          })
+          }),
         },
         session: {
           get: jest.fn((keys, callback) => {
             const result = {};
             const keyArray = Array.isArray(keys) ? keys : [keys];
-            keyArray.forEach(key => {
+            keyArray.forEach((key) => {
               if (Object.prototype.hasOwnProperty.call(mockSessionStorage, key)) {
                 result[key] = mockSessionStorage[key];
               }
@@ -104,13 +104,13 @@ describe('Storage Helpers', () => {
           }),
           remove: jest.fn((keys, callback) => {
             const keyArray = Array.isArray(keys) ? keys : [keys];
-            keyArray.forEach(key => {
+            keyArray.forEach((key) => {
               delete mockSessionStorage[key];
             });
             if (callback) callback();
-          })
-        }
-      }
+          }),
+        },
+      },
     };
   });
 
@@ -214,7 +214,7 @@ describe('Storage Helpers', () => {
 
       expect(result).toEqual({
         key1: 'value1',
-        key2: 'value2'
+        key2: 'value2',
       });
     });
 
@@ -230,7 +230,7 @@ describe('Storage Helpers', () => {
       const result = await getSyncItems(['exists', 'nonExistent']);
 
       expect(result).toEqual({
-        exists: 'value'
+        exists: 'value',
       });
     });
   });
@@ -244,7 +244,7 @@ describe('Storage Helpers', () => {
 
       expect(result).toEqual({
         setting1: true,
-        setting2: false
+        setting2: false,
       });
     });
 
@@ -260,10 +260,7 @@ describe('Storage Helpers', () => {
       await setSyncItem('newKey', 'newValue');
 
       expect(mockSyncStorage.newKey).toBe('newValue');
-      expect(chrome.storage.sync.set).toHaveBeenCalledWith(
-        { newKey: 'newValue' },
-        expect.any(Function)
-      );
+      expect(chrome.storage.sync.set).toHaveBeenCalledWith({ newKey: 'newValue' }, expect.any(Function));
     });
 
     it('should overwrite existing item', async () => {
@@ -298,10 +295,7 @@ describe('Storage Helpers', () => {
       await setLocalItem('localKey', 'localValue');
 
       expect(mockLocalStorage.localKey).toBe('localValue');
-      expect(chrome.storage.local.set).toHaveBeenCalledWith(
-        { localKey: 'localValue' },
-        expect.any(Function)
-      );
+      expect(chrome.storage.local.set).toHaveBeenCalledWith({ localKey: 'localValue' }, expect.any(Function));
     });
 
     it('should store arrays', async () => {
@@ -330,9 +324,7 @@ describe('Storage Helpers', () => {
 
       const settings = await getSettings();
 
-      expect(settings.watchedRepos).toEqual([
-        expect.objectContaining({ fullName: 'vuejs/core' })
-      ]);
+      expect(settings.watchedRepos).toEqual([expect.objectContaining({ fullName: 'vuejs/core' })]);
       expect(settings.filters).toEqual({ prs: false, issues: true, releases: true });
     });
   });
@@ -360,7 +352,7 @@ describe('Storage Helpers', () => {
       const now = Date.now();
       const snoozedRepos = [
         { repo: 'snoozed1', expiresAt: now + 60000 }, // Expires in 1 minute (active)
-        { repo: 'snoozed2', expiresAt: now + 3600000 } // Expires in 1 hour (active)
+        { repo: 'snoozed2', expiresAt: now + 3600000 }, // Expires in 1 hour (active)
       ];
 
       const result = getExcludedRepos([], snoozedRepos);
@@ -375,7 +367,7 @@ describe('Storage Helpers', () => {
       const snoozedRepos = [
         { repo: 'active', expiresAt: now + 60000 }, // Active
         { repo: 'expired1', expiresAt: now - 60000 }, // Expired
-        { repo: 'expired2', expiresAt: now - 3600000 } // Expired
+        { repo: 'expired2', expiresAt: now - 3600000 }, // Expired
       ];
 
       const result = getExcludedRepos([], snoozedRepos);
@@ -391,7 +383,7 @@ describe('Storage Helpers', () => {
       const mutedRepos = ['muted1', 'muted2'];
       const snoozedRepos = [
         { repo: 'snoozed1', expiresAt: now + 60000 },
-        { repo: 'snoozed2', expiresAt: now + 3600000 }
+        { repo: 'snoozed2', expiresAt: now + 3600000 },
       ];
 
       const result = getExcludedRepos(mutedRepos, snoozedRepos);
@@ -408,7 +400,7 @@ describe('Storage Helpers', () => {
       const mutedRepos = ['repo1', 'repo2'];
       const snoozedRepos = [
         { repo: 'repo1', expiresAt: now + 60000 }, // Also in muted
-        { repo: 'repo3', expiresAt: now + 60000 }
+        { repo: 'repo3', expiresAt: now + 60000 },
       ];
 
       const result = getExcludedRepos(mutedRepos, snoozedRepos);
@@ -422,9 +414,7 @@ describe('Storage Helpers', () => {
 
     it('should handle null muted repos', () => {
       const now = Date.now();
-      const snoozedRepos = [
-        { repo: 'snoozed', expiresAt: now + 60000 }
-      ];
+      const snoozedRepos = [{ repo: 'snoozed', expiresAt: now + 60000 }];
 
       const result = getExcludedRepos(null, snoozedRepos);
 
@@ -441,10 +431,7 @@ describe('Storage Helpers', () => {
       expect(await getAuthSession()).toEqual(session);
       expect(JSON.stringify(mockLocalStorage)).not.toContain('oauth-token');
       expect(await getAuthSession()).toEqual(session);
-      expect(chrome.storage.session.remove).toHaveBeenCalledWith(
-        ['githubAuthSession'],
-        expect.any(Function)
-      );
+      expect(chrome.storage.session.remove).toHaveBeenCalledWith(['githubAuthSession'], expect.any(Function));
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
         ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
         expect.any(Function)
@@ -468,18 +455,18 @@ describe('Storage Helpers', () => {
     it('migrates a session-stored auth session into persistent local storage', async () => {
       mockSessionStorage.githubAuthSession = {
         accessToken: 'oauth-token',
-        username: 'octocat'
+        username: 'octocat',
       };
 
       const result = await getAuthSession();
 
       expect(result).toEqual({
         accessToken: 'oauth-token',
-        username: 'octocat'
+        username: 'octocat',
       });
       expect(await decryptAuthSession(mockLocalStorage.githubAuthSession)).toEqual({
         accessToken: 'oauth-token',
-        username: 'octocat'
+        username: 'octocat',
       });
       expect(mockSessionStorage.githubAuthSession).toBeUndefined();
     });
@@ -495,7 +482,7 @@ describe('Storage Helpers', () => {
 
     it.each([
       ['connecting', () => setAuthSession({ accessToken: 'oauth-token' })],
-      ['disconnecting', () => clearAuthSession()]
+      ['disconnecting', () => clearAuthSession()],
     ])('drops the previous rate limit and error when %s GitHub', async (_label, changeSession) => {
       mockLocalStorage.rateLimit = { remaining: 0, limit: 60, reset: Date.now() + 3600000 };
       mockLocalStorage.lastError = { message: 'limit', timestamp: Date.now() };
@@ -509,13 +496,13 @@ describe('Storage Helpers', () => {
     it('stores auth session in persistent local storage', async () => {
       await setAuthSession({
         accessToken: 'oauth-token',
-        username: 'octocat'
+        username: 'octocat',
       });
 
       expect(JSON.stringify(mockLocalStorage)).not.toContain('oauth-token');
       expect(await decryptAuthSession(mockLocalStorage.githubAuthSession)).toEqual({
         accessToken: 'oauth-token',
-        username: 'octocat'
+        username: 'octocat',
       });
       expect(mockSessionStorage.githubAuthSession).toBeUndefined();
       expect(chrome.storage.local.remove).toHaveBeenCalledWith(
@@ -552,14 +539,14 @@ describe('Storage Helpers', () => {
       const kept = {
         githubAuthSession: { accessToken: 'oauth-token' },
         watchedRepos: [{ fullName: 'owner/repo' }],
-        onboarding_state: { completed: true }
+        onboarding_state: { completed: true },
       };
       Object.assign(mockLocalStorage, kept, {
         activities: [{ id: 'pr-1' }],
         readItems: ['pr-1'],
         collapsedRepos: ['owner/repo'],
         rateLimit: { remaining: 0 },
-        lastError: { message: 'old error' }
+        lastError: { message: 'old error' },
       });
 
       await clearActivityData();
@@ -570,7 +557,7 @@ describe('Storage Helpers', () => {
     it('returns the access token from the current auth session', async () => {
       mockLocalStorage.githubAuthSession = {
         accessToken: 'oauth-token',
-        username: 'octocat'
+        username: 'octocat',
       };
 
       const result = await getAccessToken();
@@ -589,7 +576,9 @@ describe('Storage Helpers', () => {
     it('saves the watch list locally and syncs the settings', async () => {
       await updateSettings({ watchedRepos: ['facebook/react'], theme: 'dark', unknown: true });
 
-      expect(mockLocalStorage).toEqual({ watchedRepos: [expect.objectContaining({ fullName: 'facebook/react' })] });
+      expect(mockLocalStorage).toEqual({
+        watchedRepos: [expect.objectContaining({ fullName: 'facebook/react' })],
+      });
       expect(mockSyncStorage).toEqual({ theme: 'dark' });
     });
 
@@ -598,7 +587,7 @@ describe('Storage Helpers', () => {
         filters: { prs: false, issues: true, releases: false },
         notifications: { prs: false, issues: false, releases: true },
         snoozeHours: 4,
-        colorTheme: 'sand'
+        colorTheme: 'sand',
       });
 
       await updateSettings({ theme: 'dark' });

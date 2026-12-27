@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, test } from '@jest/globals';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
-import {
-  decryptAuthSession,
-  encryptAuthSession,
-  isEncryptedAuthSession
-} from '../shared/auth-encryption.js';
+import { decryptAuthSession, encryptAuthSession, isEncryptedAuthSession } from '../shared/auth-encryption.js';
 
 const session = { accessToken: 'gho_secret', username: 'octocat' };
 
@@ -39,7 +35,7 @@ describe('auth encryption', () => {
   test('shares one key when two pages create it at the same time', async () => {
     const [first, second] = await Promise.all([
       encryptAuthSession(session),
-      encryptAuthSession({ accessToken: 'gho_other' })
+      encryptAuthSession({ accessToken: 'gho_other' }),
     ]);
 
     expect(await decryptAuthSession(first)).toEqual(session);
@@ -57,7 +53,9 @@ describe('auth encryption', () => {
     const encrypted = await encryptAuthSession(session);
     global.indexedDB = createFakeIndexedDB();
 
-    await expect(decryptAuthSession(encrypted)).rejects.toThrow('key for the saved GitHub sign-in is missing');
+    await expect(decryptAuthSession(encrypted)).rejects.toThrow(
+      'key for the saved GitHub sign-in is missing'
+    );
   });
 
   test.each([null, undefined, session, 'text', { iv: [1], data: [2] }])(

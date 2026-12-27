@@ -8,7 +8,7 @@ let mockFilteredActivities;
 
 jest.unstable_mockModule('../shared/state-manager.js', () => ({
   stateManager: { getFilteredActivities: jest.fn(() => mockFilteredActivities) },
-  useState: jest.fn(() => mockState)
+  useState: jest.fn(() => mockState),
 }));
 jest.unstable_mockModule('../shared/error-handler.js', () => ({ showError: mockShowError }));
 jest.unstable_mockModule('../shared/security.js', () => ({ safelyOpenUrl: mockSafelyOpenUrl }));
@@ -17,9 +17,35 @@ const { renderActivities } = await import('../popup/views/activity-list-view.js'
 const { ActivityListRenderer } = await import('../shared/dom-optimizer.js');
 
 const ACTIVITIES = [
-  { id: '1', repo: 'facebook/react', type: 'pr', number: 12, title: 'Add a hook', author: 'ada', createdAt: '2026-01-02T10:00:00Z', url: 'https://github.com/facebook/react/pull/12' },
-  { id: '2', repo: 'facebook/react', type: 'issue', number: 9, title: 'Fix a leak', author: 'lin', createdAt: '2026-01-02T09:00:00Z', url: 'https://github.com/facebook/react/issues/9' },
-  { id: '3', repo: 'vuejs/core', type: 'release', title: 'v3.6.0', author: 'bot', createdAt: '2026-01-02T08:00:00Z', url: 'https://github.com/vuejs/core/releases/tag/v3.6.0' }
+  {
+    id: '1',
+    repo: 'facebook/react',
+    type: 'pr',
+    number: 12,
+    title: 'Add a hook',
+    author: 'ada',
+    createdAt: '2026-01-02T10:00:00Z',
+    url: 'https://github.com/facebook/react/pull/12',
+  },
+  {
+    id: '2',
+    repo: 'facebook/react',
+    type: 'issue',
+    number: 9,
+    title: 'Fix a leak',
+    author: 'lin',
+    createdAt: '2026-01-02T09:00:00Z',
+    url: 'https://github.com/facebook/react/issues/9',
+  },
+  {
+    id: '3',
+    repo: 'vuejs/core',
+    type: 'release',
+    title: 'v3.6.0',
+    author: 'bot',
+    createdAt: '2026-01-02T08:00:00Z',
+    url: 'https://github.com/vuejs/core/releases/tag/v3.6.0',
+  },
 ];
 
 let list;
@@ -27,16 +53,22 @@ let renderer;
 let actions;
 
 function render(view = {}) {
-  renderActivities(renderer, {
-    collapsedRepos: new Set(),
-    pinnedRepos: [],
-    watchedRepoNames: ['facebook/react', 'vuejs/core'],
-    ...view
-  }, actions);
+  renderActivities(
+    renderer,
+    {
+      collapsedRepos: new Set(),
+      pinnedRepos: [],
+      watchedRepoNames: ['facebook/react', 'vuejs/core'],
+      ...view,
+    },
+    actions
+  );
 }
 
 function click(selector) {
-  list.querySelector(selector).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  list
+    .querySelector(selector)
+    .dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
 }
 
 describe('Activity List View', () => {
@@ -48,12 +80,19 @@ describe('Activity List View', () => {
     mockState = { currentFilter: 'all', showArchive: false, searchQuery: '', readItems: [] };
     mockFilteredActivities = ACTIVITIES;
     mockSafelyOpenUrl.mockResolvedValue(true);
-    actions = Object.fromEntries([
-      'markAsReadWithAnimation', 'clearArchive', 'toggleArchive', 'toggleRepoCollapse',
-      'togglePinRepo', 'snoozeRepo', 'markRepoAsRead'
-    ].map(name => [name, jest.fn()]));
+    actions = Object.fromEntries(
+      [
+        'markAsReadWithAnimation',
+        'clearArchive',
+        'toggleArchive',
+        'toggleRepoCollapse',
+        'togglePinRepo',
+        'snoozeRepo',
+        'markRepoAsRead',
+      ].map((name) => [name, jest.fn()])
+    );
     chrome.tabs.create = jest.fn();
-    chrome.runtime.getURL = jest.fn(path => `chrome-extension://test/${path}`);
+    chrome.runtime.getURL = jest.fn((path) => `chrome-extension://test/${path}`);
   });
 
   describe('empty states', () => {
@@ -65,7 +104,7 @@ describe('Activity List View', () => {
       ['all', 'No new activity'],
       ['pr', 'No new pull requests'],
       ['issue', 'No new issues'],
-      ['release', 'No new releases']
+      ['release', 'No new releases'],
     ])('names the selected filter (%s)', (currentFilter, message) => {
       mockState.currentFilter = currentFilter;
       render();
@@ -105,7 +144,7 @@ describe('Activity List View', () => {
 
       expect(chrome.tabs.create).toHaveBeenCalledTimes(1);
       expect(chrome.tabs.create).toHaveBeenCalledWith({
-        url: 'chrome-extension://test/options/options.html?showAdd=true#repositories'
+        url: 'chrome-extension://test/options/options.html?showAdd=true#repositories',
       });
     });
 
@@ -134,7 +173,10 @@ describe('Activity List View', () => {
       render();
 
       const groups = [...list.querySelectorAll('.repo-group')];
-      expect(groups.map(group => group.querySelector('.repo-group-name').textContent)).toEqual(['react', 'core']);
+      expect(groups.map((group) => group.querySelector('.repo-group-name').textContent)).toEqual([
+        'react',
+        'core',
+      ]);
       expect(groups[0].classList.contains('repo-color-1')).toBe(true);
       expect(groups[1].classList.contains('repo-color-2')).toBe(true);
       expect(groups[0].querySelector('.repo-unread-count').textContent.trim()).toBe('2');
@@ -143,9 +185,14 @@ describe('Activity List View', () => {
     test('opens an activity by click and by keyboard', () => {
       render();
       click('[data-id="1"] .activity-title');
-      list.querySelector('[data-id="2"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      list
+        .querySelector('[data-id="2"]')
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 
-      expect(mockSafelyOpenUrl.mock.calls.map(([url]) => url)).toEqual([ACTIVITIES[0].url, ACTIVITIES[1].url]);
+      expect(mockSafelyOpenUrl.mock.calls.map(([url]) => url)).toEqual([
+        ACTIVITIES[0].url,
+        ACTIVITIES[1].url,
+      ]);
     });
 
     test('reports links that are not safe to open', async () => {
@@ -154,7 +201,13 @@ describe('Activity List View', () => {
       click('[data-id="1"] .activity-title');
       await Promise.resolve();
 
-      expect(mockShowError).toHaveBeenCalledWith('errorMessage', expect.any(Error), null, { action: 'open link' }, 3000);
+      expect(mockShowError).toHaveBeenCalledWith(
+        'errorMessage',
+        expect.any(Error),
+        null,
+        { action: 'open link' },
+        3000
+      );
     });
 
     test('marks an item as read without opening it', () => {

@@ -8,7 +8,7 @@ describe('normalizeSettings', () => {
     ['snoozeHours', 24],
     ['theme', 'system'],
     ['colorTheme', 'terminal-ledger'],
-    ['itemExpiryHours', 168]
+    ['itemExpiryHours', 168],
   ])('keeps %s set to %j', (key, value) => {
     expect(normalizeSettings({ [key]: value })[key]).toBe(value);
   });
@@ -24,7 +24,7 @@ describe('normalizeSettings', () => {
     ['colorTheme', '"><script>'],
     ['itemExpiryHours', 0],
     ['itemExpiryHours', 169],
-    ['itemExpiryHours', 'soon']
+    ['itemExpiryHours', 'soon'],
   ])('replaces %s set to %j with the default', (key, value) => {
     expect(normalizeSettings({ [key]: value })[key]).toBe(getDefaultSettings()[key]);
   });
@@ -34,7 +34,7 @@ describe('normalizeSettings', () => {
     const settings = normalizeSettings({
       mutedRepos: ['owner/muted', null, 5],
       pinnedRepos: 'owner/pinned',
-      snoozedRepos: [snoozed, null, 'owner/other', { repo: 'owner/other', expiresAt: 'later' }]
+      snoozedRepos: [snoozed, null, 'owner/other', { repo: 'owner/other', expiresAt: 'later' }],
     });
 
     expect(settings.mutedRepos).toEqual(['owner/muted']);

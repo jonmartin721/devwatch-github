@@ -36,12 +36,12 @@ In the popup, press <kbd>S</kbd> to search, <kbd>R</kbd> to check now and <kbd>A
 
 Only for private repositories, importing your own repositories, or watching more than a few.
 
-| | Without GitHub | Connected |
-| --- | --- | --- |
-| Public repositories | Yes | Yes |
-| Private repositories | No | If you include them |
-| Import repositories you own, watch or have starred | No | Yes |
-| GitHub requests per hour | 60 | 5,000 |
+|                                                    | Without GitHub | Connected           |
+| -------------------------------------------------- | -------------- | ------------------- |
+| Public repositories                                | Yes            | Yes                 |
+| Private repositories                               | No             | If you include them |
+| Import repositories you own, watch or have starred | No             | Yes                 |
+| GitHub requests per hour                           | 60             | 5,000               |
 
 Each check uses one request per repository for each activity type you track. With all three types on and a check every 15 minutes, 60 requests cover about 5 repositories.
 
@@ -80,20 +80,20 @@ npm install
 
 To load it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
 
-| Command | What it does |
-| --- | --- |
-| `npm test` | Runs the tests |
-| `npm run lint` | Checks the code style |
-| `npm run typecheck` | Checks the types |
-| `npm run validate` | Runs all of the above with coverage, and checks that the extension is ready to package |
+| Command             | What it does                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `npm test`          | Runs the tests                                                                         |
+| `npm run lint`      | Checks the code style                                                                  |
+| `npm run typecheck` | Checks the types                                                                       |
+| `npm run validate`  | Runs all of the above with coverage, and checks that the extension is ready to package |
 
-| Path | What's in it |
-| --- | --- |
-| `background.js` | Scheduled checks, notifications and the unread count |
-| `popup/` | The feed and first-time setup |
-| `options/` | The settings page |
-| `shared/` | GitHub requests, storage, themes and everything else both pages use |
-| `tests/` | Jest tests, including axe accessibility checks |
+| Path            | What's in it                                                        |
+| --------------- | ------------------------------------------------------------------- |
+| `background.js` | Scheduled checks, notifications and the unread count                |
+| `popup/`        | The feed and first-time setup                                       |
+| `options/`      | The settings page                                                   |
+| `shared/`       | GitHub requests, storage, themes and everything else both pages use |
+| `tests/`        | Jest tests, including axe accessibility checks                      |
 
 ## Contributing
 

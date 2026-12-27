@@ -9,7 +9,7 @@ import {
   showError,
   clearError,
   showSuccess,
-  handleApiResponse
+  handleApiResponse,
 } from '../shared/error-handler.js';
 
 // Mock DOM
@@ -33,7 +33,11 @@ describe('Error Handler', () => {
 
     it('should classify rate limit errors', () => {
       expect(classifyError(new Error('rate limit exceeded'))).toBe('rate_limit');
-      expect(classifyError(new Error('Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.'))).toBe('rate_limit');
+      expect(
+        classifyError(
+          new Error('Anonymous GitHub access hit the rate limit or this repo requires GitHub sign-in.')
+        )
+      ).toBe('rate_limit');
       expect(classifyError('API rate limit', { status: 429 })).toBe('rate_limit');
     });
 
@@ -88,21 +92,15 @@ describe('Error Handler', () => {
     });
 
     it('should include repository context when provided', () => {
-      const error = getUserFriendlyError(
-        new Error('not found'),
-        null,
-        { repo: 'facebook/react' }
-      );
+      const error = getUserFriendlyError(new Error('not found'), null, { repo: 'facebook/react' });
 
-      expect(error.message).toContain('repository \'facebook/react\'');
+      expect(error.message).toContain("repository 'facebook/react'");
     });
 
     it('should include action context when provided', () => {
-      const error = getUserFriendlyError(
-        new Error('rate limit exceeded'),
-        null,
-        { action: 'refresh activities' }
-      );
+      const error = getUserFriendlyError(new Error('rate limit exceeded'), null, {
+        action: 'refresh activities',
+      });
 
       expect(error.message).toContain('Failed to refresh activities');
     });
@@ -114,14 +112,11 @@ describe('Error Handler', () => {
           get: jest.fn((header) => {
             if (header === 'X-RateLimit-Reset') return futureTime.toString();
             return null;
-          })
-        }
+          }),
+        },
       };
 
-      const error = getUserFriendlyError(
-        new Error('rate limit exceeded'),
-        mockResponse
-      );
+      const error = getUserFriendlyError(new Error('rate limit exceeded'), mockResponse);
 
       expect(error.message).toContain('approximately 5 minutes');
     });
@@ -272,7 +267,7 @@ describe('Error Handler', () => {
     it('should return response for successful requests', async () => {
       const mockResponse = {
         ok: true,
-        json: jest.fn().mockResolvedValue({ data: 'success' })
+        json: jest.fn().mockResolvedValue({ data: 'success' }),
       };
 
       const result = await handleApiResponse(mockResponse, 'test operation');
@@ -284,7 +279,7 @@ describe('Error Handler', () => {
         ok: false,
         status: 404,
         text: jest.fn().mockResolvedValue('Not found'),
-        json: jest.fn().mockRejectedValue(new Error('Invalid JSON'))
+        json: jest.fn().mockRejectedValue(new Error('Invalid JSON')),
       };
 
       await expect(handleApiResponse(mockResponse, 'test operation')).rejects.toThrow('Not found');
@@ -294,7 +289,7 @@ describe('Error Handler', () => {
       const mockResponse = {
         ok: false,
         status: 400,
-        text: jest.fn().mockResolvedValue('{"message":"JSON error message"}')
+        text: jest.fn().mockResolvedValue('{"message":"JSON error message"}'),
       };
 
       await expect(handleApiResponse(mockResponse, 'test operation')).rejects.toThrow('JSON error message');
@@ -304,7 +299,7 @@ describe('Error Handler', () => {
       const mockResponse = {
         ok: false,
         status: 500,
-        text: jest.fn().mockResolvedValue('Server error')
+        text: jest.fn().mockResolvedValue('Server error'),
       };
 
       try {

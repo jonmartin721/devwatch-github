@@ -11,7 +11,12 @@ const names = (repos) => repos.map(({ fullName }) => fullName);
 let storage;
 
 const local = () => ({ watchedRepos: [watch('octo/one'), watch('octo/two')] });
-const sync = () => ({ theme: 'light', checkInterval: 60, mutedRepos: ['octo/two'], filters: { prs: true, issues: false, releases: true } });
+const sync = () => ({
+  theme: 'light',
+  checkInterval: 60,
+  mutedRepos: ['octo/two'],
+  filters: { prs: true, issues: false, releases: true },
+});
 
 async function importFile(content, callback) {
   const text = typeof content === 'string' ? content : JSON.stringify(content);
@@ -29,7 +34,9 @@ beforeEach(() => {
   // The page reloads 1.5 seconds after an import
   jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
   storage = useFakeStorage({ local: local(), sync: sync() });
-  ['success', 'error', 'info', 'warning'].forEach(type => jest.spyOn(notifications, type).mockImplementation(() => {}));
+  ['success', 'error', 'info', 'warning'].forEach((type) =>
+    jest.spyOn(notifications, type).mockImplementation(() => {})
+  );
   global.confirm = jest.fn(() => true);
 });
 
@@ -44,10 +51,14 @@ describe('exporting settings', () => {
 
   beforeEach(() => {
     exported = [];
-    global.Blob = jest.fn(([content]) => { exported.push(JSON.parse(content)); });
+    global.Blob = jest.fn(([content]) => {
+      exported.push(JSON.parse(content));
+    });
     URL.createObjectURL = jest.fn(() => 'blob:settings');
     URL.revokeObjectURL = jest.fn();
-    jest.spyOn(window.HTMLAnchorElement.prototype, 'click').mockImplementation(function click() { link = this; });
+    jest.spyOn(window.HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
+      link = this;
+    });
   });
 
   test('saves the repositories and settings to a dated file', async () => {
@@ -78,7 +89,9 @@ describe('exporting settings', () => {
 
   test('says so when it fails', async () => {
     allowUnexpectedConsole('error');
-    storage.sync.get.mockImplementation(() => { throw new Error('disk error'); });
+    storage.sync.get.mockImplementation(() => {
+      throw new Error('disk error');
+    });
     await exportSettings();
 
     expect(notifications.error).toHaveBeenCalledWith('Failed to export settings');
@@ -96,7 +109,7 @@ describe('importing settings', () => {
       theme: 'dark',
       checkInterval: 30,
       snoozeHours: 4,
-      snoozedRepos: [{ repo: 'octo/four', expiresAt: 1800000000000 }]
+      snoozedRepos: [{ repo: 'octo/four', expiresAt: 1800000000000 }],
     };
     const event = await importFile({ settings });
 
@@ -131,7 +144,9 @@ describe('importing settings', () => {
     });
     const event = await importFile({ settings: { watchedRepos: ['octo/three'], theme: 'dark' } });
 
-    expect(confirm.mock.calls[0][0]).toContain('Your 2 watched repositories will be replaced with the 1 in this file.');
+    expect(confirm.mock.calls[0][0]).toContain(
+      'Your 2 watched repositories will be replaced with the 1 in this file.'
+    );
     expectNothingChanged();
     expect(notifications.info).toHaveBeenCalledWith('Import cancelled');
     expect(event.target.value).toBe('');
@@ -148,13 +163,15 @@ describe('importing settings', () => {
       settings: {
         watchedRepos: ['octo/three', { fullName: 'octo/four' }, '../user', 'octo/..', 'octo/repo?x=1', null],
         checkInterval: 0.0001,
-        theme: 'neon'
-      }
+        theme: 'neon',
+      },
     });
 
     expect(names(storage.local.read().watchedRepos)).toEqual(['octo/three', 'octo/four']);
     expect(storage.sync.read()).toEqual({ ...sync(), checkInterval: 15, theme: 'dark' });
-    expect(notifications.warning).toHaveBeenCalledWith('Settings imported. Skipped 4 invalid repository names.');
+    expect(notifications.warning).toHaveBeenCalledWith(
+      'Settings imported. Skipped 4 invalid repository names.'
+    );
   });
 
   test.each([
@@ -165,7 +182,7 @@ describe('importing settings', () => {
     ['no settings', { settings: {} }],
     ['settings of another app', { settings: { fontSize: 12 } }],
     ['settings as text', { settings: 'dark' }],
-    ['only invalid names', { settings: { watchedRepos: ['../user', 'nope'], theme: 'dark' } }]
+    ['only invalid names', { settings: { watchedRepos: ['../user', 'nope'], theme: 'dark' } }],
   ])('rejects %s without asking or changing anything', async (_name, content) => {
     allowUnexpectedConsole('error');
     const event = await importFile(content);
@@ -178,7 +195,9 @@ describe('importing settings', () => {
 
   test('puts the settings back when the repositories cannot be saved', async () => {
     allowUnexpectedConsole('error');
-    storage.local.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+    storage.local.onSet = () => {
+      throw new Error('QUOTA_BYTES quota exceeded');
+    };
     await importFile({ settings: { watchedRepos: ['octo/three'], theme: 'dark', checkInterval: 5 } });
 
     expect(names(storage.local.read().watchedRepos)).toEqual(['octo/one', 'octo/two']);
@@ -189,7 +208,9 @@ describe('importing settings', () => {
 
   test('changes nothing when the settings cannot be saved', async () => {
     allowUnexpectedConsole('error');
-    storage.sync.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+    storage.sync.onSet = () => {
+      throw new Error('QUOTA_BYTES quota exceeded');
+    };
     await importFile({ settings: { watchedRepos: ['octo/three'], theme: 'dark' } });
 
     expectNothingChanged();

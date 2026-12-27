@@ -7,7 +7,7 @@ import {
   handleApiResponse,
   isPublicOnlyToken,
   getRateLimitDelay,
-  mapActivity
+  mapActivity,
 } from '../shared/github-api.js';
 import { createResponse } from './fake-github.js';
 
@@ -18,8 +18,8 @@ describe('GitHub API Helpers', () => {
       const headers = createHeaders(token);
 
       expect(headers).toEqual({
-        'Authorization': 'Bearer ghp_test1234567890',
-        'Accept': 'application/vnd.github.v3+json'
+        Authorization: 'Bearer ghp_test1234567890',
+        Accept: 'application/vnd.github.v3+json',
       });
     });
 
@@ -27,8 +27,8 @@ describe('GitHub API Helpers', () => {
       const headers = createHeaders('');
 
       expect(headers).toEqual({
-        'Authorization': 'Bearer ',
-        'Accept': 'application/vnd.github.v3+json'
+        Authorization: 'Bearer ',
+        Accept: 'application/vnd.github.v3+json',
       });
     });
 
@@ -46,7 +46,7 @@ describe('GitHub API Helpers', () => {
       ['', true],
       ['public_repo, read:user', true],
       ['read:user, repo', false],
-      [null, false]
+      [null, false],
     ])('reads the scopes header %j as %s', (scopes, expected) => {
       expect(isPublicOnlyToken({ headers: { get: () => scopes } })).toBe(expected);
     });
@@ -68,16 +68,18 @@ describe('GitHub API Helpers', () => {
       [403, { 'X-RateLimit-Remaining': '4000' }, { message: 'You have exceeded a secondary rate limit.' }, 0],
       [403, { 'X-RateLimit-Remaining': '4000' }, { message: 'Resource not accessible' }, null],
       [404, { 'X-RateLimit-Remaining': '0' }, {}, null],
-      [200, { 'X-RateLimit-Remaining': '0' }, {}, null]
+      [200, { 'X-RateLimit-Remaining': '0' }, {}, null],
     ])('reads %i with %j and %j as %s', async (status, headers, body, expected) => {
       expect(await getRateLimitDelay(createResponse({ status, headers, body }))).toBe(expected);
     });
 
     it('waits until the limit resets', async () => {
-      const delay = await getRateLimitDelay(createResponse({
-        status: 403,
-        headers: { 'X-RateLimit-Remaining': 0, 'X-RateLimit-Reset': inTenMinutes }
-      }));
+      const delay = await getRateLimitDelay(
+        createResponse({
+          status: 403,
+          headers: { 'X-RateLimit-Remaining': 0, 'X-RateLimit-Reset': inTenMinutes },
+        })
+      );
 
       expect(delay).toBeGreaterThan(595000);
       expect(delay).toBeLessThanOrEqual(601000);
@@ -85,7 +87,9 @@ describe('GitHub API Helpers', () => {
 
     it('treats an answer it cannot read as missing permission', async () => {
       const response = createResponse({ status: 403 });
-      response.json = async () => { throw new SyntaxError('Not JSON'); };
+      response.json = async () => {
+        throw new SyntaxError('Not JSON');
+      };
 
       expect(await getRateLimitDelay(response)).toBeNull();
     });
@@ -96,7 +100,7 @@ describe('GitHub API Helpers', () => {
       const mockResponse = {
         ok: true,
         status: 200,
-        statusText: 'OK'
+        statusText: 'OK',
       };
 
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).not.toThrow();
@@ -106,17 +110,19 @@ describe('GitHub API Helpers', () => {
       const mockResponse = {
         ok: false,
         status: 401,
-        statusText: 'Unauthorized'
+        statusText: 'Unauthorized',
       };
 
-      expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('GitHub sign-in expired or was revoked');
+      expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow(
+        'GitHub sign-in expired or was revoked'
+      );
     });
 
     it('should throw error for 403 rate limit', () => {
       const mockResponse = {
         ok: false,
         status: 403,
-        statusText: 'Forbidden'
+        statusText: 'Forbidden',
       };
 
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('Rate limit exceeded');
@@ -126,7 +132,7 @@ describe('GitHub API Helpers', () => {
       const mockResponse = {
         ok: false,
         status: 404,
-        statusText: 'Not Found'
+        statusText: 'Not Found',
       };
 
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('Repository owner/repo not found');
@@ -136,7 +142,7 @@ describe('GitHub API Helpers', () => {
       const mockResponse = {
         ok: false,
         status: 404,
-        statusText: 'Not Found'
+        statusText: 'Not Found',
       };
 
       expect(() => handleApiResponse(mockResponse)).toThrow('Resource not found');
@@ -146,7 +152,7 @@ describe('GitHub API Helpers', () => {
       const mockResponse = {
         ok: false,
         status: 500,
-        statusText: 'Internal Server Error'
+        statusText: 'Internal Server Error',
       };
 
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('HTTP 500: Internal Server Error');
@@ -156,7 +162,7 @@ describe('GitHub API Helpers', () => {
       const mockResponse = {
         ok: false,
         status: 401,
-        statusText: 'Unauthorized'
+        statusText: 'Unauthorized',
       };
 
       expect.assertions(2);
@@ -181,8 +187,8 @@ describe('GitHub API Helpers', () => {
           created_at: '2024-01-15T10:30:00Z',
           user: {
             login: 'octocat',
-            avatar_url: 'https://github.com/octocat.png'
-          }
+            avatar_url: 'https://github.com/octocat.png',
+          },
         };
 
         const result = mapActivity(prItem, 'pr', 'owner/repo');
@@ -196,14 +202,14 @@ describe('GitHub API Helpers', () => {
           createdAt: '2024-01-15T10:30:00Z',
           author: 'octocat',
           authorAvatar: 'https://github.com/octocat.png',
-          number: 123
+          number: 123,
         });
       });
 
       it('should use defaults for missing PR fields', () => {
         const prItem = {
           number: 456,
-          id: 789
+          id: 789,
         };
 
         const result = mapActivity(prItem, 'pr', 'owner/repo');
@@ -226,8 +232,8 @@ describe('GitHub API Helpers', () => {
           created_at: '2024-01-20T14:15:00Z',
           user: {
             login: 'contributor',
-            avatar_url: 'https://github.com/contributor.png'
-          }
+            avatar_url: 'https://github.com/contributor.png',
+          },
         };
 
         const result = mapActivity(issueItem, 'issue', 'owner/repo');
@@ -241,14 +247,14 @@ describe('GitHub API Helpers', () => {
           createdAt: '2024-01-20T14:15:00Z',
           author: 'contributor',
           authorAvatar: 'https://github.com/contributor.png',
-          number: 42
+          number: 42,
         });
       });
 
       it('should use defaults for missing issue fields', () => {
         const issueItem = {
           number: 99,
-          id: 111
+          id: 111,
         };
 
         const result = mapActivity(issueItem, 'issue', 'owner/repo');
@@ -268,8 +274,8 @@ describe('GitHub API Helpers', () => {
           published_at: '2024-02-01T09:00:00Z',
           author: {
             login: 'maintainer',
-            avatar_url: 'https://github.com/maintainer.png'
-          }
+            avatar_url: 'https://github.com/maintainer.png',
+          },
         };
 
         const result = mapActivity(releaseItem, 'release', 'owner/repo');
@@ -282,7 +288,7 @@ describe('GitHub API Helpers', () => {
           url: 'https://github.com/owner/repo/releases/tag/v2.0.0',
           createdAt: '2024-02-01T09:00:00Z',
           author: 'maintainer',
-          authorAvatar: 'https://github.com/maintainer.png'
+          authorAvatar: 'https://github.com/maintainer.png',
         });
       });
 
@@ -292,8 +298,8 @@ describe('GitHub API Helpers', () => {
           tag_name: 'v1.5.0',
           published_at: '2024-01-25T12:00:00Z',
           author: {
-            login: 'releasebot'
-          }
+            login: 'releasebot',
+          },
         };
 
         const result = mapActivity(releaseItem, 'release', 'owner/repo');
@@ -303,7 +309,7 @@ describe('GitHub API Helpers', () => {
 
       it('should use defaults for missing release fields', () => {
         const releaseItem = {
-          id: 111
+          id: 111,
         };
 
         const result = mapActivity(releaseItem, 'release', 'owner/repo');
@@ -316,17 +322,21 @@ describe('GitHub API Helpers', () => {
 
     describe('Error Handling', () => {
       it('should throw error for null item', () => {
-        expect(() => mapActivity(null, 'pr', 'owner/repo')).toThrow('Invalid activity item: null or undefined');
+        expect(() => mapActivity(null, 'pr', 'owner/repo')).toThrow(
+          'Invalid activity item: null or undefined'
+        );
       });
 
       it('should throw error for undefined item', () => {
-        expect(() => mapActivity(undefined, 'pr', 'owner/repo')).toThrow('Invalid activity item: null or undefined');
+        expect(() => mapActivity(undefined, 'pr', 'owner/repo')).toThrow(
+          'Invalid activity item: null or undefined'
+        );
       });
 
       it('should handle unknown activity type', () => {
         const item = {
           id: 123,
-          number: 456
+          number: 456,
         };
 
         const result = mapActivity(item, 'unknown', 'owner/repo');
@@ -340,7 +350,7 @@ describe('GitHub API Helpers', () => {
           number: 123,
           id: 456,
           title: 'Test PR',
-          user: null
+          user: null,
         };
 
         const result = mapActivity(prItem, 'pr', 'owner/repo');

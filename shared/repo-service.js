@@ -22,7 +22,7 @@ export function isWatchedRepoDuplicate(repos = [], fullName = '') {
     return false;
   }
 
-  return repos.some(repo => getRepoFullName(repo).toLowerCase() === normalizedFullName);
+  return repos.some((repo) => getRepoFullName(repo).toLowerCase() === normalizedFullName);
 }
 
 export function normalizeWatchedRepoRecord(savedRepo, { addedAtFallback = null } = {}) {
@@ -33,9 +33,10 @@ export function normalizeWatchedRepoRecord(savedRepo, { addedAtFallback = null }
   }
 
   // Settings in 1.0.x saved the lookup result, with the repository inside it
-  const repo = savedRepo.fullName || !savedRepo.metadata
-    ? savedRepo
-    : { ...savedRepo.metadata, addedAt: savedRepo.addedAt };
+  const repo =
+    savedRepo.fullName || !savedRepo.metadata
+      ? savedRepo
+      : { ...savedRepo.metadata, addedAt: savedRepo.addedAt };
 
   const [, derivedName = ''] = fullName.split('/');
   const record = {
@@ -46,7 +47,7 @@ export function normalizeWatchedRepoRecord(savedRepo, { addedAtFallback = null }
     stars: Number.isFinite(Number(repo?.stars)) ? Number(repo.stars) : 0,
     forks: Number.isFinite(Number(repo?.forks)) ? Number(repo.forks) : 0,
     updatedAt: repo?.updatedAt || null,
-    addedAt: repo?.addedAt || addedAtFallback
+    addedAt: repo?.addedAt || addedAtFallback,
   };
 
   if (repo?.latestRelease !== undefined) {
@@ -84,7 +85,7 @@ export async function normalizeRepoInput(rawInput) {
   if (!repo) {
     return {
       valid: false,
-      error: 'Repository name is required'
+      error: 'Repository name is required',
     };
   }
 
@@ -98,7 +99,7 @@ export async function normalizeRepoInput(rawInput) {
     if (!npmResult.success) {
       return {
         valid: false,
-        error: npmResult.error
+        error: npmResult.error,
       };
     }
 
@@ -108,13 +109,13 @@ export async function normalizeRepoInput(rawInput) {
   if (!VALIDATION_PATTERNS.REPOSITORY_NAME.test(repo)) {
     return {
       valid: false,
-      error: 'Invalid format. Use: owner/repo, GitHub URL, or npm package'
+      error: 'Invalid format. Use: owner/repo, GitHub URL, or npm package',
     };
   }
 
   return {
     valid: true,
-    normalizedRepo: repo
+    normalizedRepo: repo,
   };
 }
 
@@ -125,14 +126,14 @@ export async function validateWatchedRepo(repo, githubToken) {
     if (!githubToken) {
       const publicLookupError = String(basicResult.error || '').toLowerCase();
       if (
-        publicLookupError.includes('not found')
-        || publicLookupError.includes('access denied')
-        || publicLookupError.includes('sign-in expired')
-        || publicLookupError.includes('unauthorized')
+        publicLookupError.includes('not found') ||
+        publicLookupError.includes('access denied') ||
+        publicLookupError.includes('sign-in expired') ||
+        publicLookupError.includes('unauthorized')
       ) {
         return {
           valid: false,
-          error: `Repository "${repo}" was not found publicly. If it's private, connect GitHub with private repositories included.`
+          error: `Repository "${repo}" was not found publicly. If it's private, connect GitHub with private repositories included.`,
         };
       }
     }
@@ -144,8 +145,8 @@ export async function validateWatchedRepo(repo, githubToken) {
       valid: true,
       metadata: {
         ...basicResult.metadata,
-        latestRelease: null
-      }
+        latestRelease: null,
+      },
     };
   }
 
@@ -158,7 +159,7 @@ export async function validateWatchedRepo(repo, githubToken) {
       const releaseData = await releasesResponse.json();
       latestRelease = {
         version: releaseData.tag_name,
-        publishedAt: releaseData.published_at
+        publishedAt: releaseData.published_at,
       };
     }
 
@@ -166,33 +167,29 @@ export async function validateWatchedRepo(repo, githubToken) {
       valid: true,
       metadata: {
         ...basicResult.metadata,
-        latestRelease
-      }
+        latestRelease,
+      },
     };
   } catch (_error) {
     return {
       valid: true,
       metadata: {
         ...basicResult.metadata,
-        latestRelease: null
-      }
+        latestRelease: null,
+      },
     };
   }
 }
 
 export function buildWatchedRepoRecord(metadata, options = {}) {
   return normalizeWatchedRepoRecord(metadata, {
-    addedAtFallback: options.addedAt || new Date().toISOString()
+    addedAtFallback: options.addedAt || new Date().toISOString(),
   });
 }
 
 export async function resolveWatchedRepoInput(
   rawInput,
-  {
-    githubToken,
-    existingRepos = [],
-    addedAt = new Date().toISOString()
-  } = {}
+  { githubToken, existingRepos = [], addedAt = new Date().toISOString() } = {}
 ) {
   const normalizationResult = await normalizeRepoInput(rawInput);
 
@@ -207,7 +204,7 @@ export async function resolveWatchedRepoInput(
       valid: false,
       reason: 'duplicate',
       error: 'Repository already added',
-      normalizedRepo
+      normalizedRepo,
     };
   }
 
@@ -216,7 +213,7 @@ export async function resolveWatchedRepoInput(
   if (!validationResult.valid) {
     return {
       ...validationResult,
-      normalizedRepo
+      normalizedRepo,
     };
   }
 
@@ -227,7 +224,7 @@ export async function resolveWatchedRepoInput(
       valid: false,
       reason: 'duplicate',
       error: 'Repository already added',
-      normalizedRepo: fullName
+      normalizedRepo: fullName,
     };
   }
 
@@ -235,6 +232,6 @@ export async function resolveWatchedRepoInput(
     valid: true,
     normalizedRepo: fullName,
     metadata: validationResult.metadata,
-    record: buildWatchedRepoRecord(validationResult.metadata, { addedAt })
+    record: buildWatchedRepoRecord(validationResult.metadata, { addedAt }),
   };
 }

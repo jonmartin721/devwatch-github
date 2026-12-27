@@ -48,18 +48,23 @@ Only maintainers can create releases. If you're a maintainer, follow this proces
 
 1. **Update version** in `manifest.json` and `package.json` (`npm version X.Y.Z --no-git-tag-version` updates `package.json` and the lockfile)
 2. **Update CHANGELOG.md** with release notes:
+
    ```markdown
    ## [X.Y.Z] - YYYY-MM-DD
 
    ### Added
+
    - New features
 
    ### Changed
+
    - Updates to existing features
 
    ### Fixed
+
    - Bug fixes
    ```
+
 3. **Commit changes**:
    ```bash
    git add manifest.json package.json package-lock.json CHANGELOG.md
@@ -80,6 +85,7 @@ Only maintainers can create releases. If you're a maintainer, follow this proces
 ### Version Guidelines
 
 Follow [Semantic Versioning](https://semver.org/):
+
 - **Major (X.0.0)**: Breaking changes
 - **Minor (0.X.0)**: New features, backwards compatible
 - **Patch (0.0.X)**: Bug fixes
@@ -87,6 +93,7 @@ Follow [Semantic Versioning](https://semver.org/):
 ## Bug Reports
 
 When reporting bugs, include:
+
 - Chrome version
 - Steps to reproduce
 - Expected vs actual behavior

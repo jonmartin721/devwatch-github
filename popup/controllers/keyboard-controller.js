@@ -90,7 +90,7 @@ export function setupKeyboardNavigation(
  */
 export function updateFilterButtonAria() {
   const filterButtons = document.querySelectorAll('.filter-btn');
-  filterButtons.forEach(btn => {
+  filterButtons.forEach((btn) => {
     const isActive = btn.classList.contains('active');
     btn.setAttribute('aria-selected', isActive.toString());
     btn.setAttribute('tabindex', isActive ? '0' : '-1');

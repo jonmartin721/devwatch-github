@@ -13,7 +13,7 @@ export function getActivityTypeLabel(type) {
     IssuesEvent: 'Issue',
     ReleaseEvent: 'Release',
     PushEvent: 'Push',
-    IssueCommentEvent: 'Comment'
+    IssueCommentEvent: 'Comment',
   };
 
   return labels[type] || type;
@@ -97,7 +97,7 @@ export function getActivityByline(activity) {
 export function getSortedRepoGroups(activities = [], pinnedRepos = []) {
   const grouped = new Map();
 
-  activities.forEach(activity => {
+  activities.forEach((activity) => {
     if (!grouped.has(activity.repo)) {
       grouped.set(activity.repo, []);
     }
@@ -108,7 +108,7 @@ export function getSortedRepoGroups(activities = [], pinnedRepos = []) {
   return [...grouped.entries()]
     .map(([repo, repoActivities]) => [
       repo,
-      [...repoActivities].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      [...repoActivities].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
     ])
     .sort(([repoA, activitiesA], [repoB, activitiesB]) => {
       const repoAIsPinned = pinnedRepos.includes(repoA);

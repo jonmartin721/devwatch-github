@@ -4,30 +4,30 @@ export const GITHUB_REPO_SOURCE_CONFIG = {
   watched: {
     label: 'Watched',
     modalTitle: 'Import Watched Repositories',
-    emptyState: 'No watched repositories found.'
+    emptyState: 'No watched repositories found.',
   },
   starred: {
     label: 'Starred',
     modalTitle: 'Import Starred Repositories',
-    emptyState: 'No starred repositories found.'
+    emptyState: 'No starred repositories found.',
   },
   participating: {
     label: 'Participating',
     modalTitle: 'Import Participating Repositories',
-    emptyState: 'No participating repositories found.'
+    emptyState: 'No participating repositories found.',
   },
   mine: {
     label: 'Mine',
     modalTitle: 'Import My Repositories',
-    emptyState: 'No repositories found in your account yet.'
-  }
+    emptyState: 'No repositories found in your account yet.',
+  },
 };
 
 const REPO_SOURCE_ENDPOINTS = {
   watched: 'https://api.github.com/user/subscriptions',
   starred: 'https://api.github.com/user/starred',
   participating: 'https://api.github.com/user/repos?affiliation=collaborator,organization_member&sort=pushed',
-  mine: 'https://api.github.com/user/repos?type=all&sort=updated'
+  mine: 'https://api.github.com/user/repos?type=all&sort=updated',
 };
 
 function normalizeGitHubRepoSourceItem(repo) {
@@ -37,7 +37,7 @@ function normalizeGitHubRepoSourceItem(repo) {
     language: repo.language || 'Unknown',
     stars: repo.stargazers_count || 0,
     forks: repo.forks_count || 0,
-    updatedAt: repo.updated_at || repo.pushed_at
+    updatedAt: repo.updated_at || repo.pushed_at,
   };
 }
 
@@ -57,12 +57,10 @@ export function getGitHubRepoSourceConfig(type, { includesPrivate = true } = {})
   const config = GITHUB_REPO_SOURCE_CONFIG[type] || {
     label: 'Repositories',
     modalTitle: 'Import Repositories',
-    emptyState: 'No repositories found.'
+    emptyState: 'No repositories found.',
   };
 
-  return includesPrivate
-    ? config
-    : { ...config, emptyState: 'No public repositories found.' };
+  return includesPrivate ? config : { ...config, emptyState: 'No public repositories found.' };
 }
 
 export async function fetchGitHubRepoSource(type, token, options = {}) {

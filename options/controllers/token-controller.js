@@ -1,9 +1,5 @@
 import { completeGitHubDeviceAuth, createSignInRunner, hasPrivateRepoAccess } from '../../shared/auth.js';
-import {
-  clearAuthSession,
-  getAuthSession,
-  setAuthSession
-} from '../../shared/storage-helpers.js';
+import { clearAuthSession, getAuthSession, setAuthSession } from '../../shared/storage-helpers.js';
 import { OAUTH_CONFIG } from '../../shared/config.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 
@@ -132,11 +128,14 @@ export function applyStoredConnection(authSession, options = {}) {
   setRepoAccessState(isConnected);
   setPrivateReposChoice(hasPrivateRepoAccess(authSession), options.includePrivate);
   setDeviceCode(options.userCode || '');
-  setHelpText(options.helpText || getHelpText({
-    isConnected,
-    isRejected: options.isRejected,
-    isWaiting: options.statusClass === 'checking'
-  }));
+  setHelpText(
+    options.helpText ||
+      getHelpText({
+        isConnected,
+        isRejected: options.isRejected,
+        isWaiting: options.statusClass === 'checking',
+      })
+  );
 
   if (connectBtn) {
     connectBtn.disabled = false;
@@ -157,10 +156,7 @@ export function applyStoredConnection(authSession, options = {}) {
     setStatus('GitHub sign-in expired or was revoked. Reconnect GitHub.', 'invalid');
     setStatusRowVisible(true);
   } else if (isConnected) {
-    setStatus(
-      username ? `Connected as ${username}` : 'GitHub is connected',
-      'valid'
-    );
+    setStatus(username ? `Connected as ${username}` : 'GitHub is connected', 'valid');
     setStatusRowVisible(true);
   } else {
     setStatus('', '');
@@ -226,7 +222,10 @@ async function signIn(signal) {
       onCode: async ({ userCode }) => {
         setDeviceCode(userCode || '');
         const copied = navigator.clipboard?.writeText
-          ? await navigator.clipboard.writeText(userCode).then(() => true).catch(() => false)
+          ? await navigator.clipboard
+              .writeText(userCode)
+              .then(() => true)
+              .catch(() => false)
           : false;
         if (signal.aborted) {
           return;
@@ -238,7 +237,7 @@ async function signIn(signal) {
           'checking'
         );
         setHelpText(getHelpText({ isWaiting: true }));
-      }
+      },
     });
 
     signal.throwIfAborted();
@@ -248,7 +247,7 @@ async function signIn(signal) {
     applyStoredConnection(result.authSession, {
       helpText: keptPrivateAccess
         ? 'GitHub kept access to private repositories. Remove DevWatch at github.com/settings/applications, then connect again.'
-        : ''
+        : '',
     });
     nextButtonLabel = 'Reconnect GitHub';
     notifications.success(`Connected to GitHub as ${result.user.login}`);
@@ -262,7 +261,7 @@ async function signIn(signal) {
     applyStoredConnection(previousSession, {
       includePrivate,
       statusMessage: getErrorMessage(error),
-      statusClass: 'invalid'
+      statusClass: 'invalid',
     });
 
     if (previousSession?.accessToken) {
