@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 const mockApplyTheme = vi.fn();
@@ -105,8 +104,6 @@ vi.doMock('../../../options/views/repository-list-view.js', () => ({
 
 const { loadSettings, setupEventListeners, setupTabNavigation, state } =
   await import('../../../options/options.js');
-
-const optionsStyles = readFileSync('options/options.css', 'utf8');
 
 function renderOptionsDom() {
   document.body.innerHTML = `
@@ -526,10 +523,5 @@ describe('options interactions', () => {
     importSearchClear.click();
     expect(importSearch.value).toBe('');
     expect(importSearchClear.classList.contains('hidden')).toBe(true);
-  });
-
-  test('options hide utilities override later component display rules', () => {
-    expect(optionsStyles).toMatch(/\.hidden\s*\{[\s\S]*display:\s*none\s*!important;/);
-    expect(optionsStyles).toMatch(/\.d-none\s*\{[\s\S]*display:\s*none\s*!important;/);
   });
 });

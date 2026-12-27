@@ -80,13 +80,14 @@ npm install
 
 To load it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
 
-| Command             | What it does                                                                      |
-| ------------------- | --------------------------------------------------------------------------------- |
-| `npm test`          | Runs the tests                                                                    |
-| `npm run lint`      | Checks the code style                                                             |
-| `npm run format`    | Formats the code                                                                  |
-| `npm run typecheck` | Checks the types                                                                  |
-| `npm run validate`  | Checks all of the above with coverage, and that the extension is ready to package |
+| Command             | What it does                                                                     |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `npm test`          | Runs the unit and page tests                                                     |
+| `npm run test:e2e`  | Runs the packaged extension in Chromium, after `npx playwright install chromium` |
+| `npm run lint`      | Checks the code style                                                            |
+| `npm run format`    | Formats the code                                                                 |
+| `npm run typecheck` | Checks the types                                                                 |
+| `npm run validate`  | Checks everything but Chromium, and that the extension is ready to package       |
 
 | Path            | What's in it                                                        |
 | --------------- | ------------------------------------------------------------------- |
@@ -94,7 +95,7 @@ To load it, open `chrome://extensions`, turn on **Developer mode**, click **Load
 | `popup/`        | The feed and first-time setup                                       |
 | `options/`      | The settings page                                                   |
 | `shared/`       | GitHub requests, storage, themes and everything else both pages use |
-| `tests/`        | Vitest tests, including axe accessibility checks                    |
+| `tests/`        | Unit and page tests, and tests in a real browser                    |
 
 ## Contributing
 

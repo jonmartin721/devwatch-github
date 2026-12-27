@@ -1,20 +1,25 @@
 # Tests
 
 ```bash
-npm test                          # everything once
+npm test                          # unit and page tests
 npm run test:watch                # only what changed, while you work
 npm run test:coverage             # with coverage, as CI runs it
 npx vitest run tests/unit/auth    # one file or folder
+
+npx playwright install chromium   # once, for the browser tests
+npm run test:e2e                  # the packaged extension in Chromium
+npx playwright test settings      # one file of those
 ```
 
 ## Where things are
 
-| Folder           | What it covers                                                                  |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `unit/`          | Modules in `shared/` and `scripts/`, and the service worker in `background.js`  |
-| `pages/popup/`   | The popup and its setup                                                         |
-| `pages/options/` | The settings page                                                               |
-| `support/`       | Stand-ins for Chrome and GitHub, and the setup that runs before every test file |
+| Folder           | What it covers                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| `unit/`          | Modules in `shared/` and `scripts/`, and the service worker in `background.js`         |
+| `pages/popup/`   | The popup and its setup                                                                |
+| `pages/options/` | The settings page                                                                      |
+| `e2e/`           | What people do with the extension, in a real browser, and accessibility in every theme |
+| `support/`       | Stand-ins for Chrome and GitHub, and the setup that runs before every test file        |
 
 A test file has the name of what it tests: `shared/auth.js` is covered by `unit/auth.test.js`.
 
@@ -34,3 +39,13 @@ A test file has the name of what it tests: `shared/auth.js` is covered by `unit/
 - Wait with `vi.waitFor()` for something to show up, not for a fixed time.
 
 CI fails when coverage drops below the limits in `vitest.config.js`.
+
+## Browser tests
+
+These load the files that go to the Chrome Web Store, with your changes to them. Run `git add` on a new file first, or it isn't in there.
+
+- Use one for what only a real browser can show: alarms, notifications, layout, color contrast, and Chrome stopping the service worker. Details belong in `unit/` and `pages/`.
+- `openPopup()` and `openSettings()` start with setup done. Pass `{ local, sync }` to put something in storage first.
+- `github` answers every request, so nothing reaches GitHub or npm. Add what it should find with `github.addItem()`.
+- An error in the console fails the test, unless it says so with `consoleErrors.expect()`.
+- When a test fails, `test-results/` has a recording to step through with `npx playwright show-trace`.
