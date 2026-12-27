@@ -1,5 +1,6 @@
 import { SNOOZE_ICON, CHECK_ICON, createSvg, getActivityTypeIcon, getPinIcon } from '../../shared/icons.js';
 import { escapeHtml } from '../../shared/sanitize.js';
+import { isValidGitHubUrl } from '../../shared/security.js';
 import { getRepoColorClass, getRepoDisplayParts } from '../../shared/repo-colors.js';
 import {
   formatCompactTime,
@@ -173,17 +174,17 @@ export class ActivityListRenderer {
 
     // Sanitize all user-generated content
     const sanitizedTitle = escapeHtml(activity.title);
-    const sanitizedAuthor = escapeHtml(activity.author);
     const sanitizedTypeLabel = escapeHtml(getActivityTypeLabel(activity.type));
     const sanitizedUrl = escapeHtml(activity.url);
     const sanitizedId = escapeHtml(activity.id);
     const relativeTime = escapeHtml(formatRelativeTime(activity.createdAt));
+    const href = isValidGitHubUrl(activity.url) ? ` href="${sanitizedUrl}"` : '';
 
     const html = `
-      <div class="activity-item ${isRead ? 'read' : 'unread'}" data-id="${sanitizedId}" data-url="${sanitizedUrl}" role="button" tabindex="0" aria-label="Open ${sanitizedTypeLabel}: ${sanitizedTitle}${sanitizedAuthor ? ` by ${sanitizedAuthor}` : ''}">
+      <div class="activity-item ${isRead ? 'read' : 'unread'}" data-id="${sanitizedId}" data-url="${sanitizedUrl}">
         <span class="activity-node" title="${sanitizedTypeLabel}">${createSvg(getActivityTypeIcon(activity.type), 13, 13)}</span>
         <div class="activity-content">
-          <div class="activity-title">${sanitizedTitle}</div>
+          <a class="activity-title"${href}><span class="visually-hidden">${sanitizedTypeLabel}: </span>${sanitizedTitle}</a>
           <div class="activity-meta">${escapeHtml(getActivityByline(activity))}</div>
         </div>
         <span class="activity-time" title="${relativeTime}">${escapeHtml(formatCompactTime(activity.createdAt))}</span>

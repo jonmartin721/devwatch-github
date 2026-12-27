@@ -500,11 +500,23 @@ header {
 .activity-title {
   display: -webkit-box;
   overflow: hidden;
+  color: inherit;
   font-weight: 550;
   line-height: 19px;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  text-decoration: none;
+}
+
+/* The whole item opens the link, so the whole item shows the focus */
+.activity-title:focus-visible {
+  outline: none;
+}
+
+.activity-item:has(.activity-title:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .activity-item.read .activity-title {
@@ -539,13 +551,12 @@ header {
 
 .activity-item:hover .action-btn,
 .activity-item .action-btn:focus-visible,
-.activity-item:focus-visible .action-btn {
+.activity-item:has(.activity-title:focus-visible) .action-btn {
   opacity: 1;
 }
 
 .activity-item.unread:hover .activity-time,
-.activity-item.unread:focus-visible .activity-time,
-.activity-item:has(.action-btn:focus-visible) .activity-time {
+.activity-item.unread:has(:focus-visible) .activity-time {
   visibility: hidden;
 }
 
@@ -795,7 +806,7 @@ header {
   overflow-y: auto;
 }
 
-.onboarding-step h2 {
+.onboarding-step h1 {
   margin-bottom: 6px;
   font-size: 22px;
   font-weight: 700;
@@ -803,7 +814,7 @@ header {
   letter-spacing: -0.015em;
 }
 
-.onboarding-step h3 {
+.onboarding-step h2 {
   font-size: 14px;
   font-weight: 650;
 }
@@ -823,7 +834,7 @@ header {
   border-radius: 15px;
 }
 
-.welcome-step h2 {
+.welcome-step h1 {
   font-size: 26px;
   line-height: 32px;
 }
@@ -1164,7 +1175,7 @@ header {
   border-top: 1px solid var(--border);
 }
 
-.category-item h3 {
+.category-item h2 {
   font-size: 15px;
 }
 

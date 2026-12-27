@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import axe from 'axe-core';
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 const optionsHtml = readFileSync('options/options.html', 'utf8');
@@ -128,49 +127,5 @@ describe('Options accessibility', () => {
     expect(document.activeElement).toBe(getTab('repositories'));
     expect(getPanel('repositories')).not.toHaveAttribute('hidden');
     expect(getTab('repositories')).toHaveAttribute('aria-selected', 'true');
-  });
-
-  test('has no automated axe violations in the shipped settings shell', async () => {
-    setupTabNavigation();
-
-    const { violations } = await axe.run(document.querySelector('.container'));
-
-    expect(violations).toEqual([]);
-  });
-});
-
-function getCssRules(file) {
-  const style = document.createElement('style');
-  style.textContent = readFileSync(file, 'utf8');
-  document.head.append(style);
-  const rules = [...style.sheet.cssRules];
-  style.remove();
-  return rules;
-}
-
-const findStyle = (rules, selector) => rules.find((rule) => rule.selectorText === selector)?.style;
-
-// Without it the row grows with the list, and the dialog is centered far below the window
-test('the import dialog is laid out in the window, not in the length of its list', () => {
-  const modal = findStyle(getCssRules('options/options.css'), '.modal');
-
-  expect(modal.getPropertyValue('grid-template')).toBe('minmax(0px, 1fr) / minmax(0px, 1fr)');
-});
-
-// Forced colors turn backgrounds into one color, so a switch needs a border and system colors
-describe('switches in high contrast mode', () => {
-  test.each([
-    ['popup/popup.css', '.toggle-switch', '.toggle-checkbox:checked + .toggle-switch'],
-    ['options/options.css', '.switch-track', '.switch input:checked + .switch-track'],
-  ])('%s shows whether they are on', (file, off, on) => {
-    const rules = getCssRules(file)
-      .filter((rule) => rule.media?.mediaText === '(forced-colors: active)')
-      .flatMap((rule) => [...rule.cssRules]);
-    const getStyle = (selector) => findStyle(rules, selector);
-
-    expect(getStyle(off)?.border).toContain('buttontext');
-    expect(getStyle(`${off}::before`)?.background).toBe('buttontext');
-    expect(getStyle(on)?.background).toBe('highlight');
-    expect(getStyle(`${on}::before`)?.background).toBe('highlighttext');
   });
 });

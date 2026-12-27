@@ -47,7 +47,7 @@ async function openPopup({ local = {}, sync = {} } = {}) {
 }
 
 const getTitles = () =>
-  [...document.querySelectorAll('.activity-title')].map(({ textContent }) => textContent.trim());
+  [...document.querySelectorAll('.activity-title')].map(({ lastChild }) => lastChild.textContent);
 
 describe('popup page', () => {
   beforeEach(() => {

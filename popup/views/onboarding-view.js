@@ -341,7 +341,7 @@ function renderWelcomeStep() {
   return `
     <div class="onboarding-step welcome-step">
       <img class="welcome-icon" src="../icons/icon128.png" alt="" width="64" height="64">
-      <h2>Set up DevWatch</h2>
+      <h1>Set up DevWatch</h1>
       <p>See new pull requests, issues and releases from the repositories you pick.</p>
       <ol class="setup-outline">
         <li class="repo-color-1"><strong>Connect GitHub</strong><span>Optional for public repositories</span></li>
@@ -373,7 +373,7 @@ async function renderTokenStep() {
 
   return `
     <div class="onboarding-step token-step">
-      <h2>Connect your GitHub account</h2>
+      <h1>Connect your GitHub account</h1>
       ${
         isConnected
           ? ''
@@ -554,10 +554,10 @@ export async function renderReposStep() {
 
     return `
       <div class="onboarding-step repos-step">
-        <h2>Add repositories</h2>
+        <h1>Add repositories</h1>
         
         <div class="popular-repos repo-source-panel">
-          <h3>From your GitHub account</h3>
+          <h2>From your GitHub account</h2>
           <div class="repo-source-tabs" id="repoSourceTabs">
             ${ONBOARDING_REPO_SOURCE_TYPES.map((type) => renderRepoSourceButton(type, selectedSource)).join('')}
           </div>
@@ -576,7 +576,7 @@ export async function renderReposStep() {
         </div>
 
         <div class="popular-repos popular-repos-panel">
-          <h3>Popular repositories</h3>
+          <h2>Popular repositories</h2>
           <div class="repo-suggestions" id="popularRepoSuggestions">
             ${renderRepoSuggestionsContent(visiblePopularRepos, {
               emptyMessage: 'No popular repositories available right now.',
@@ -585,7 +585,7 @@ export async function renderReposStep() {
         </div>
 
         <div class="manual-repo">
-          <h3>Add by name</h3>
+          <h2>Add by name</h2>
           <div class="manual-input-group">
             <input
               type="text"
@@ -604,11 +604,11 @@ export async function renderReposStep() {
 
   return `
     <div class="onboarding-step repos-step">
-      <h2>Add repositories</h2>
+      <h1>Add repositories</h1>
       ${publicOnlyMode ? `<p class="step-subtitle">${getAnonymousRepoModeCopy()}</p>` : ''}
 
       <div class="popular-repos">
-        <h3>Popular repositories</h3>
+        <h2>Popular repositories</h2>
         <div class="repo-suggestions" id="repoSuggestions">
           ${
             visiblePopularRepos.length > 0
@@ -619,7 +619,7 @@ export async function renderReposStep() {
       </div>
 
       <div class="manual-repo">
-        <h3>Add by name</h3>
+        <h2>Add by name</h2>
         <div class="manual-input-group">
           <input
             type="text"
@@ -640,7 +640,7 @@ function renderCategoryRow({ type, trackId, notifyId, label, isTracked, isNotifi
   return `
     <div class="category-item">
       <span class="category-icon">${createSvg(getActivityTypeIcon(type), 18, 18)}</span>
-      <h3>${label}</h3>
+      <h2>${label}</h2>
       <label class="toggle-label">
         <input type="checkbox" id="${trackId}" class="toggle-checkbox" aria-label="Track ${label.toLowerCase()}"${isTracked ? ' checked' : ''}>
         <span class="toggle-switch"></span>
@@ -663,7 +663,7 @@ async function renderCategoriesStep() {
 
   return `
     <div class="onboarding-step categories-step">
-      <h2>Choose your activity</h2>
+      <h1>Choose your activity</h1>
       <div class="categories-list">
         <div class="category-heading" aria-hidden="true"><span>Track</span><span>Notify</span></div>
         ${renderCategoryRow({ type: 'pr', trackId: 'pullRequests', notifyId: 'pullRequestsNotifications', label: 'Pull requests', ...getChoice('prs') })}
@@ -678,7 +678,7 @@ async function renderCategoriesStep() {
 function renderCompleteStep() {
   return `
     <div class="onboarding-step complete-step">
-      <h2>Setup is done</h2>
+      <h1>Setup is done</h1>
       <p>New activity from your repositories will show up in the feed.</p>
     </div>
   `;
