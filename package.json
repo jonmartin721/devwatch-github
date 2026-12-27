@@ -26,14 +26,14 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^6.9.1",
-    "@types/chrome": "^0.1.42",
-    "axe-core": "^4.11.4",
+    "@types/chrome": "^0.3.10",
+    "axe-core": "^4.14.1",
     "eslint": "^10.3.0",
     "husky": "^9.1.7",
     "jest": "^30.4.2",
     "jest-axe": "^10.0.0",
     "jest-environment-jsdom": "^30.4.1",
-    "prettier": "^3.8.3",
+    "prettier": "^3.10.3",
     "typescript": "^6.0.3"
   }
 }
