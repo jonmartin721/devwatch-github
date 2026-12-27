@@ -1,145 +1,36 @@
-# Test Suite
-
-This directory contains the test suite for the GitHub Devwatch Chrome extension.
-
-Most tests here are unit-level or DOM-focused integration tests running under Jest with jsdom and mocked Chrome APIs. They are useful for regression coverage, but they do not replace manual testing in a loaded extension or a full browser-level end-to-end pass.
-
-## Running Tests
+# Tests
 
 ```bash
-# Run all tests
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run tests with coverage
-npm test -- --coverage
-
-# Run specific test file
-npm test -- background.test.js
+npm test                          # everything once
+npm run test:watch                # only what changed, while you work
+npm run test:coverage             # with coverage, as CI runs it
+npx vitest run tests/unit/auth    # one file or folder
 ```
 
-## Test Structure
+## Where things are
 
-Tests are organized by feature and component:
+| Folder           | What it covers                                                                  |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `unit/`          | Modules in `shared/` and `scripts/`, and the service worker in `background.js`  |
+| `pages/popup/`   | The popup and its setup                                                         |
+| `pages/options/` | The settings page                                                               |
+| `support/`       | Stand-ins for Chrome and GitHub, and the setup that runs before every test file |
 
-### Core Functionality Tests
+A test file has the name of what it tests: `shared/auth.js` is covered by `unit/auth.test.js`.
 
-- `background.test.js` - Background service worker and API integration
-- `github-api.test.js` - GitHub API helpers and response handling
-- `storage-helpers.test.js` - Chrome storage API wrappers
+## Stand-ins
 
-### Feature Tests
+- `useFakeStorage()` is a `chrome.storage` in memory. It answers later and tells listeners about changes, like Chrome does. Every test starts with an empty one. Pass `{ local, sync }` to start with something in it, and check what was saved with `storage.local.read()`.
+- `mockGitHub()` answers requests. Give it parts of addresses and what they return. Anything else returns an empty list.
+- `createIssue()`, `createPullRequest()` and `createRelease()` make items the way the GitHub API sends them.
 
-- `accessibility.test.js` - ARIA labels and keyboard navigation
-- `error-handler.test.js` - Error display and handling
-- `offline.test.js` - Offline mode and caching
-- `onboarding.test.js` - Onboarding wizard flow
-- `phase1.test.js` - UI features (dark mode, filtering, activity grouping)
-- `security.test.js` - XSS prevention and HTML sanitization
+## Writing a test
 
-### Controller Tests
+- Test what a person or Chrome would notice: click the button, then look at the page or at what was saved.
+- Use the real modules. Replace only what is outside the extension: Chrome, GitHub and the clock.
+- Name it after what happens: `keeps both when two items are marked at the same time`.
+- Break the code once and check that the test fails.
+- An unexpected `console.error` or `console.warn` fails the test. When one belongs there, call `allowUnexpectedConsole('error')` first.
+- Wait with `vi.waitFor()` for something to show up, not for a fixed time.
 
-- `popup-*.test.js` - Popup UI controller tests
-- `options-*.test.js` - Settings page controller tests
-- `npm-api.test.js` - NPM package integration tests
-
-### Utility Tests
-
-- `utils.test.js` - Utility functions
-
-## Coverage Thresholds
-
-Jest enforces the following global minimum coverage thresholds:
-
-- **Lines, functions and statements**: 88%
-- **Branches**: 78%
-
-Current thresholds are defined in `jest.config.js`. They are guardrails for CI, not a statement that every extension path is covered.
-
-Current coverage can be viewed by running `npm test -- --coverage`.
-
-## Writing Tests
-
-Tests use Jest with jsdom for DOM testing. Key patterns:
-
-### Basic Test Structure
-
-```javascript
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
-
-describe('Feature Name', () => {
-  beforeEach(() => {
-    // Setup
-  });
-
-  test('should do something', () => {
-    // Test implementation
-  });
-});
-```
-
-### Mocking Chrome APIs
-
-```javascript
-beforeEach(() => {
-  global.chrome = {
-    storage: {
-      sync: {
-        get: jest.fn(() => Promise.resolve({})),
-        set: jest.fn(() => Promise.resolve()),
-      },
-    },
-  };
-});
-```
-
-### Async/Await Testing
-
-```javascript
-test('async operation', async () => {
-  const result = await someAsyncFunction();
-  expect(result).toBe(expected);
-});
-```
-
-## CI/CD
-
-Tests run automatically on every push and pull request via GitHub Actions:
-
-- Linting
-- Type checking
-- Test execution
-- Coverage enforcement
-- Build validation
-
-## Test Setup
-
-Global test setup is in `setup.js`, which provides:
-
-- Chrome API mocks
-- jsdom environment configuration
-- Common test utilities
-
-## Adding New Tests
-
-1. Create a new test file matching the pattern `*.test.js`
-2. Import necessary dependencies from `@jest/globals`
-3. Write descriptive test cases
-4. Ensure tests are isolated and don't depend on external state
-5. Run tests locally before committing
-
-## Debugging Tests
-
-To debug a specific test:
-
-```bash
-# Run with verbose output
-npm test -- --verbose
-
-# Run only one test file
-npm test -- mytest.test.js
-
-# Use console.log in tests (will be visible in output)
-```
+CI fails when coverage drops below the limits in `vitest.config.js`.
