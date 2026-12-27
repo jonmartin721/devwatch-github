@@ -96,15 +96,12 @@ async function copyTextToClipboard(text) {
   document.body.appendChild(tempInput);
   tempInput.select();
 
-  let copied = false;
   try {
-    copied = document.execCommand('copy');
+    return document.execCommand('copy');
   } finally {
     tempInput.remove();
     activeElement?.focus?.();
   }
-
-  return copied;
 }
 
 function createPendingDeviceAuthState(deviceCodeData) {
@@ -280,7 +277,7 @@ export async function renderOnboardingStep(loadActivitiesCallback) {
   const currentStep = await onboardingManager.getCurrentStep();
   const progress = await onboardingManager.getProgress();
 
-  let stepContent = '';
+  let stepContent;
 
   if (progress.showProgress) {
     stepContent = `
