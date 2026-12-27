@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { describe, test, expect, beforeEach } from 'vitest';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
 import { decryptAuthSession, encryptAuthSession, isEncryptedAuthSession } from '../shared/auth-encryption.js';
 

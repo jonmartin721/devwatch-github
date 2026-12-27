@@ -2,7 +2,7 @@
  * Tests for options/views/repository-list-view.js
  */
 
-import { jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { renderRepoList } from '../options/views/repository-list-view.js';
 
 describe('repository-list-view', () => {
@@ -56,13 +56,13 @@ describe('repository-list-view', () => {
       hidePinnedRepos: false,
     };
 
-    mockOnToggleMute = jest.fn();
-    mockOnTogglePin = jest.fn();
-    mockOnRemove = jest.fn();
+    mockOnToggleMute = vi.fn();
+    mockOnTogglePin = vi.fn();
+    mockOnRemove = vi.fn();
   });
 
   describe('empty state', () => {
-    test('should render empty state when no repos exist', () => {
+    test('renders empty state when no repos exist', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       expect(repoList.querySelector('.empty-repos')).not.toBeNull();
@@ -101,7 +101,7 @@ describe('repository-list-view', () => {
       ];
     });
 
-    test('should render repository list', () => {
+    test('renders repository list', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const repoItems = repoList.querySelectorAll('.repo-item');
@@ -110,7 +110,7 @@ describe('repository-list-view', () => {
       expect(repoCountBadge.textContent).toBe('2');
     });
 
-    test('should display repository details correctly', () => {
+    test('displays repository details', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const firstRepo = repoList.querySelectorAll('.repo-item')[0];
@@ -120,14 +120,14 @@ describe('repository-list-view', () => {
       expect(firstRepo.textContent).toContain('v18.2.0');
     });
 
-    test('should format large star counts with k suffix', () => {
+    test('formats large star counts with k suffix', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const firstRepo = repoList.querySelectorAll('.repo-item')[0];
       expect(firstRepo.textContent).toContain('228k');
     });
 
-    test('should format smaller star counts without k suffix', () => {
+    test('formats smaller star counts without k suffix', () => {
       mockState.watchedRepos = [
         {
           fullName: 'test/repo',
@@ -145,7 +145,7 @@ describe('repository-list-view', () => {
       expect(firstRepo.textContent).not.toContain('k');
     });
 
-    test('should handle repos without language', () => {
+    test('handles repos without language', () => {
       mockState.watchedRepos = [
         {
           fullName: 'test/repo',
@@ -162,7 +162,7 @@ describe('repository-list-view', () => {
       expect(firstRepo.querySelector('.repo-meta').textContent).not.toContain('null');
     });
 
-    test('should handle repos without description', () => {
+    test('handles repos without description', () => {
       mockState.watchedRepos = [
         {
           fullName: 'test/repo',
@@ -180,7 +180,7 @@ describe('repository-list-view', () => {
       expect(description.textContent).toBe('');
     });
 
-    test('should handle repos with missing or invalid star counts', () => {
+    test('handles repos with missing or invalid star counts', () => {
       mockState.watchedRepos = [
         {
           fullName: 'test/repo1',
@@ -228,7 +228,7 @@ describe('repository-list-view', () => {
       mockState.pinnedRepos = ['microsoft/vscode'];
     });
 
-    test('should apply muted class to muted repos', () => {
+    test('applies muted class to muted repos', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const repos = repoList.querySelectorAll('.repo-item');
@@ -237,7 +237,7 @@ describe('repository-list-view', () => {
       expect(repos[1].classList.contains('muted')).toBe(true); // react is muted
     });
 
-    test('should apply pinned class to pinned repos', () => {
+    test('applies pinned class to pinned repos', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const repos = repoList.querySelectorAll('.repo-item');
@@ -245,7 +245,7 @@ describe('repository-list-view', () => {
       expect(repos[1].classList.contains('pinned')).toBe(false);
     });
 
-    test('should sort pinned repos to the top', () => {
+    test('sorts pinned repos to the top', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const repos = repoList.querySelectorAll('.repo-item');
@@ -267,21 +267,21 @@ describe('repository-list-view', () => {
       }));
     });
 
-    test('should show pagination controls when repos exceed page size', () => {
+    test('shows pagination controls when repos exceed page size', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       expect(paginationControls.classList.contains('hidden')).toBe(false);
       expect(pageInfo.textContent).toBe('Page 1 of 3');
     });
 
-    test('should display correct number of repos per page', () => {
+    test('displays correct number of repos per page', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const repoItems = repoList.querySelectorAll('.repo-item');
       expect(repoItems.length).toBe(10); // reposPerPage is 10
     });
 
-    test('should disable previous button on first page', () => {
+    test('disables previous button on first page', () => {
       mockState.currentPage = 1;
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -289,7 +289,7 @@ describe('repository-list-view', () => {
       expect(nextPageBtn.disabled).toBe(false);
     });
 
-    test('should disable next button on last page', () => {
+    test('disables next button on last page', () => {
       mockState.currentPage = 3;
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -298,7 +298,7 @@ describe('repository-list-view', () => {
       expect(pageInfo.textContent).toBe('Page 3 of 3');
     });
 
-    test('should hide pagination when repos fit on one page', () => {
+    test('hides pagination when repos fit on one page', () => {
       mockState.watchedRepos = Array.from({ length: 5 }, (_, i) => ({
         fullName: `test/repo${i}`,
         description: 'Test',
@@ -340,7 +340,7 @@ describe('repository-list-view', () => {
       ];
     });
 
-    test('should filter repos by name', () => {
+    test('filters repos by name', () => {
       mockState.searchQuery = 'react';
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -349,7 +349,7 @@ describe('repository-list-view', () => {
       expect(repoItems[0].textContent).toContain('facebook/react');
     });
 
-    test('should filter repos by description', () => {
+    test('filters repos by description', () => {
       mockState.searchQuery = 'progressive';
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -358,7 +358,7 @@ describe('repository-list-view', () => {
       expect(repoItems[0].textContent).toContain('vuejs/vue');
     });
 
-    test('should filter repos by language', () => {
+    test('filters repos by language', () => {
       mockState.searchQuery = 'typescript';
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -367,7 +367,7 @@ describe('repository-list-view', () => {
       expect(repoItems[0].textContent).toContain('angular/angular');
     });
 
-    test('should be case insensitive', () => {
+    test('is case insensitive', () => {
       mockState.searchQuery = 'REACT';
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -375,7 +375,7 @@ describe('repository-list-view', () => {
       expect(repoItems.length).toBe(1);
     });
 
-    test('should show message when search returns no results', () => {
+    test('shows message when search returns no results', () => {
       mockState.searchQuery = 'nonexistent';
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -405,7 +405,7 @@ describe('repository-list-view', () => {
       mockState.pinnedRepos = ['facebook/react'];
     });
 
-    test('should hide pinned repos when hidePinnedRepos is true', () => {
+    test('hides pinned repos when hidePinnedRepos is true', () => {
       mockState.hidePinnedRepos = true;
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -414,7 +414,7 @@ describe('repository-list-view', () => {
       expect(repoItems[0].textContent).toContain('vuejs/vue');
     });
 
-    test('should show pinned repos when hidePinnedRepos is false', () => {
+    test('shows pinned repos when hidePinnedRepos is false', () => {
       mockState.hidePinnedRepos = false;
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
@@ -438,7 +438,7 @@ describe('repository-list-view', () => {
       mockState.pinnedRepos = [];
     });
 
-    test('should call onTogglePin when pin button is clicked', () => {
+    test('calls onTogglePin when pin button is clicked', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const pinBtn = repoList.querySelector('.pin-btn');
@@ -447,7 +447,7 @@ describe('repository-list-view', () => {
       expect(mockOnTogglePin).toHaveBeenCalledWith('facebook/react', true);
     });
 
-    test('should call onToggleMute when mute button is clicked', () => {
+    test('calls onToggleMute when mute button is clicked', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const muteBtn = repoList.querySelector('.mute-btn');
@@ -456,7 +456,7 @@ describe('repository-list-view', () => {
       expect(mockOnToggleMute).toHaveBeenCalledWith('facebook/react', false);
     });
 
-    test('should call onRemove when remove button is clicked', () => {
+    test('calls onRemove when remove button is clicked', () => {
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
 
       const removeBtn = repoList.querySelector('.remove-btn');
@@ -465,7 +465,7 @@ describe('repository-list-view', () => {
       expect(mockOnRemove).toHaveBeenCalledWith('facebook/react');
     });
 
-    test('should not call handlers if they are not provided', () => {
+    test('does not call handlers if they are not provided', () => {
       renderRepoList(mockState, null, null, null);
 
       const pinBtn = repoList.querySelector('.pin-btn');
@@ -480,7 +480,7 @@ describe('repository-list-view', () => {
   });
 
   describe('security - XSS prevention', () => {
-    test('should escape HTML entities in displayed repository names', () => {
+    test('escapes HTML entities in displayed repository names', () => {
       mockState.watchedRepos = [
         {
           fullName: '<script>alert("xss")</script>',
@@ -499,7 +499,7 @@ describe('repository-list-view', () => {
       expect(repoName.textContent).toContain('<script>');
     });
 
-    test('should escape HTML in descriptions', () => {
+    test('escapes HTML in descriptions', () => {
       mockState.watchedRepos = [
         {
           fullName: 'test/repo',
@@ -517,7 +517,7 @@ describe('repository-list-view', () => {
       expect(description.textContent).toContain('<img');
     });
 
-    test('should escape HTML in language', () => {
+    test('escapes HTML in language', () => {
       mockState.watchedRepos = [
         {
           fullName: 'test/repo',

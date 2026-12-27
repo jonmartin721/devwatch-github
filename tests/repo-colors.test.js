@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, test, expect } from 'vitest';
 import { REPO_COLOR_COUNT, getRepoColorClass, getRepoDisplayParts } from '../shared/repo-colors.js';
 
 describe('getRepoColorClass', () => {

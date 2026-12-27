@@ -1,20 +1,20 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { waitFor } from './wait-for.js';
 
 // Mock dependencies
-jest.unstable_mockModule('../shared/sanitize.js', () => ({
-  escapeHtml: jest.fn((text) => text),
-  unescapeHtml: jest.fn((text) => text),
+vi.doMock('../shared/sanitize.js', () => ({
+  escapeHtml: vi.fn((text) => text),
+  unescapeHtml: vi.fn((text) => text),
 }));
 
-jest.unstable_mockModule('../shared/utils.js', () => ({
-  formatDateVerbose: jest.fn(() => 'recently'),
+vi.doMock('../shared/utils.js', () => ({
+  formatDateVerbose: vi.fn(() => 'recently'),
 }));
 
-jest.unstable_mockModule('../shared/icons.js', () => ({
+vi.doMock('../shared/icons.js', () => ({
   CHECK_ICON: 'check-icon',
   STAR_ICON: 'star-icon',
-  createSvg: jest.fn(() => '<svg></svg>'),
+  createSvg: vi.fn(() => '<svg></svg>'),
 }));
 
 const { clearAuthSession, setAuthSession } = await import('../shared/storage-helpers.js');
@@ -29,7 +29,7 @@ describe('import-controller', () => {
 
   beforeEach(async () => {
     // Reset mocks
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Setup DOM
     document.body.innerHTML = '';
@@ -108,7 +108,7 @@ describe('import-controller', () => {
     await setAuthSession({ accessToken: 'fake-token', scopes: ['repo', 'read:user'] });
 
     // Mock fetch
-    global.fetch = jest.fn();
+    global.fetch = vi.fn();
   });
 
   describe('openImportModal', () => {
@@ -347,7 +347,7 @@ describe('import-controller', () => {
     test('restores focus to previous element', () => {
       const previousElement = document.createElement('button');
       document.body.appendChild(previousElement);
-      previousElement.focus = jest.fn();
+      previousElement.focus = vi.fn();
 
       // Open modal to save focus
       global.fetch.mockResolvedValueOnce({
@@ -494,7 +494,7 @@ describe('import-controller', () => {
       await storage.local.set({ watchedRepos: [watch('octo/before')] });
       showRepos({ fullName: 'octo/one' }, { fullName: 'octo/two' }, { fullName: 'octo/three', classes: '' });
       modal.classList.add('show');
-      const onReposAdded = jest.fn();
+      const onReposAdded = vi.fn();
       await importSelectedRepos(onReposAdded);
 
       expect(getNames()).toEqual(['octo/before', 'octo/one', 'octo/two']);
@@ -522,7 +522,7 @@ describe('import-controller', () => {
 
     test('does nothing without a selection', async () => {
       showRepos({ fullName: 'octo/one', classes: '' });
-      const onReposAdded = jest.fn();
+      const onReposAdded = vi.fn();
       await importSelectedRepos(onReposAdded);
 
       expect(storage.local.read().watchedRepos).toBeUndefined();
@@ -535,7 +535,7 @@ describe('import-controller', () => {
       storage.local.onSet = () => {
         throw new Error('QUOTA_BYTES quota exceeded');
       };
-      const onReposAdded = jest.fn();
+      const onReposAdded = vi.fn();
 
       await expect(importSelectedRepos(onReposAdded)).rejects.toThrow('Storage quota exceeded');
       expect(onReposAdded).not.toHaveBeenCalled();
@@ -560,7 +560,7 @@ describe('import-controller', () => {
 
   describe('keyboard navigation and accessibility', () => {
     test('close button receives focus when modal opens', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
@@ -568,15 +568,15 @@ describe('import-controller', () => {
         headers: new Map(),
       });
 
-      closeBtn.focus = jest.fn();
+      closeBtn.focus = vi.fn();
 
       await openImportModal('starred', []);
 
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
 
       expect(closeBtn.focus).toHaveBeenCalled();
 
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     test('Escape key closes modal', async () => {

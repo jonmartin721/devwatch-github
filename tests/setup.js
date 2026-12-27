@@ -1,7 +1,7 @@
-import { jest } from '@jest/globals';
+import { beforeEach, afterEach, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { inspect, TextDecoder, TextEncoder } from 'node:util';
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
 
 // jsdom has no Web Locks. This one makes tasks wait for each other, like Chrome does.
@@ -22,16 +22,16 @@ function createFakeLocks() {
 
 function createStorageArea() {
   return {
-    get: jest.fn((keys, callback) => {
+    get: vi.fn((keys, callback) => {
       const result = {};
       if (callback) callback(result);
       return Promise.resolve(result);
     }),
-    set: jest.fn((items, callback) => {
+    set: vi.fn((items, callback) => {
       if (callback) callback();
       return Promise.resolve();
     }),
-    remove: jest.fn((keys, callback) => {
+    remove: vi.fn((keys, callback) => {
       if (callback) callback();
       return Promise.resolve();
     }),
@@ -52,50 +52,50 @@ global.chrome = {
     sync: createStorageArea(),
     session: createStorageArea(),
     onChanged: {
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
     },
   },
   runtime: {
-    sendMessage: jest.fn(),
-    openOptionsPage: jest.fn(),
-    getPlatformInfo: jest.fn(),
+    sendMessage: vi.fn(),
+    openOptionsPage: vi.fn(),
+    getPlatformInfo: vi.fn(),
     lastError: null,
     onInstalled: {
-      addListener: jest.fn(),
+      addListener: vi.fn(),
     },
     onStartup: {
-      addListener: jest.fn(),
+      addListener: vi.fn(),
     },
     onMessage: {
-      addListener: jest.fn(),
+      addListener: vi.fn(),
     },
   },
   alarms: {
-    clear: jest.fn(),
-    create: jest.fn(),
+    clear: vi.fn(),
+    create: vi.fn(),
     onAlarm: {
-      addListener: jest.fn(),
+      addListener: vi.fn(),
     },
   },
   notifications: {
-    create: jest.fn(),
-    clear: jest.fn(),
+    create: vi.fn(),
+    clear: vi.fn(),
     onClicked: {
-      addListener: jest.fn(),
+      addListener: vi.fn(),
     },
   },
   tabs: {
-    create: jest.fn(),
+    create: vi.fn(),
   },
   action: {
-    setBadgeText: jest.fn(),
-    setBadgeBackgroundColor: jest.fn(),
+    setBadgeText: vi.fn(),
+    setBadgeBackgroundColor: vi.fn(),
   },
 };
 
 // Mock fetch API
-global.fetch = jest.fn();
+global.fetch = vi.fn();
 
 // Mock navigator.onLine
 Object.defineProperty(navigator, 'onLine', {
@@ -123,7 +123,7 @@ function formatConsoleArgs(args) {
 const consoleGuardState = {};
 
 function installConsoleGuard(method) {
-  const guard = jest.spyOn(console, method).mockImplementation((...args) => {
+  const guard = vi.spyOn(console, method).mockImplementation((...args) => {
     consoleGuardState[method].calls.push(args);
   });
 
@@ -145,7 +145,7 @@ global.allowUnexpectedConsole = (...methods) => {
 
 // Setup mocks reset for each test
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   if (chrome.runtime) {
     chrome.runtime.lastError = null;
   }

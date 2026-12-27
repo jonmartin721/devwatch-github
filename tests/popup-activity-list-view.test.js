@@ -1,17 +1,17 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockShowError = jest.fn();
-const mockSafelyOpenUrl = jest.fn();
+const mockShowError = vi.fn();
+const mockSafelyOpenUrl = vi.fn();
 
 let mockState;
 let mockFilteredActivities;
 
-jest.unstable_mockModule('../shared/state-manager.js', () => ({
-  stateManager: { getFilteredActivities: jest.fn(() => mockFilteredActivities) },
-  useState: jest.fn(() => mockState),
+vi.doMock('../shared/state-manager.js', () => ({
+  stateManager: { getFilteredActivities: vi.fn(() => mockFilteredActivities) },
+  useState: vi.fn(() => mockState),
 }));
-jest.unstable_mockModule('../shared/error-handler.js', () => ({ showError: mockShowError }));
-jest.unstable_mockModule('../shared/security.js', () => ({ safelyOpenUrl: mockSafelyOpenUrl }));
+vi.doMock('../shared/error-handler.js', () => ({ showError: mockShowError }));
+vi.doMock('../shared/security.js', () => ({ safelyOpenUrl: mockSafelyOpenUrl }));
 
 const { renderActivities } = await import('../popup/views/activity-list-view.js');
 const { ActivityListRenderer } = await import('../popup/views/activity-list-renderer.js');
@@ -73,7 +73,7 @@ function click(selector) {
 
 describe('Activity List View', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     document.body.innerHTML = '<main id="activityList"></main>';
     list = document.getElementById('activityList');
     renderer = new ActivityListRenderer(list);
@@ -89,10 +89,10 @@ describe('Activity List View', () => {
         'togglePinRepo',
         'snoozeRepo',
         'markRepoAsRead',
-      ].map((name) => [name, jest.fn()])
+      ].map((name) => [name, vi.fn()])
     );
-    chrome.tabs.create = jest.fn();
-    chrome.runtime.getURL = jest.fn((path) => `chrome-extension://test/${path}`);
+    chrome.tabs.create = vi.fn();
+    chrome.runtime.getURL = vi.fn((path) => `chrome-extension://test/${path}`);
   });
 
   describe('empty states', () => {

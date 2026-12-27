@@ -1,22 +1,22 @@
-import { jest, describe, test, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 // Mock Chrome API
 global.chrome = {
   storage: {
     sync: {
-      get: jest.fn(),
-      set: jest.fn(),
+      get: vi.fn(),
+      set: vi.fn(),
     },
     local: {
-      get: jest.fn(),
-      set: jest.fn(),
+      get: vi.fn(),
+      set: vi.fn(),
     },
   },
   runtime: {
-    sendMessage: jest.fn(),
+    sendMessage: vi.fn(),
   },
   tabs: {
-    create: jest.fn(),
+    create: vi.fn(),
   },
 };
 
@@ -62,10 +62,10 @@ describe('Color Theme Application', () => {
     document.documentElement.style.colorScheme = '';
     document.body.className = '';
     document.body.removeAttribute('data-color-theme');
-    window.matchMedia = jest.fn().mockReturnValue({
+    window.matchMedia = vi.fn().mockReturnValue({
       matches: false,
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     });
   });
 
@@ -111,10 +111,10 @@ describe('Color Theme Application', () => {
   });
 
   test('follows system theme when theme is system', () => {
-    window.matchMedia = jest.fn().mockReturnValue({
+    window.matchMedia = vi.fn().mockReturnValue({
       matches: true,
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     });
 
     applyTheme('system');

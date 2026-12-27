@@ -1,14 +1,14 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 // Mock fetch
-global.fetch = jest.fn();
+global.fetch = vi.fn();
 
 // Import functions to test
 import { isValidRepoFormat, validateRepository } from '../shared/repository-validator.js';
 
 describe('repository-validator', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('isValidRepoFormat', () => {

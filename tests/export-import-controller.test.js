@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { exportSettings, handleImportFile } from '../options/controllers/export-import-controller.js';
 import { NotificationManager } from '../shared/ui/notification-manager.js';
@@ -32,17 +32,17 @@ function expectNothingChanged() {
 
 beforeEach(() => {
   // The page reloads 1.5 seconds after an import
-  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   storage = useFakeStorage({ local: local(), sync: sync() });
   ['success', 'error', 'info', 'warning'].forEach((type) =>
-    jest.spyOn(notifications, type).mockImplementation(() => {})
+    vi.spyOn(notifications, type).mockImplementation(() => {})
   );
-  global.confirm = jest.fn(() => true);
+  global.confirm = vi.fn(() => true);
 });
 
 afterEach(() => {
-  jest.clearAllTimers();
-  jest.useRealTimers();
+  vi.clearAllTimers();
+  vi.useRealTimers();
 });
 
 describe('exporting settings', () => {
@@ -51,12 +51,12 @@ describe('exporting settings', () => {
 
   beforeEach(() => {
     exported = [];
-    global.Blob = jest.fn(([content]) => {
+    global.Blob = vi.fn(function Blob([content]) {
       exported.push(JSON.parse(content));
     });
-    URL.createObjectURL = jest.fn(() => 'blob:settings');
-    URL.revokeObjectURL = jest.fn();
-    jest.spyOn(window.HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
+    URL.createObjectURL = vi.fn(() => 'blob:settings');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(window.HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
       link = this;
     });
   });

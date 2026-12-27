@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 import { toggleMuteRepo, togglePinRepo } from '../options/controllers/repository-controller.js';
 import { NotificationManager } from '../shared/ui/notification-manager.js';
@@ -10,9 +10,9 @@ let storage;
 let render;
 
 beforeEach(() => {
-  render = jest.fn();
-  jest.spyOn(notifications, 'info').mockImplementation(() => {});
-  jest.spyOn(notifications, 'error').mockImplementation(() => {});
+  render = vi.fn();
+  vi.spyOn(notifications, 'info').mockImplementation(() => {});
+  vi.spyOn(notifications, 'error').mockImplementation(() => {});
 });
 
 describe.each([

@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import '../background.js';
 import { setAuthSession } from '../shared/storage-helpers.js';
@@ -50,29 +50,14 @@ function send(message) {
 const check = () => send({ action: 'checkNow' });
 const getStoredIds = () => (storage.local.read().activities ?? []).map(({ id }) => id);
 const getBadge = () => chrome.action.setBadgeText.mock.calls.at(-1)?.[0].text;
-const passTime = (ms) => jest.setSystemTime(Date.now() + ms);
+const passTime = (ms) => vi.setSystemTime(Date.now() + ms);
 
 describe('checking GitHub for new activity', () => {
   beforeEach(() => {
     // Only the clock is fake, so promises and timeouts keep working
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now: NOW,
-      doNotFake: [
-        'nextTick',
-        'setImmediate',
-        'clearImmediate',
-        'setInterval',
-        'clearInterval',
-        'setTimeout',
-        'clearTimeout',
-        'queueMicrotask',
-        'requestAnimationFrame',
-        'cancelAnimationFrame',
-        'requestIdleCallback',
-        'cancelIdleCallback',
-        'hrtime',
-        'performance',
-      ],
+      toFake: ['Date'],
     });
     navigator.onLine = true;
     chrome.alarms.clear.mockImplementation((_name, callback) => callback());
@@ -82,7 +67,7 @@ describe('checking GitHub for new activity', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     navigator.onLine = true;
   });
 
@@ -162,8 +147,8 @@ describe('checking GitHub for new activity', () => {
     });
 
     test('keeps the worker running while it waits for GitHub', async () => {
-      jest.useRealTimers();
-      jest.useFakeTimers({ now: NOW });
+      vi.useRealTimers();
+      vi.useFakeTimers({ now: NOW });
       let answer;
       mockGitHub([
         [
@@ -174,19 +159,19 @@ describe('checking GitHub for new activity', () => {
             }),
         ],
       ]);
-      const isDone = jest.fn();
+      const isDone = vi.fn();
       check().then(isDone);
 
       // Chrome stops it after 30 seconds without a call
-      await jest.advanceTimersByTimeAsync(65 * 1000);
+      await vi.advanceTimersByTimeAsync(65 * 1000);
       expect(chrome.runtime.getPlatformInfo).toHaveBeenCalledTimes(3);
 
       for (let type = 0; type < 3; type++) {
         answer();
-        await jest.advanceTimersByTimeAsync(10);
+        await vi.advanceTimersByTimeAsync(10);
       }
       expect(isDone).toHaveBeenCalled();
-      await jest.advanceTimersByTimeAsync(5 * MINUTE);
+      await vi.advanceTimersByTimeAsync(5 * MINUTE);
       expect(chrome.runtime.getPlatformInfo).toHaveBeenCalledTimes(3);
     });
 
@@ -495,12 +480,12 @@ describe('checking GitHub for new activity', () => {
           ['/issues', { body: items, headers: { Date: new Date(NOW + time).toUTCString() } }],
           ['', { headers: { Date: new Date(NOW + time).toUTCString() } }],
         ]);
-      jest.setSystemTime(NOW + offset);
+      vi.setSystemTime(NOW + offset);
       start({ local: { watchedRepos: [watch('octo/one', ago(0))] } });
       github(0);
       await check();
 
-      jest.setSystemTime(NOW + 15 * MINUTE);
+      vi.setSystemTime(NOW + 15 * MINUTE);
       github(15 * MINUTE, createIssue('octo/one', 1, realTime(10 * MINUTE)));
       await check();
       expect(getStoredIds()).toEqual(['issue-octo/one-1']);
@@ -750,7 +735,7 @@ describe('checking GitHub for new activity', () => {
         await check();
         const { until } = storage.local.read().rateLimitPause;
         waits.push((until - Date.now()) / MINUTE);
-        jest.setSystemTime(until);
+        vi.setSystemTime(until);
       }
 
       expect(waits).toEqual([1, 2, 4, 8, 16, 32, 60, 60]);

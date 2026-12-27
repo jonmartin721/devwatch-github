@@ -2,7 +2,7 @@
  * Offline handling tests
  */
 
-import { jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { isOffline, showOfflineStatus, setupOfflineListeners } from '../shared/offline-manager.js';
 
 // Mock DOM
@@ -23,24 +23,24 @@ Object.defineProperty(navigator, 'onLine', {
 
 describe('Offline Manager', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     navigator.onLine = true;
   });
 
   describe('isOffline', () => {
-    it('should return true when navigator.onLine is false', () => {
+    test('returns true when navigator.onLine is false', () => {
       navigator.onLine = false;
       expect(isOffline()).toBe(true);
     });
 
-    it('should return false when navigator.onLine is true', () => {
+    test('returns false when navigator.onLine is true', () => {
       navigator.onLine = true;
       expect(isOffline()).toBe(false);
     });
   });
 
   describe('showOfflineStatus', () => {
-    it('should show offline status when offline', () => {
+    test('shows offline status when offline', () => {
       navigator.onLine = false;
       showOfflineStatus('offlineStatus', true);
 
@@ -50,7 +50,7 @@ describe('Offline Manager', () => {
       expect(element.classList.contains('offline-message')).toBe(true);
     });
 
-    it('should hide offline status when online', () => {
+    test('hides offline status when online', () => {
       navigator.onLine = true;
       showOfflineStatus('offlineStatus', false);
 
@@ -59,7 +59,7 @@ describe('Offline Manager', () => {
       expect(element.classList.contains('offline-message')).toBe(false);
     });
 
-    it('should handle missing element gracefully', () => {
+    test('handles missing element', () => {
       expect(() => {
         showOfflineStatus('nonexistent', true);
       }).not.toThrow();
@@ -67,9 +67,9 @@ describe('Offline Manager', () => {
   });
 
   describe('setupOfflineListeners', () => {
-    it('should setup event listeners for online/offline events', () => {
-      const mockOnlineCallback = jest.fn();
-      const mockOfflineCallback = jest.fn();
+    test('setups event listeners for online/offline events', () => {
+      const mockOnlineCallback = vi.fn();
+      const mockOfflineCallback = vi.fn();
 
       setupOfflineListeners(mockOnlineCallback, mockOfflineCallback);
 
@@ -84,7 +84,7 @@ describe('Offline Manager', () => {
       expect(mockOnlineCallback).toHaveBeenCalled();
     });
 
-    it('should work without callbacks', () => {
+    test('works without callbacks', () => {
       expect(() => {
         setupOfflineListeners();
       }).not.toThrow();

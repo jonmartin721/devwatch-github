@@ -1,4 +1,4 @@
-import { jest, describe, beforeEach, test, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { waitFor } from './wait-for.js';
 
 // Simple mock storage to simulate chrome.storage.local for onboarding flows
@@ -8,7 +8,7 @@ let _sessionStorage = {};
 global.chrome = {
   storage: {
     local: {
-      get: jest.fn((keys, callback) => {
+      get: vi.fn((keys, callback) => {
         // keys can be array or single key
         const result = {};
         if (Array.isArray(keys)) {
@@ -20,24 +20,24 @@ global.chrome = {
         if (callback) callback(result);
         return Promise.resolve(result);
       }),
-      set: jest.fn((items, callback) => {
+      set: vi.fn((items, callback) => {
         _localStorage = { ..._localStorage, ...items };
         if (callback) callback();
         return Promise.resolve();
       }),
     },
     sync: {
-      get: jest.fn((keys, callback) => {
+      get: vi.fn((keys, callback) => {
         if (callback) callback({});
         return Promise.resolve({});
       }),
-      set: jest.fn((items, callback) => {
+      set: vi.fn((items, callback) => {
         if (callback) callback();
         return Promise.resolve();
       }),
     },
     session: {
-      get: jest.fn((keys, callback) => {
+      get: vi.fn((keys, callback) => {
         // keys can be array or single key
         const result = {};
         if (Array.isArray(keys)) {
@@ -49,12 +49,12 @@ global.chrome = {
         if (callback) callback(result);
         return Promise.resolve(result);
       }),
-      set: jest.fn((items, callback) => {
+      set: vi.fn((items, callback) => {
         _sessionStorage = { ..._sessionStorage, ...items };
         if (callback) callback();
         return Promise.resolve();
       }),
-      remove: jest.fn((keys, callback) => {
+      remove: vi.fn((keys, callback) => {
         const keyArray = Array.isArray(keys) ? keys : [keys];
         keyArray.forEach((key) => {
           delete _sessionStorage[key];
@@ -64,8 +64,8 @@ global.chrome = {
       }),
     },
   },
-  runtime: { sendMessage: jest.fn() },
-  tabs: { create: jest.fn() },
+  runtime: { sendMessage: vi.fn() },
+  tabs: { create: vi.fn() },
 };
 
 // Import functions we need from popup
@@ -118,16 +118,16 @@ describe('Onboarding - token persistence', () => {
     };
     _sessionStorage = {};
 
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     document.body.innerHTML = '';
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,
       value: {
-        writeText: jest.fn(async () => undefined),
+        writeText: vi.fn(async () => undefined),
       },
     });
     // Reload modules to reset module-level onboardingManager cache
-    jest.resetModules();
+    vi.resetModules();
     const module = await import('../popup/views/onboarding-view.js');
     _handleNextStep = module.handleNextStep;
     _renderReposStep = module.renderReposStep;
@@ -167,7 +167,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('getPopularRepos uses stored auth session in request', async () => {
-    const mockFetch = jest.fn().mockResolvedValue({
+    const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       statusText: 'OK',
@@ -212,7 +212,7 @@ describe('Onboarding - token persistence', () => {
   test('getPopularRepos falls back to unauthenticated headers when no auth session exists', async () => {
     const manager = new OnboardingManager();
 
-    const mockFetch = jest.fn().mockResolvedValue({
+    const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       statusText: 'OK',
@@ -240,7 +240,7 @@ describe('Onboarding - token persistence', () => {
 
     // Replace global.fetch with a failing mock to ensure it isn't called
     const oldFetch = global.fetch;
-    global.fetch = jest.fn().mockImplementation(() => {
+    global.fetch = vi.fn().mockImplementation(() => {
       throw new Error('should not call network');
     });
 
@@ -473,7 +473,7 @@ describe('Onboarding - token persistence', () => {
       },
     };
 
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -566,7 +566,7 @@ describe('Onboarding - token persistence', () => {
       };
 
       const mine = {};
-      global.fetch = jest
+      global.fetch = vi
         .fn()
         .mockReturnValueOnce(new Promise((resolve, reject) => Object.assign(mine, { resolve, reject })))
         .mockResolvedValueOnce({
@@ -628,7 +628,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('getPopularRepos filters noisy meta repositories and backfills sane defaults', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       statusText: 'OK',
@@ -671,7 +671,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('connect step shows device instructions when sign-in starts', async () => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -708,7 +708,7 @@ describe('Onboarding - token persistence', () => {
     [false, 'read:user'],
     [true, 'repo read:user'],
   ])('connect step with private repositories set to %s requests %s', async (includePrivate, scope) => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -745,7 +745,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('connect step handles cancelled sign-in', async () => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
@@ -776,7 +776,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('connect step handles device flow errors', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('network down'));
+    global.fetch = vi.fn().mockRejectedValue(new Error('network down'));
 
     await renderTokenStep();
 
@@ -788,7 +788,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('connect step escapes successful sign-in messages', async () => {
-    global.fetch = jest.fn(async (url) => {
+    global.fetch = vi.fn(async (url) => {
       if (url === 'https://github.com/login/device/code') {
         return {
           ok: true,
@@ -857,7 +857,7 @@ describe('Onboarding - token persistence', () => {
       <div id="onboardingView" class="hidden"></div>
     `;
 
-    const loadActivitiesCallback = jest.fn();
+    const loadActivitiesCallback = vi.fn();
 
     await _showOnboarding(loadActivitiesCallback);
 
@@ -884,7 +884,7 @@ describe('Onboarding - token persistence', () => {
       },
     };
 
-    global.fetch = jest.fn().mockResolvedValue({
+    global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
       statusText: 'OK',
@@ -951,7 +951,7 @@ describe('Onboarding - token persistence', () => {
       <div id="onboardingView"></div>
     `;
 
-    const loadActivitiesCallback = jest.fn();
+    const loadActivitiesCallback = vi.fn();
     await _renderOnboardingStep(loadActivitiesCallback);
     document.getElementById('finishBtn').click();
     await Promise.resolve();

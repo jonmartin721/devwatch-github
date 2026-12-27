@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 import { useFakeStorage } from './fake-storage.js';
 
@@ -12,9 +12,9 @@ let settings;
 // Two pages of the extension, each with its own copy of the module
 async function openPages(initial) {
   storage = useFakeStorage(initial);
-  jest.resetModules();
+  vi.resetModules();
   popup = await import('../shared/storage-helpers.js');
-  jest.resetModules();
+  vi.resetModules();
   settings = await import('../shared/storage-helpers.js');
 }
 

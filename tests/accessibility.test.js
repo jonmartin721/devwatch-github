@@ -1,18 +1,9 @@
-import { readFileSync } from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { expect, jest } from '@jest/globals';
-import '@testing-library/jest-dom';
-import jestAxe from 'jest-axe';
+import { readFileSync } from 'node:fs';
+import axe from 'axe-core';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const { axe, toHaveNoViolations } = jestAxe;
-
-expect.extend(toHaveNoViolations);
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const optionsHtml = readFileSync(path.join(__dirname, '..', 'options', 'options.html'), 'utf8');
-const bodyMarkup = optionsHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? optionsHtml;
+const optionsHtml = readFileSync('options/options.html', 'utf8');
+const bodyMarkup = optionsHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i)[1];
 
 const { setupTabNavigation } = await import('../options/options.js');
 
@@ -32,11 +23,11 @@ function getPanel(tabName) {
 
 describe('Options accessibility', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     loadOptionsFixture();
   });
 
-  it('uses shipped tablist and tabpanel relationships', () => {
+  test('uses shipped tablist and tabpanel relationships', () => {
     setupTabNavigation();
 
     const tablist = document.querySelector('[role="tablist"]');
@@ -57,7 +48,7 @@ describe('Options accessibility', () => {
     });
   });
 
-  it('activates the saved tab with roving tabindex and hidden panels', () => {
+  test('activates the saved tab with roving tabindex and hidden panels', () => {
     localStorage.setItem('activeTab', 'filters');
 
     setupTabNavigation();
@@ -71,7 +62,7 @@ describe('Options accessibility', () => {
     expect(getPanel('setup')).toHaveAttribute('hidden');
   });
 
-  it('supports arrow-key navigation in the shipped tab order', () => {
+  test('supports arrow-key navigation in the shipped tab order', () => {
     setupTabNavigation();
 
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -95,7 +86,7 @@ describe('Options accessibility', () => {
     expect(localStorage.getItem('activeTab')).toBe(expectedNextTab.dataset.tab);
   });
 
-  it('supports Home and End keys across the vertical tablist', () => {
+  test('supports Home and End keys across the vertical tablist', () => {
     setupTabNavigation();
 
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -122,7 +113,7 @@ describe('Options accessibility', () => {
     expect(firstTab).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('lets setup-step links switch tabs without losing keyboard focus', () => {
+  test('lets setup-step links switch tabs without losing keyboard focus', () => {
     setupTabNavigation();
 
     const repositoriesStep = document.querySelector('.setup-step.clickable[data-tab="repositories"]');
@@ -139,18 +130,18 @@ describe('Options accessibility', () => {
     expect(getTab('repositories')).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('has no automated axe violations in the shipped settings shell', async () => {
+  test('has no automated axe violations in the shipped settings shell', async () => {
     setupTabNavigation();
 
-    const results = await axe(document.querySelector('.container'));
+    const { violations } = await axe.run(document.querySelector('.container'));
 
-    expect(results).toHaveNoViolations();
+    expect(violations).toEqual([]);
   });
 });
 
 function getCssRules(file) {
   const style = document.createElement('style');
-  style.textContent = readFileSync(path.join(__dirname, '..', file), 'utf8');
+  style.textContent = readFileSync(file, 'utf8');
   document.head.append(style);
   const rules = [...style.sheet.cssRules];
   style.remove();
@@ -160,15 +151,15 @@ function getCssRules(file) {
 const findStyle = (rules, selector) => rules.find((rule) => rule.selectorText === selector)?.style;
 
 // Without it the row grows with the list, and the dialog is centered far below the window
-it('the import dialog is laid out in the window, not in the length of its list', () => {
+test('the import dialog is laid out in the window, not in the length of its list', () => {
   const modal = findStyle(getCssRules('options/options.css'), '.modal');
 
-  expect(modal.getPropertyValue('grid-template')).toBe('minmax(0, 1fr) / minmax(0, 1fr)');
+  expect(modal.getPropertyValue('grid-template')).toBe('minmax(0px, 1fr) / minmax(0px, 1fr)');
 });
 
 // Forced colors turn backgrounds into one color, so a switch needs a border and system colors
 describe('switches in high contrast mode', () => {
-  it.each([
+  test.each([
     ['popup/popup.css', '.toggle-switch', '.toggle-checkbox:checked + .toggle-switch'],
     ['options/options.css', '.switch-track', '.switch input:checked + .switch-track'],
   ])('%s shows whether they are on', (file, off, on) => {
@@ -177,9 +168,9 @@ describe('switches in high contrast mode', () => {
       .flatMap((rule) => [...rule.cssRules]);
     const getStyle = (selector) => findStyle(rules, selector);
 
-    expect(getStyle(off)?.border).toContain('ButtonText');
-    expect(getStyle(`${off}::before`)?.background).toBe('ButtonText');
-    expect(getStyle(on)?.background).toBe('Highlight');
-    expect(getStyle(`${on}::before`)?.background).toBe('HighlightText');
+    expect(getStyle(off)?.border).toContain('buttontext');
+    expect(getStyle(`${off}::before`)?.background).toBe('buttontext');
+    expect(getStyle(on)?.background).toBe('highlight');
+    expect(getStyle(`${on}::before`)?.background).toBe('highlighttext');
   });
 });

@@ -1,11 +1,11 @@
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fetchGitHubRepoFromNpm } from '../shared/api/npm-api.js';
 
 describe('NPM API', () => {
   let mockFetch;
 
   beforeEach(() => {
-    mockFetch = jest.fn();
+    mockFetch = vi.fn();
     global.fetch = mockFetch;
   });
 

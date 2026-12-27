@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import '../background.js';
 import { getAuthSession, setAuthSession } from '../shared/storage-helpers.js';
@@ -28,10 +28,10 @@ async function loadPage() {
   document.documentElement.innerHTML = optionsHtml;
   history.replaceState(null, '', '/options/options.html');
   const listeners = [];
-  const addListener = jest.spyOn(document, 'addEventListener').mockImplementation((type, listener) => {
+  const addListener = vi.spyOn(document, 'addEventListener').mockImplementation((type, listener) => {
     if (type === 'DOMContentLoaded') listeners.push(listener);
   });
-  jest.resetModules();
+  vi.resetModules();
   page = await import('../options/options.js');
   addListener.mockRestore();
   await Promise.all(listeners.map((listener) => listener()));
@@ -55,18 +55,18 @@ const answer = (body) => createResponse({ body });
 beforeEach(() => {
   localStorage.clear();
   window.matchMedia = () => ({ matches: false, addEventListener: () => {} });
-  navigator.clipboard = { writeText: jest.fn(async () => undefined) };
-  global.confirm = jest.fn(() => true);
+  navigator.clipboard = { writeText: vi.fn(async () => undefined) };
+  global.confirm = vi.fn(() => true);
   chrome.runtime.sendMessage.mockImplementation(
     (message) => new Promise((resolve) => onMessage(message, {}, resolve))
   );
   chrome.runtime.getURL = (path) => path;
   chrome.runtime.getManifest = () => ({ version: '1.3.0' });
-  chrome.tabs.create = jest.fn();
+  chrome.tabs.create = vi.fn();
   chrome.alarms.clear.mockImplementation((_name, callback) => callback());
   chrome.alarms.create.mockImplementation((_name, _options, callback) => callback());
   github = {};
-  global.fetch = jest.fn(async (url) => {
+  global.fetch = vi.fn(async (url) => {
     const [, route] = Object.entries(github).find(([part]) => url.includes(part)) ?? [];
     if (route) return typeof route === 'function' ? route(url) : route;
     const fullName = url.match(/\/repos\/([^/]+\/[^/?]+)$/)?.[1];
@@ -79,7 +79,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe('settings page, watch list', () => {

@@ -94,7 +94,7 @@ To load it, open `chrome://extensions`, turn on **Developer mode**, click **Load
 | `popup/`        | The feed and first-time setup                                       |
 | `options/`      | The settings page                                                   |
 | `shared/`       | GitHub requests, storage, themes and everything else both pages use |
-| `tests/`        | Jest tests, including axe accessibility checks                      |
+| `tests/`        | Vitest tests, including axe accessibility checks                    |
 
 ## Contributing
 

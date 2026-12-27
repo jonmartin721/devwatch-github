@@ -1,6 +1,5 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-// Import after jest is available
 const { toggleDarkMode, updateDarkModeLabel } = await import('../popup/controllers/theme-controller.js');
 
 describe('Theme Controller', () => {
@@ -10,11 +9,11 @@ describe('Theme Controller', () => {
     global.chrome = {
       storage: {
         sync: {
-          get: jest.fn((keys, callback) => {
+          get: vi.fn((keys, callback) => {
             callback({ theme: 'light' });
             return Promise.resolve({ theme: 'light' });
           }),
-          set: jest.fn((items, callback) => {
+          set: vi.fn((items, callback) => {
             if (callback) callback();
             return Promise.resolve();
           }),
@@ -34,8 +33,8 @@ describe('Theme Controller', () => {
       [true, 'light'],
       [false, 'dark'],
     ])('leaves the system theme for the opposite look (system dark: %s)', async (systemIsDark, expected) => {
-      window.matchMedia = jest.fn(() => ({ matches: systemIsDark }));
-      chrome.storage.sync.get = jest.fn((keys, callback) => callback({ theme: 'system' }));
+      window.matchMedia = vi.fn(() => ({ matches: systemIsDark }));
+      chrome.storage.sync.get = vi.fn((keys, callback) => callback({ theme: 'system' }));
 
       await toggleDarkMode();
 
@@ -49,7 +48,7 @@ describe('Theme Controller', () => {
       ['light', 'Dark mode'],
       ['dark', 'Light mode'],
     ])('names the look it switches to (%s)', async (theme, label) => {
-      chrome.storage.sync.get = jest.fn((keys, callback) => callback({ theme }));
+      chrome.storage.sync.get = vi.fn((keys, callback) => callback({ theme }));
 
       await updateDarkModeLabel();
 

@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { waitFor } from './wait-for.js';
 import { decryptAuthSession } from '../shared/auth-encryption.js';
 
@@ -94,7 +94,7 @@ describe('Options Main Functions', () => {
     global.chrome = {
       storage: {
         local: {
-          get: jest.fn((keys, callback) => {
+          get: vi.fn((keys, callback) => {
             const requestedKeys = Array.isArray(keys) ? keys : [keys];
             const result = {};
 
@@ -115,15 +115,15 @@ describe('Options Main Functions', () => {
 
             callback(result);
           }),
-          set: jest.fn((data, callback) => {
+          set: vi.fn((data, callback) => {
             if (callback) callback();
           }),
-          remove: jest.fn((keys, callback) => {
+          remove: vi.fn((keys, callback) => {
             if (callback) callback();
           }),
         },
         sync: {
-          get: jest.fn((keys, callback) => {
+          get: vi.fn((keys, callback) => {
             const result = {};
             if (callback) {
               callback(result);
@@ -131,36 +131,36 @@ describe('Options Main Functions', () => {
             }
             return Promise.resolve(result);
           }),
-          set: jest.fn((data, callback) => {
+          set: vi.fn((data, callback) => {
             if (callback) callback();
             return Promise.resolve();
           }),
-          remove: jest.fn((keys, callback) => {
+          remove: vi.fn((keys, callback) => {
             if (callback) callback();
             return Promise.resolve();
           }),
         },
         session: {
-          get: jest.fn((keys, callback) => {
+          get: vi.fn((keys, callback) => {
             if (callback) callback({});
           }),
-          set: jest.fn((data, callback) => {
+          set: vi.fn((data, callback) => {
             if (callback) callback();
           }),
-          remove: jest.fn((keys, callback) => {
+          remove: vi.fn((keys, callback) => {
             if (callback) callback();
           }),
         },
       },
       runtime: {
-        sendMessage: jest.fn(() => Promise.resolve()),
+        sendMessage: vi.fn(() => Promise.resolve()),
       },
       tabs: {
-        create: jest.fn(),
+        create: vi.fn(),
       },
     };
 
-    global.fetch = jest.fn(async () => ({
+    global.fetch = vi.fn(async () => ({
       ok: true,
       status: 200,
       statusText: 'OK',
@@ -168,18 +168,18 @@ describe('Options Main Functions', () => {
       json: async () => ({ items: [] }),
       text: async () => '',
     }));
-    global.confirm = jest.fn(() => true);
-    window.matchMedia = jest.fn().mockReturnValue({
+    global.confirm = vi.fn(() => true);
+    window.matchMedia = vi.fn().mockReturnValue({
       matches: false,
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
-      addListener: jest.fn(),
-      removeListener: jest.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
     });
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
   describe('getFilteredRepos', () => {
     beforeEach(() => {

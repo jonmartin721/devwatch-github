@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 import { clearAuthSession, getAuthSession, setAuthSession } from '../shared/storage-helpers.js';
 import { createResponse } from './fake-github.js';
@@ -27,9 +27,9 @@ async function openSetup(currentStep, { data = {}, sync = {}, local = {} } = {})
 
 async function reopenPopup() {
   document.body.innerHTML = '<header></header><div id="activityList"></div><div id="onboardingView"></div>';
-  jest.resetModules();
+  vi.resetModules();
   view = await import('../popup/views/onboarding-view.js');
-  await view.showOnboarding(jest.fn());
+  await view.showOnboarding(vi.fn());
 }
 
 function toggle(id, checked) {
@@ -57,10 +57,10 @@ const pendingSignIn = (overrides = {}) => ({
 });
 
 beforeEach(() => {
-  navigator.clipboard = { writeText: jest.fn(async () => undefined) };
-  chrome.tabs.create = jest.fn();
+  navigator.clipboard = { writeText: vi.fn(async () => undefined) };
+  chrome.tabs.create = vi.fn();
   tokenAnswers = [];
-  global.fetch = jest.fn(async (url, options) => {
+  global.fetch = vi.fn(async (url, options) => {
     options?.signal?.throwIfAborted();
     const answer = (body) => createResponse({ body });
 

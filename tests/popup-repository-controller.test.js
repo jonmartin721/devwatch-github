@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import '../background.js';
 import { stateManager, useState } from '../shared/state-manager.js';
@@ -53,12 +53,12 @@ describe('popup feed actions', () => {
     chrome.runtime.sendMessage.mockImplementation(
       (message) => new Promise((resolve) => onMessage(message, {}, resolve))
     );
-    render = jest.fn();
+    render = vi.fn();
     await openPopup();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe('reading', () => {
@@ -119,13 +119,13 @@ describe('popup feed actions', () => {
     });
 
     test('marks as read after the animation', async () => {
-      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
       const item = document.createElement('div');
       markAsReadWithAnimation('a1', item, render);
       expect(item.classList.contains('removing')).toBe(true);
 
-      await jest.advanceTimersByTimeAsync(300);
-      jest.useRealTimers();
+      await vi.advanceTimersByTimeAsync(300);
+      vi.useRealTimers();
       await waitFor(() => expect(render).toHaveBeenCalled());
       expect(getStored('readItems')).toEqual(['a1']);
     });
@@ -180,7 +180,7 @@ describe('popup feed actions', () => {
     test('pins and unpins one, keeping pins made somewhere else', async () => {
       await openPopup({ sync: { pinnedRepos: ['octo/one'] } });
       await storage.sync.set({ pinnedRepos: ['octo/one', 'octo/elsewhere'] });
-      const setPinnedRepos = jest.fn();
+      const setPinnedRepos = vi.fn();
 
       await togglePinRepo('octo/two', ['octo/one'], setPinnedRepos, render);
       expect(storage.sync.read().pinnedRepos).toEqual(['octo/one', 'octo/elsewhere', 'octo/two']);
@@ -204,7 +204,7 @@ describe('popup feed actions', () => {
     });
 
     test('snoozing keeps the activity stored', async () => {
-      const reload = jest.fn();
+      const reload = vi.fn();
       await snoozeRepo('octo/one', reload);
 
       expect(storage.sync.read().snoozedRepos).toEqual([{ repo: 'octo/one', expiresAt: expect.any(Number) }]);
@@ -215,7 +215,7 @@ describe('popup feed actions', () => {
     test('snoozes after the animation', async () => {
       const header = document.createElement('div');
       const items = document.createElement('div');
-      const reload = jest.fn();
+      const reload = vi.fn();
       snoozeRepoWithAnimation('octo/one', header, items, reload);
       expect(header.classList.contains('removing')).toBe(true);
       expect(items.classList.contains('removing')).toBe(true);

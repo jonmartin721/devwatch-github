@@ -2,6 +2,7 @@
  * GitHub API helper functions tests
  */
 
+import { describe, test, expect } from 'vitest';
 import {
   createHeaders,
   handleApiResponse,
@@ -13,7 +14,7 @@ import { createResponse } from './fake-github.js';
 
 describe('GitHub API Helpers', () => {
   describe('createHeaders', () => {
-    it('should create headers with authorization token', () => {
+    test('creates headers with authorization token', () => {
       const token = 'ghp_test1234567890';
       const headers = createHeaders(token);
 
@@ -23,7 +24,7 @@ describe('GitHub API Helpers', () => {
       });
     });
 
-    it('should create headers with empty token', () => {
+    test('creates headers with empty token', () => {
       const headers = createHeaders('');
 
       expect(headers).toEqual({
@@ -32,7 +33,7 @@ describe('GitHub API Helpers', () => {
       });
     });
 
-    it('should create headers with different token formats', () => {
+    test('creates headers with different token formats', () => {
       const token = 'github_pat_123ABC';
       const headers = createHeaders(token);
 
@@ -41,7 +42,7 @@ describe('GitHub API Helpers', () => {
   });
 
   describe('isPublicOnlyToken', () => {
-    it.each([
+    test.each([
       ['read:user', true],
       ['', true],
       ['public_repo, read:user', true],
@@ -51,7 +52,7 @@ describe('GitHub API Helpers', () => {
       expect(isPublicOnlyToken({ headers: { get: () => scopes } })).toBe(expected);
     });
 
-    it('does not guess when a response has no headers', () => {
+    test('does not guess when a response has no headers', () => {
       expect(isPublicOnlyToken({ status: 404 })).toBe(false);
     });
   });
@@ -59,7 +60,7 @@ describe('GitHub API Helpers', () => {
   describe('getRateLimitDelay', () => {
     const inTenMinutes = Math.ceil(Date.now() / 1000) + 600;
 
-    it.each([
+    test.each([
       [429, {}, {}, 0],
       [429, { 'Retry-After': '60' }, {}, 60000],
       [403, { 'X-RateLimit-Remaining': '4000', 'Retry-After': '60' }, {}, 60000],
@@ -73,7 +74,7 @@ describe('GitHub API Helpers', () => {
       expect(await getRateLimitDelay(createResponse({ status, headers, body }))).toBe(expected);
     });
 
-    it('waits until the limit resets', async () => {
+    test('waits until the limit resets', async () => {
       const delay = await getRateLimitDelay(
         createResponse({
           status: 403,
@@ -85,7 +86,7 @@ describe('GitHub API Helpers', () => {
       expect(delay).toBeLessThanOrEqual(601000);
     });
 
-    it('treats an answer it cannot read as missing permission', async () => {
+    test('treats an answer it cannot read as missing permission', async () => {
       const response = createResponse({ status: 403 });
       response.json = async () => {
         throw new SyntaxError('Not JSON');
@@ -96,7 +97,7 @@ describe('GitHub API Helpers', () => {
   });
 
   describe('handleApiResponse', () => {
-    it('should not throw for successful responses', () => {
+    test('does not throw for successful responses', () => {
       const mockResponse = {
         ok: true,
         status: 200,
@@ -106,7 +107,7 @@ describe('GitHub API Helpers', () => {
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).not.toThrow();
     });
 
-    it('should throw error for 401 unauthorized', () => {
+    test('throws error for 401 unauthorized', () => {
       const mockResponse = {
         ok: false,
         status: 401,
@@ -118,7 +119,7 @@ describe('GitHub API Helpers', () => {
       );
     });
 
-    it('should throw error for 403 rate limit', () => {
+    test('throws error for 403 rate limit', () => {
       const mockResponse = {
         ok: false,
         status: 403,
@@ -128,7 +129,7 @@ describe('GitHub API Helpers', () => {
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('Rate limit exceeded');
     });
 
-    it('should throw error for 404 not found with repo name', () => {
+    test('throws error for 404 not found with repo name', () => {
       const mockResponse = {
         ok: false,
         status: 404,
@@ -138,7 +139,7 @@ describe('GitHub API Helpers', () => {
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('Repository owner/repo not found');
     });
 
-    it('should throw error for 404 not found without repo name', () => {
+    test('throws error for 404 not found without repo name', () => {
       const mockResponse = {
         ok: false,
         status: 404,
@@ -148,7 +149,7 @@ describe('GitHub API Helpers', () => {
       expect(() => handleApiResponse(mockResponse)).toThrow('Resource not found');
     });
 
-    it('should throw generic error for other status codes', () => {
+    test('throws generic error for other status codes', () => {
       const mockResponse = {
         ok: false,
         status: 500,
@@ -158,7 +159,7 @@ describe('GitHub API Helpers', () => {
       expect(() => handleApiResponse(mockResponse, 'owner/repo')).toThrow('HTTP 500: Internal Server Error');
     });
 
-    it('should attach response and repo to error', () => {
+    test('attaches response and repo to error', () => {
       const mockResponse = {
         ok: false,
         status: 401,
@@ -178,7 +179,7 @@ describe('GitHub API Helpers', () => {
 
   describe('mapActivity', () => {
     describe('Pull Requests', () => {
-      it('should map pull request with all fields', () => {
+      test('maps pull request with all fields', () => {
         const prItem = {
           number: 123,
           id: 456,
@@ -206,7 +207,7 @@ describe('GitHub API Helpers', () => {
         });
       });
 
-      it('should use defaults for missing PR fields', () => {
+      test('uses defaults for missing PR fields', () => {
         const prItem = {
           number: 456,
           id: 789,
@@ -223,7 +224,7 @@ describe('GitHub API Helpers', () => {
     });
 
     describe('Issues', () => {
-      it('should map issue with all fields', () => {
+      test('maps issue with all fields', () => {
         const issueItem = {
           number: 42,
           id: 789,
@@ -251,7 +252,7 @@ describe('GitHub API Helpers', () => {
         });
       });
 
-      it('should use defaults for missing issue fields', () => {
+      test('uses defaults for missing issue fields', () => {
         const issueItem = {
           number: 99,
           id: 111,
@@ -265,7 +266,7 @@ describe('GitHub API Helpers', () => {
     });
 
     describe('Releases', () => {
-      it('should map release with name', () => {
+      test('maps release with name', () => {
         const releaseItem = {
           id: 12345,
           name: 'v2.0.0 - Major Update',
@@ -292,7 +293,7 @@ describe('GitHub API Helpers', () => {
         });
       });
 
-      it('should use tag_name if name is missing', () => {
+      test('uses tag_name if name is missing', () => {
         const releaseItem = {
           id: 67890,
           tag_name: 'v1.5.0',
@@ -307,7 +308,7 @@ describe('GitHub API Helpers', () => {
         expect(result.title).toBe('v1.5.0');
       });
 
-      it('should use defaults for missing release fields', () => {
+      test('uses defaults for missing release fields', () => {
         const releaseItem = {
           id: 111,
         };
@@ -321,19 +322,19 @@ describe('GitHub API Helpers', () => {
     });
 
     describe('Error Handling', () => {
-      it('should throw error for null item', () => {
+      test('throws error for null item', () => {
         expect(() => mapActivity(null, 'pr', 'owner/repo')).toThrow(
           'Invalid activity item: null or undefined'
         );
       });
 
-      it('should throw error for undefined item', () => {
+      test('throws error for undefined item', () => {
         expect(() => mapActivity(undefined, 'pr', 'owner/repo')).toThrow(
           'Invalid activity item: null or undefined'
         );
       });
 
-      it('should handle unknown activity type', () => {
+      test('handles unknown activity type', () => {
         const item = {
           id: 123,
           number: 456,
@@ -345,7 +346,7 @@ describe('GitHub API Helpers', () => {
         expect(result.id).toBe('unknown-owner/repo-456');
       });
 
-      it('should handle malformed user object gracefully', () => {
+      test('handles malformed user object', () => {
         const prItem = {
           number: 123,
           id: 456,

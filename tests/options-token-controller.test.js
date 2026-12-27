@@ -1,19 +1,19 @@
-import { jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockCompleteGitHubDeviceAuth = jest.fn();
-const mockClearAuthSession = jest.fn(() => Promise.resolve());
-const mockGetAuthSession = jest.fn(() => Promise.resolve(null));
-const mockSetAuthSession = jest.fn(() => Promise.resolve());
+const mockCompleteGitHubDeviceAuth = vi.fn();
+const mockClearAuthSession = vi.fn(() => Promise.resolve());
+const mockGetAuthSession = vi.fn(() => Promise.resolve(null));
+const mockSetAuthSession = vi.fn(() => Promise.resolve());
 
 const { createSignInRunner, hasPrivateRepoAccess } = await import('../shared/auth.js');
 
-jest.unstable_mockModule('../shared/auth.js', () => ({
+vi.doMock('../shared/auth.js', () => ({
   completeGitHubDeviceAuth: mockCompleteGitHubDeviceAuth,
   createSignInRunner,
   hasPrivateRepoAccess,
 }));
 
-jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
+vi.doMock('../shared/storage-helpers.js', () => ({
   clearAuthSession: mockClearAuthSession,
   getAuthSession: mockGetAuthSession,
   setAuthSession: mockSetAuthSession,
@@ -44,12 +44,12 @@ describe('Token Controller', () => {
       <button id="importMineBtn" class="github-import-btn hidden"></button>
     `;
 
-    jest.clearAllMocks();
-    global.confirm = jest.fn(() => true);
+    vi.clearAllMocks();
+    global.confirm = vi.fn(() => true);
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,
       value: {
-        writeText: jest.fn(() => Promise.resolve()),
+        writeText: vi.fn(() => Promise.resolve()),
       },
     });
   });

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from '@jest/globals';
+import { describe, test, expect, beforeEach } from 'vitest';
 import {
   closeMenu,
   isMenuOpen,

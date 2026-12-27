@@ -1,12 +1,12 @@
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { formatCompactTime, getActivityByline } from '../shared/feed-presentation.js';
 
 describe('formatCompactTime', () => {
   const now = new Date(2026, 5, 15, 12).getTime();
   const ago = (minutes) => new Date(now - minutes * 60000).toISOString();
 
-  beforeEach(() => jest.useFakeTimers({ now }));
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers({ now }));
+  afterEach(() => vi.useRealTimers());
 
   test.each([
     [0.5, 'now'],

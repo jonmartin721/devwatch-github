@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 // Checks and feed changes are in background-check.test.js
 import { setupAlarm, handleRuntimeMessage, showNotifications, cleanExpiredSnoozes } from '../background.js';
@@ -8,13 +8,13 @@ describe('Background Service Worker', () => {
   let storage;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     storage = useFakeStorage();
   });
 
   describe('Message Handlers', () => {
     test('validates request object structure', () => {
-      const sendResponse = jest.fn();
+      const sendResponse = vi.fn();
 
       // Invalid request should be rejected
       const result = handleRuntimeMessage(null, {}, sendResponse);
@@ -26,7 +26,7 @@ describe('Background Service Worker', () => {
     });
 
     test('updateInterval reschedules alarms immediately', () => {
-      const sendResponse = jest.fn();
+      const sendResponse = vi.fn();
       chrome.alarms.clear.mockImplementation((name, callback) => callback());
       chrome.alarms.create.mockImplementation((name, config, callback) => callback && callback());
 
@@ -43,7 +43,7 @@ describe('Background Service Worker', () => {
     });
 
     test('updateInterval rejects invalid intervals', () => {
-      const sendResponse = jest.fn();
+      const sendResponse = vi.fn();
       const result = handleRuntimeMessage({ action: 'updateInterval', interval: 0 }, {}, sendResponse);
 
       expect(sendResponse).toHaveBeenCalledWith({
@@ -54,7 +54,7 @@ describe('Background Service Worker', () => {
     });
 
     test('reports unknown runtime actions cleanly', async () => {
-      const sendResponse = jest.fn();
+      const sendResponse = vi.fn();
 
       const result = handleRuntimeMessage({ action: 'unknownAction' }, {}, sendResponse);
 
@@ -68,7 +68,7 @@ describe('Background Service Worker', () => {
 
     test('reports markAsRead failures back to the sender', async () => {
       allowUnexpectedConsole('error');
-      const sendResponse = jest.fn();
+      const sendResponse = vi.fn();
 
       const result = handleRuntimeMessage({ action: 'markAsRead' }, {}, sendResponse);
 

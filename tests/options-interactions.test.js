@@ -1,88 +1,88 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockApplyTheme = jest.fn();
-const mockApplyColorTheme = jest.fn();
-const mockGetSettings = jest.fn();
-const mockGetLocalItem = jest.fn();
-const mockGetAuthSession = jest.fn();
-const mockGetAccessToken = jest.fn();
+const mockApplyTheme = vi.fn();
+const mockApplyColorTheme = vi.fn();
+const mockGetSettings = vi.fn();
+const mockGetLocalItem = vi.fn();
+const mockGetAuthSession = vi.fn();
+const mockGetAccessToken = vi.fn();
 const toastInstance = {
-  init: jest.fn(),
-  info: jest.fn(),
-  success: jest.fn(),
-  error: jest.fn(),
-  warning: jest.fn(),
-  show: jest.fn(),
+  init: vi.fn(),
+  info: vi.fn(),
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+  show: vi.fn(),
 };
-const mockSetupThemeListener = jest.fn();
-const mockApplyStoredConnection = jest.fn();
-const mockClearToken = jest.fn();
-const mockConnectGitHub = jest.fn();
-const mockToggleMuteRepo = jest.fn();
-const mockTogglePinRepo = jest.fn();
-const mockOpenImportModal = jest.fn();
-const mockCloseImportModal = jest.fn();
-const mockFilterImportRepos = jest.fn();
-const mockImportSelectedRepos = jest.fn();
-const mockUpdateSelectedCount = jest.fn();
-const mockExportSettings = jest.fn();
-const mockHandleImportFile = jest.fn();
-const mockRenderSnoozedRepos = jest.fn();
-const mockRenderRepoList = jest.fn();
+const mockSetupThemeListener = vi.fn();
+const mockApplyStoredConnection = vi.fn();
+const mockClearToken = vi.fn();
+const mockConnectGitHub = vi.fn();
+const mockToggleMuteRepo = vi.fn();
+const mockTogglePinRepo = vi.fn();
+const mockOpenImportModal = vi.fn();
+const mockCloseImportModal = vi.fn();
+const mockFilterImportRepos = vi.fn();
+const mockImportSelectedRepos = vi.fn();
+const mockUpdateSelectedCount = vi.fn();
+const mockExportSettings = vi.fn();
+const mockHandleImportFile = vi.fn();
+const mockRenderSnoozedRepos = vi.fn();
+const mockRenderRepoList = vi.fn();
 
-jest.unstable_mockModule('../shared/utils.js', () => ({
+vi.doMock('../shared/utils.js', () => ({
   applyTheme: mockApplyTheme,
   applyColorTheme: mockApplyColorTheme,
-  formatDateVerbose: jest.fn((value) => value),
+  formatDateVerbose: vi.fn((value) => value),
 }));
 
-jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
-  addWatchedRepos: jest.fn(),
-  clearActivityData: jest.fn(),
-  clearAuthSession: jest.fn(),
+vi.doMock('../shared/storage-helpers.js', () => ({
+  addWatchedRepos: vi.fn(),
+  clearActivityData: vi.fn(),
+  clearAuthSession: vi.fn(),
   getAuthSession: mockGetAuthSession,
   getAccessToken: mockGetAccessToken,
   getLocalItem: mockGetLocalItem,
   getSettings: mockGetSettings,
-  removeWatchedRepo: jest.fn(),
-  updateLocalItems: jest.fn(),
-  updateSettings: jest.fn(),
-  updateSyncItems: jest.fn(),
-  withStorageLock: jest.fn(),
+  removeWatchedRepo: vi.fn(),
+  updateLocalItems: vi.fn(),
+  updateSettings: vi.fn(),
+  updateSyncItems: vi.fn(),
+  withStorageLock: vi.fn(),
 }));
 
-jest.unstable_mockModule('../shared/repo-service.js', () => ({
-  normalizeWatchedRepos: jest.fn((repos) => repos),
-  resolveWatchedRepoInput: jest.fn(),
-  validateWatchedRepo: jest.fn(),
+vi.doMock('../shared/repo-service.js', () => ({
+  normalizeWatchedRepos: vi.fn((repos) => repos),
+  resolveWatchedRepoInput: vi.fn(),
+  validateWatchedRepo: vi.fn(),
 }));
 
-jest.unstable_mockModule('../shared/ui/notification-manager.js', () => ({
+vi.doMock('../shared/ui/notification-manager.js', () => ({
   NotificationManager: {
     getInstance: () => toastInstance,
   },
 }));
 
-jest.unstable_mockModule('../options/controllers/theme-controller.js', () => ({
+vi.doMock('../options/controllers/theme-controller.js', () => ({
   setupThemeListener: mockSetupThemeListener,
 }));
 
-jest.unstable_mockModule('../options/controllers/token-controller.js', () => ({
+vi.doMock('../options/controllers/token-controller.js', () => ({
   applyStoredConnection: mockApplyStoredConnection,
-  cancelSignIn: jest.fn(),
+  cancelSignIn: vi.fn(),
   clearToken: mockClearToken,
   connectGitHub: mockConnectGitHub,
-  isSigningIn: jest.fn(() => false),
-  updatePrivateReposHelp: jest.fn(),
+  isSigningIn: vi.fn(() => false),
+  updatePrivateReposHelp: vi.fn(),
 }));
 
-jest.unstable_mockModule('../options/controllers/repository-controller.js', () => ({
+vi.doMock('../options/controllers/repository-controller.js', () => ({
   toggleMuteRepo: mockToggleMuteRepo,
   togglePinRepo: mockTogglePinRepo,
 }));
 
-jest.unstable_mockModule('../options/controllers/import-controller.js', () => ({
+vi.doMock('../options/controllers/import-controller.js', () => ({
   openImportModal: mockOpenImportModal,
   closeImportModal: mockCloseImportModal,
   filterImportRepos: mockFilterImportRepos,
@@ -90,23 +90,23 @@ jest.unstable_mockModule('../options/controllers/import-controller.js', () => ({
   updateSelectedCount: mockUpdateSelectedCount,
 }));
 
-jest.unstable_mockModule('../options/controllers/export-import-controller.js', () => ({
+vi.doMock('../options/controllers/export-import-controller.js', () => ({
   exportSettings: mockExportSettings,
   handleImportFile: mockHandleImportFile,
 }));
 
-jest.unstable_mockModule('../options/controllers/snooze-controller.js', () => ({
+vi.doMock('../options/controllers/snooze-controller.js', () => ({
   renderSnoozedRepos: mockRenderSnoozedRepos,
 }));
 
-jest.unstable_mockModule('../options/views/repository-list-view.js', () => ({
+vi.doMock('../options/views/repository-list-view.js', () => ({
   renderRepoList: mockRenderRepoList,
 }));
 
 const { loadSettings, setupEventListeners, setupTabNavigation, state } =
   await import('../options/options.js');
 
-const optionsStyles = readFileSync(new URL('../options/options.css', import.meta.url), 'utf8');
+const optionsStyles = readFileSync('options/options.css', 'utf8');
 
 function renderOptionsDom() {
   document.body.innerHTML = `
@@ -206,8 +206,8 @@ async function fireOptionsLoad() {
 }
 
 beforeEach(() => {
-  jest.useFakeTimers();
-  jest.clearAllMocks();
+  vi.useFakeTimers();
+  vi.clearAllMocks();
   localStorage.clear();
   history.replaceState(null, '', '/options/options.html');
   renderOptionsDom();
@@ -251,12 +251,12 @@ beforeEach(() => {
   mockGetAccessToken.mockResolvedValue('token');
   mockGetLocalItem.mockResolvedValue(null);
   chrome.runtime.sendMessage.mockResolvedValue({});
-  chrome.runtime.getURL = jest.fn((path) => path);
-  chrome.runtime.getManifest = jest.fn(() => ({ version: '1.2.3' }));
-  chrome.storage.sync.get = jest.fn().mockResolvedValue({ snoozedRepos: [] });
+  chrome.runtime.getURL = vi.fn((path) => path);
+  chrome.runtime.getManifest = vi.fn(() => ({ version: '1.2.3' }));
+  chrome.storage.sync.get = vi.fn().mockResolvedValue({ snoozedRepos: [] });
   chrome.storage.onChanged = {
-    addListener: jest.fn(),
-    removeListener: jest.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
   };
   fetch.mockImplementation(async (url) => {
     if (url === 'CHANGELOG.md') {
@@ -290,11 +290,11 @@ beforeEach(() => {
 describe('options interactions', () => {
   test('focuses the repository input when showAdd is present on page load', async () => {
     const repoInput = document.getElementById('repoInput');
-    repoInput.focus = jest.fn();
+    repoInput.focus = vi.fn();
     history.replaceState(null, '', '/options/options.html?showAdd=true');
 
     await fireOptionsLoad();
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
 
     expect(toastInstance.init).toHaveBeenCalled();
     expect(mockSetupThemeListener).toHaveBeenCalled();
@@ -315,14 +315,14 @@ describe('options interactions', () => {
     }));
 
     await fireOptionsLoad();
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
 
     expect(document.querySelector('.changelog-footer a').getAttribute('href')).toBe(expectedUrl);
   });
 
   test('reads the sign-in again when the saved one changes', async () => {
     await fireOptionsLoad();
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
     mockGetAuthSession.mockResolvedValue({ accessToken: 'token', username: 'octocat', scopes: ['repo'] });
 
     const changes = { githubAuthSession: { newValue: { iv: 'aXY=', data: 'ZGF0YQ==' } } };
@@ -335,7 +335,7 @@ describe('options interactions', () => {
 
   test('supports keyboard tab navigation and persists the selected tab', () => {
     const buttons = document.querySelectorAll('.tab-button');
-    buttons[1].focus = jest.fn();
+    buttons[1].focus = vi.fn();
 
     setupTabNavigation();
     buttons[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -374,7 +374,7 @@ describe('options interactions', () => {
   test('search, hide-pinned, and modal close interactions update local state and controller calls', () => {
     const repoSearch = document.getElementById('repoSearch');
     const repoSearchClear = document.getElementById('repoSearchClear');
-    repoSearch.focus = jest.fn();
+    repoSearch.focus = vi.fn();
 
     setupEventListeners();
 
@@ -463,7 +463,7 @@ describe('options interactions', () => {
     });
 
     await fireOptionsLoad();
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
 
     expect(document.getElementById('versionInfo').textContent).toContain('v1.2.3');
   });
@@ -506,7 +506,7 @@ describe('options interactions', () => {
 
     setupEventListeners();
     document.getElementById('togglePopularReposBtn').click();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(searchCalls()).toHaveLength(1);
     expect(document.getElementById('popularReposList').innerHTML).toContain('microsoft/vscode');

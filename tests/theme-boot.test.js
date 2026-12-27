@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { applyColorTheme, applyTheme } from '../shared/utils.js';
 
 async function loadThemeBootModule() {
-  jest.resetModules();
-  return import(`../shared/theme-boot.js?test=${Date.now()}-${Math.random()}`);
+  vi.resetModules();
+  return import('../shared/theme-boot.js');
 }
 
 describe('theme boot', () => {
@@ -15,16 +15,16 @@ describe('theme boot', () => {
     document.body.removeAttribute('data-color-theme');
     localStorage.clear();
 
-    window.matchMedia = jest.fn().mockReturnValue({
+    window.matchMedia = vi.fn().mockReturnValue({
       matches: false,
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     });
 
     global.chrome = {
       storage: {
         sync: {
-          get: jest.fn((keys, callback) => {
+          get: vi.fn((keys, callback) => {
             callback({
               theme: 'dark',
               colorTheme: 'graphite',
@@ -68,7 +68,7 @@ describe('theme boot', () => {
   });
 
   test('keeps a theme picked after load when the system color scheme changes', async () => {
-    const systemScheme = { matches: true, addEventListener: jest.fn() };
+    const systemScheme = { matches: true, addEventListener: vi.fn() };
     window.matchMedia.mockReturnValue(systemScheme);
     chrome.storage.sync.get.mockImplementation((keys, callback) => {
       callback({ theme: 'system', colorTheme: 'polar' });
@@ -88,7 +88,7 @@ describe('theme boot', () => {
   });
 
   test('follows the system color scheme when the system theme is picked after load', async () => {
-    const systemScheme = { matches: true, addEventListener: jest.fn() };
+    const systemScheme = { matches: true, addEventListener: vi.fn() };
     window.matchMedia.mockReturnValue(systemScheme);
 
     await loadThemeBootModule();

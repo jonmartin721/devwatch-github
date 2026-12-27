@@ -2,7 +2,7 @@
  * Tests for options/controllers/theme-controller.js
  */
 
-import { jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { setupThemeListener } from '../options/controllers/theme-controller.js';
 
 describe('options theme-controller', () => {
@@ -14,13 +14,13 @@ describe('options theme-controller', () => {
     mockListener = null;
     mockMatchMedia = {
       matches: false,
-      addEventListener: jest.fn((event, listener) => {
+      addEventListener: vi.fn((event, listener) => {
         mockListener = listener;
       }),
-      removeEventListener: jest.fn(),
+      removeEventListener: vi.fn(),
     };
 
-    window.matchMedia = jest.fn(() => mockMatchMedia);
+    window.matchMedia = vi.fn(() => mockMatchMedia);
 
     // Mock chrome storage
     chrome.storage.sync.get.mockImplementation((keys, callback) => {
@@ -28,16 +28,16 @@ describe('options theme-controller', () => {
     });
   });
 
-  test('should set up matchMedia listener for theme changes', () => {
+  test('sets up matchMedia listener for theme changes', () => {
     setupThemeListener();
 
     expect(window.matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
     expect(mockMatchMedia.addEventListener).toHaveBeenCalledWith('change', expect.any(Function));
   });
 
-  test('should apply theme when system theme changes and theme is set to system', async () => {
+  test('applies theme when system theme changes and theme is set to system', async () => {
     // Mock applyTheme (it's imported in the module)
-    const _applyThemeSpy = jest.fn();
+    const _applyThemeSpy = vi.fn();
 
     setupThemeListener();
 
@@ -56,7 +56,7 @@ describe('options theme-controller', () => {
     expect(chrome.storage.sync.get).toHaveBeenCalled();
   });
 
-  test('should not apply theme when theme is not set to system', async () => {
+  test('does not apply theme when theme is not set to system', async () => {
     setupThemeListener();
 
     // Mock storage to return 'light'

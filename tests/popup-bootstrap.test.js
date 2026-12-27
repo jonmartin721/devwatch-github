@@ -1,39 +1,39 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockApplyTheme = jest.fn();
-const mockApplyColorTheme = jest.fn();
-const mockGetSyncItem = jest.fn();
-const mockGetWatchedRepos = jest.fn();
-const mockNeedsReconnectNotice = jest.fn();
-const mockDismissReconnectNotice = jest.fn();
-const mockShowError = jest.fn();
-const mockShowOfflineStatus = jest.fn();
-const mockSetupOfflineListeners = jest.fn();
-const mockStateManagerInitialize = jest.fn();
-const mockSetState = jest.fn();
-const mockUseState = jest.fn();
-const mockSubscribe = jest.fn();
-const mockRendererCtor = jest.fn();
-const mockOnboardingIsInOnboarding = jest.fn();
-const mockOnboardingComplete = jest.fn();
-const mockLoadActivitiesController = jest.fn();
-const mockHandleRefreshController = jest.fn();
-const mockClearArchiveController = jest.fn();
-const mockToggleRepoCollapseController = jest.fn();
-const mockTogglePinRepoController = jest.fn();
-const mockSnoozeRepoController = jest.fn();
-const mockSnoozeRepoWithAnimationController = jest.fn();
-const mockMarkAsReadWithAnimation = jest.fn();
-const mockMarkRepoAsRead = jest.fn();
-const mockHandleMarkAllReadController = jest.fn();
-const mockHandleCollapseAllController = jest.fn();
-const mockSetupKeyboardNavigationController = jest.fn();
-const mockUpdateFilterButtonAria = jest.fn();
-const mockRenderActivitiesView = jest.fn();
-const mockShowOnboarding = jest.fn();
-const mockExitOnboarding = jest.fn();
-const mockToggleDarkMode = jest.fn();
-const mockUpdateDarkModeLabel = jest.fn();
+const mockApplyTheme = vi.fn();
+const mockApplyColorTheme = vi.fn();
+const mockGetSyncItem = vi.fn();
+const mockGetWatchedRepos = vi.fn();
+const mockNeedsReconnectNotice = vi.fn();
+const mockDismissReconnectNotice = vi.fn();
+const mockShowError = vi.fn();
+const mockShowOfflineStatus = vi.fn();
+const mockSetupOfflineListeners = vi.fn();
+const mockStateManagerInitialize = vi.fn();
+const mockSetState = vi.fn();
+const mockUseState = vi.fn();
+const mockSubscribe = vi.fn();
+const mockRendererCtor = vi.fn();
+const mockOnboardingIsInOnboarding = vi.fn();
+const mockOnboardingComplete = vi.fn();
+const mockLoadActivitiesController = vi.fn();
+const mockHandleRefreshController = vi.fn();
+const mockClearArchiveController = vi.fn();
+const mockToggleRepoCollapseController = vi.fn();
+const mockTogglePinRepoController = vi.fn();
+const mockSnoozeRepoController = vi.fn();
+const mockSnoozeRepoWithAnimationController = vi.fn();
+const mockMarkAsReadWithAnimation = vi.fn();
+const mockMarkRepoAsRead = vi.fn();
+const mockHandleMarkAllReadController = vi.fn();
+const mockHandleCollapseAllController = vi.fn();
+const mockSetupKeyboardNavigationController = vi.fn();
+const mockUpdateFilterButtonAria = vi.fn();
+const mockRenderActivitiesView = vi.fn();
+const mockShowOnboarding = vi.fn();
+const mockExitOnboarding = vi.fn();
+const mockToggleDarkMode = vi.fn();
+const mockUpdateDarkModeLabel = vi.fn();
 
 let subscribedCallback = null;
 
@@ -47,40 +47,40 @@ const popupState = {
   pinnedRepos: [],
 };
 
-jest.unstable_mockModule('../shared/utils.js', () => ({
+vi.doMock('../shared/utils.js', () => ({
   applyTheme: mockApplyTheme,
   applyColorTheme: mockApplyColorTheme,
   DEFAULT_THEME: 'dark',
 }));
 
-jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
+vi.doMock('../shared/storage-helpers.js', () => ({
   dismissReconnectNotice: mockDismissReconnectNotice,
   getSyncItem: mockGetSyncItem,
   getWatchedRepos: mockGetWatchedRepos,
   needsReconnectNotice: mockNeedsReconnectNotice,
 }));
 
-jest.unstable_mockModule('../shared/error-handler.js', () => ({
+vi.doMock('../shared/error-handler.js', () => ({
   showError: mockShowError,
 }));
 
-jest.unstable_mockModule('../shared/offline-manager.js', () => ({
+vi.doMock('../shared/offline-manager.js', () => ({
   showOfflineStatus: mockShowOfflineStatus,
   setupOfflineListeners: mockSetupOfflineListeners,
 }));
 
-jest.unstable_mockModule('../shared/state-manager.js', () => ({
+vi.doMock('../shared/state-manager.js', () => ({
   stateManager: {
     initialize: mockStateManagerInitialize,
-    getFilteredActivities: jest.fn(() => []),
-    getFilterCounts: jest.fn(() => ({ all: 0, pr: 0, issue: 0, release: 0 })),
+    getFilteredActivities: vi.fn(() => []),
+    getFilterCounts: vi.fn(() => ({ all: 0, pr: 0, issue: 0, release: 0 })),
   },
   useState: mockUseState,
   setState: mockSetState,
   subscribe: mockSubscribe,
 }));
 
-jest.unstable_mockModule('../popup/views/activity-list-renderer.js', () => ({
+vi.doMock('../popup/views/activity-list-renderer.js', () => ({
   ActivityListRenderer: class {
     constructor(element) {
       this.element = element;
@@ -89,7 +89,7 @@ jest.unstable_mockModule('../popup/views/activity-list-renderer.js', () => ({
   },
 }));
 
-jest.unstable_mockModule('../shared/onboarding.js', () => ({
+vi.doMock('../shared/onboarding.js', () => ({
   OnboardingManager: class {
     async isInOnboarding() {
       return mockOnboardingIsInOnboarding();
@@ -101,12 +101,12 @@ jest.unstable_mockModule('../shared/onboarding.js', () => ({
   },
 }));
 
-jest.unstable_mockModule('../popup/controllers/activity-controller.js', () => ({
+vi.doMock('../popup/controllers/activity-controller.js', () => ({
   loadActivities: mockLoadActivitiesController,
   handleRefresh: mockHandleRefreshController,
 }));
 
-jest.unstable_mockModule('../popup/controllers/repository-controller.js', () => ({
+vi.doMock('../popup/controllers/repository-controller.js', () => ({
   clearArchive: mockClearArchiveController,
   toggleRepoCollapse: mockToggleRepoCollapseController,
   togglePinRepo: mockTogglePinRepoController,
@@ -118,21 +118,21 @@ jest.unstable_mockModule('../popup/controllers/repository-controller.js', () => 
   handleCollapseAll: mockHandleCollapseAllController,
 }));
 
-jest.unstable_mockModule('../popup/controllers/keyboard-controller.js', () => ({
+vi.doMock('../popup/controllers/keyboard-controller.js', () => ({
   setupKeyboardNavigation: mockSetupKeyboardNavigationController,
   updateFilterButtonAria: mockUpdateFilterButtonAria,
 }));
 
-jest.unstable_mockModule('../popup/views/activity-list-view.js', () => ({
+vi.doMock('../popup/views/activity-list-view.js', () => ({
   renderActivities: mockRenderActivitiesView,
 }));
 
-jest.unstable_mockModule('../popup/views/onboarding-view.js', () => ({
+vi.doMock('../popup/views/onboarding-view.js', () => ({
   showOnboarding: mockShowOnboarding,
   exitOnboarding: mockExitOnboarding,
 }));
 
-jest.unstable_mockModule('../popup/controllers/theme-controller.js', () => ({
+vi.doMock('../popup/controllers/theme-controller.js', () => ({
   toggleDarkMode: mockToggleDarkMode,
   updateDarkModeLabel: mockUpdateDarkModeLabel,
 }));
@@ -164,9 +164,9 @@ async function firePopupLoad() {
 }
 
 beforeEach(async () => {
-  jest.useFakeTimers();
-  jest.clearAllMocks();
-  jest.resetModules();
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  vi.resetModules();
   subscribedCallback = null;
   Object.assign(popupState, {
     allActivities: [],
@@ -198,7 +198,7 @@ beforeEach(async () => {
   mockUseState.mockImplementation(() => popupState);
   mockSubscribe.mockImplementation((callback) => {
     subscribedCallback = callback;
-    return jest.fn();
+    return vi.fn();
   });
   mockOnboardingIsInOnboarding.mockResolvedValue(false);
   mockOnboardingComplete.mockResolvedValue();
@@ -214,9 +214,9 @@ beforeEach(async () => {
   mockHandleMarkAllReadController.mockResolvedValue();
   mockHandleCollapseAllController.mockResolvedValue();
 
-  chrome.runtime.openOptionsPage = jest.fn();
-  chrome.tabs.create = jest.fn();
-  chrome.storage.sync.set = jest.fn((items, callback) => {
+  chrome.runtime.openOptionsPage = vi.fn();
+  chrome.tabs.create = vi.fn();
+  chrome.storage.sync.set = vi.fn((items, callback) => {
     callback?.();
     return Promise.resolve();
   });
@@ -225,7 +225,7 @@ beforeEach(async () => {
 describe('popup bootstrap integration', () => {
   test('initializes the main popup flow on DOMContentLoaded', async () => {
     await firePopupLoad();
-    await jest.advanceTimersByTimeAsync(50);
+    await vi.advanceTimersByTimeAsync(50);
 
     expect(mockStateManagerInitialize).toHaveBeenCalled();
     expect(mockRendererCtor).toHaveBeenCalledWith(document.getElementById('activityList'));
@@ -314,7 +314,7 @@ describe('popup bootstrap integration', () => {
 
     onlineCallback();
     expect(mockShowOfflineStatus).toHaveBeenCalledWith('errorMessage', false);
-    await jest.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(mockLoadActivitiesController).toHaveBeenCalledTimes(2);
   });
 });

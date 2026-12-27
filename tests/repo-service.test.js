@@ -1,13 +1,13 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockFetchGitHubRepoFromNpm = jest.fn();
-const mockValidateRepository = jest.fn();
+const mockFetchGitHubRepoFromNpm = vi.fn();
+const mockValidateRepository = vi.fn();
 
-jest.unstable_mockModule('../shared/api/npm-api.js', () => ({
+vi.doMock('../shared/api/npm-api.js', () => ({
   fetchGitHubRepoFromNpm: mockFetchGitHubRepoFromNpm,
 }));
 
-jest.unstable_mockModule('../shared/repository-validator.js', () => ({
+vi.doMock('../shared/repository-validator.js', () => ({
   validateRepository: mockValidateRepository,
 }));
 
@@ -22,8 +22,8 @@ const {
 
 describe('repo-service', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    global.fetch = jest.fn();
+    vi.clearAllMocks();
+    global.fetch = vi.fn();
   });
 
   test('normalizes owner/repo input directly', async () => {

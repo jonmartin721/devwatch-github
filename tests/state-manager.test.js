@@ -1,8 +1,8 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockGetSyncItems = jest.fn(async () => ({}));
-const mockGetLocalItems = jest.fn(async () => ({}));
-const mockGetSettings = jest.fn(async () => ({
+const mockGetSyncItems = vi.fn(async () => ({}));
+const mockGetLocalItems = vi.fn(async () => ({}));
+const mockGetSettings = vi.fn(async () => ({
   watchedRepos: [],
   mutedRepos: [],
   snoozedRepos: [],
@@ -17,14 +17,14 @@ const mockGetSettings = jest.fn(async () => ({
   markReadOnSnooze: false,
   allowUnlimitedRepos: false,
 }));
-const mockGetActivityData = jest.fn(async () => ({
+const mockGetActivityData = vi.fn(async () => ({
   activities: [],
   readItems: [],
   collapsedRepos: [],
 }));
-const mockGetWatchedRepos = jest.fn(async () => []);
-const mockSetWatchedRepos = jest.fn(async () => {});
-const mockGetExcludedRepos = jest.fn((mutedRepos = [], snoozedRepos = []) => {
+const mockGetWatchedRepos = vi.fn(async () => []);
+const mockSetWatchedRepos = vi.fn(async () => {});
+const mockGetExcludedRepos = vi.fn((mutedRepos = [], snoozedRepos = []) => {
   const now = Date.now();
   return new Set([
     ...mutedRepos,
@@ -36,12 +36,12 @@ const mockGetExcludedRepos = jest.fn((mutedRepos = [], snoozedRepos = []) => {
 global.chrome = {
   storage: {
     sync: {
-      get: jest.fn((keys, callback) => callback({})),
-      set: jest.fn((items, callback) => callback()),
+      get: vi.fn((keys, callback) => callback({})),
+      set: vi.fn((items, callback) => callback()),
     },
     local: {
-      get: jest.fn((keys, callback) => callback({})),
-      set: jest.fn((items, callback) => callback()),
+      get: vi.fn((keys, callback) => callback({})),
+      set: vi.fn((items, callback) => callback()),
     },
   },
   runtime: {
@@ -50,7 +50,7 @@ global.chrome = {
 };
 
 // Mock storage helpers
-jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
+vi.doMock('../shared/storage-helpers.js', () => ({
   getSyncItems: mockGetSyncItems,
   getLocalItems: mockGetLocalItems,
   getSettings: mockGetSettings,
@@ -96,7 +96,7 @@ const { stateManager } = await import('../shared/state-manager.js');
 
 describe('state-manager', () => {
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     chrome.storage.sync.set.mockImplementation((items, callback) => callback());
     chrome.storage.local.set.mockImplementation((items, callback) => callback());
     chrome.runtime.lastError = null;
@@ -286,7 +286,7 @@ describe('state-manager', () => {
     });
 
     test('calls callback on state change', () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       stateManager.subscribe(callback);
 
       stateManager.setState({ searchQuery: 'test' });
@@ -295,7 +295,7 @@ describe('state-manager', () => {
     });
 
     test('only calls callback for watched keys', () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       stateManager.subscribe(callback, ['searchQuery']);
 
       stateManager.setState({ currentFilter: 'pr' });
@@ -306,7 +306,7 @@ describe('state-manager', () => {
     });
 
     test('unsubscribe removes callback', () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       const unsubscribe = stateManager.subscribe(callback);
 
       unsubscribe();
@@ -317,10 +317,10 @@ describe('state-manager', () => {
 
     test('handles callback errors gracefully', () => {
       allowUnexpectedConsole('error');
-      const errorCallback = jest.fn(() => {
+      const errorCallback = vi.fn(() => {
         throw new Error('Test error');
       });
-      const goodCallback = jest.fn();
+      const goodCallback = vi.fn();
 
       stateManager.subscribe(errorCallback);
       stateManager.subscribe(goodCallback);
@@ -409,7 +409,7 @@ describe('state-manager', () => {
     });
 
     test('skips subscriber notifications when notify is false', () => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       stateManager.subscribe(callback);
 
       stateManager.setState({ searchQuery: 'silent' }, { notify: false });

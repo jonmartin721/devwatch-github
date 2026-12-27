@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+import { vi } from 'vitest';
 
 /**
  * An in-memory chrome.storage that keeps what is saved, tells listeners about
@@ -43,7 +43,7 @@ function createArea(areaName, initialItems, notify) {
     /** What is stored now */
     read: () => clone(items),
 
-    get: jest.fn((keys, callback) =>
+    get: vi.fn((keys, callback) =>
       respond(callback, () => {
         if (keys === null || keys === undefined) return clone(items);
         const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
@@ -52,7 +52,7 @@ function createArea(areaName, initialItems, notify) {
         );
       })
     ),
-    set: jest.fn((newItems, callback) =>
+    set: vi.fn((newItems, callback) =>
       respond(callback, () => {
         area.onSet?.(newItems);
         const changes = {};
@@ -63,7 +63,7 @@ function createArea(areaName, initialItems, notify) {
         notify(changes, areaName);
       })
     ),
-    remove: jest.fn((keys, callback) =>
+    remove: vi.fn((keys, callback) =>
       respond(callback, () => {
         const changes = {};
         [keys]
@@ -76,7 +76,7 @@ function createArea(areaName, initialItems, notify) {
         notify(changes, areaName);
       })
     ),
-    clear: jest.fn((callback) =>
+    clear: vi.fn((callback) =>
       respond(callback, () => {
         const changes = Object.fromEntries(
           Object.entries(items).map(([name, oldValue]) => [name, { oldValue }])
@@ -110,8 +110,8 @@ export function useFakeStorage({ local = {}, sync = {} } = {}) {
     sync: createArea('sync', sync, notify),
     session: createArea('session', {}, notify),
     onChanged: {
-      addListener: jest.fn((listener) => listeners.add(listener)),
-      removeListener: jest.fn((listener) => listeners.delete(listener)),
+      addListener: vi.fn((listener) => listeners.add(listener)),
+      removeListener: vi.fn((listener) => listeners.delete(listener)),
     },
   };
 

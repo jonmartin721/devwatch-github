@@ -2,7 +2,7 @@
  * Error handling tests
  */
 
-import { jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { classifyError, getUserFriendlyError, showError, clearError } from '../shared/error-handler.js';
 
 // Mock DOM
@@ -13,18 +13,18 @@ document.body.innerHTML = `
 
 describe('Error Handler', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     clearError('errorMessage');
     clearError('statusMessage');
   });
 
   describe('classifyError', () => {
-    it('should classify authentication errors', () => {
+    test('classifies authentication errors', () => {
       expect(classifyError(new Error('Invalid token'))).toBe('auth');
       expect(classifyError('unauthorized', { status: 401 })).toBe('auth');
     });
 
-    it('should classify rate limit errors', () => {
+    test('classifies rate limit errors', () => {
       expect(classifyError(new Error('rate limit exceeded'))).toBe('rate_limit');
       expect(
         classifyError(
@@ -34,39 +34,39 @@ describe('Error Handler', () => {
       expect(classifyError('API rate limit', { status: 429 })).toBe('rate_limit');
     });
 
-    it('should classify network errors', () => {
+    test('classifies network errors', () => {
       expect(classifyError(new Error('fetch failed'))).toBe('network');
       expect(classifyError(new Error('network error'))).toBe('network');
     });
 
-    it('should classify not found errors', () => {
+    test('classifies not found errors', () => {
       expect(classifyError(new Error('not found'))).toBe('not_found');
       expect(classifyError('Repository not found', { status: 404 })).toBe('not_found');
     });
 
-    it('should classify permission errors', () => {
+    test('classifies permission errors', () => {
       expect(classifyError(new Error('permission denied'))).toBe('permission');
       expect(classifyError('Access denied', { status: 403 })).toBe('permission');
     });
 
-    it('should classify validation errors', () => {
+    test('classifies validation errors', () => {
       expect(classifyError(new Error('validation failed'))).toBe('validation');
       expect(classifyError('Invalid input', { status: 422 })).toBe('validation');
     });
 
-    it('should classify storage errors', () => {
+    test('classifies storage errors', () => {
       expect(classifyError(new Error('storage quota exceeded'))).toBe('storage');
       expect(classifyError(new Error('quota exceeded'))).toBe('storage');
     });
 
-    it('should classify unknown errors', () => {
+    test('classifies unknown errors', () => {
       expect(classifyError(new Error('random error'))).toBe('unknown');
       expect(classifyError('some weird error')).toBe('unknown');
     });
   });
 
   describe('getUserFriendlyError', () => {
-    it('should return user-friendly authentication error', () => {
+    test('returns user-friendly authentication error', () => {
       const error = getUserFriendlyError(new Error('Invalid token'));
 
       expect(error.type).toBe('auth');
@@ -74,7 +74,7 @@ describe('Error Handler', () => {
       expect(error.message).toContain('expired or was revoked');
     });
 
-    it('should return user-friendly network error', () => {
+    test('returns user-friendly network error', () => {
       const error = getUserFriendlyError(new Error('fetch failed'));
 
       expect(error.type).toBe('network');
@@ -82,13 +82,13 @@ describe('Error Handler', () => {
       expect(error.message).toContain('internet connection');
     });
 
-    it('should include repository context when provided', () => {
+    test('includes repository context when provided', () => {
       const error = getUserFriendlyError(new Error('not found'), null, { repo: 'facebook/react' });
 
       expect(error.message).toContain("repository 'facebook/react'");
     });
 
-    it('should include action context when provided', () => {
+    test('includes action context when provided', () => {
       const error = getUserFriendlyError(new Error('rate limit exceeded'), null, {
         action: 'refresh activities',
       });
@@ -96,11 +96,11 @@ describe('Error Handler', () => {
       expect(error.message).toContain('Failed to refresh activities');
     });
 
-    it('should include rate limit reset time when available', () => {
+    test('includes rate limit reset time when available', () => {
       const futureTime = Math.floor(Date.now() / 1000) + 300; // 5 minutes from now
       const mockResponse = {
         headers: {
-          get: jest.fn((header) => {
+          get: vi.fn((header) => {
             if (header === 'X-RateLimit-Reset') return futureTime.toString();
             return null;
           }),
@@ -112,7 +112,7 @@ describe('Error Handler', () => {
       expect(error.message).toContain('approximately 5 minutes');
     });
 
-    it('should preserve technical error details', () => {
+    test('preserves technical error details', () => {
       const originalError = new Error('Technical details here');
       const error = getUserFriendlyError(originalError);
 
@@ -122,14 +122,14 @@ describe('Error Handler', () => {
 
   describe('showError', () => {
     beforeEach(() => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
-    it('should display error message in element', () => {
+    test('displays error message in element', () => {
       allowUnexpectedConsole('error');
       const error = new Error('Test error');
       showError('errorMessage', error);
@@ -143,7 +143,7 @@ describe('Error Handler', () => {
       expect(element.innerHTML).toContain('aria-live="assertive"');
     });
 
-    it('should auto-hide after duration', () => {
+    test('auto-hides after duration', () => {
       allowUnexpectedConsole('error');
       const error = new Error('Test error');
       showError('errorMessage', error, null, {}, 1000);
@@ -151,11 +151,11 @@ describe('Error Handler', () => {
       const element = document.getElementById('errorMessage');
       expect(element.classList.contains('hidden')).toBe(false);
 
-      jest.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
       expect(element.classList.contains('hidden')).toBe(true);
     });
 
-    it('should not auto-hide if duration is 0', () => {
+    test('does not auto-hide if duration is 0', () => {
       allowUnexpectedConsole('error');
       const error = new Error('Test error');
       showError('errorMessage', error, null, {}, 0);
@@ -163,11 +163,11 @@ describe('Error Handler', () => {
       const element = document.getElementById('errorMessage');
       expect(element.classList.contains('hidden')).toBe(false);
 
-      jest.advanceTimersByTime(10000);
+      vi.advanceTimersByTime(10000);
       expect(element.classList.contains('hidden')).toBe(false);
     });
 
-    it('should include dismiss button', () => {
+    test('includes dismiss button', () => {
       allowUnexpectedConsole('error');
       const error = new Error('Invalid token');
       showError('errorMessage', error);
@@ -178,7 +178,7 @@ describe('Error Handler', () => {
       expect(element.innerHTML).toContain('error-actions');
     });
 
-    it('should log technical details', () => {
+    test('logs technical details', () => {
       allowUnexpectedConsole('error');
       const error = new Error('Technical details');
       showError('errorMessage', error);
@@ -186,7 +186,7 @@ describe('Error Handler', () => {
       expect(console.error).toHaveBeenCalledWith('[Error Details]', 'Technical details');
     });
 
-    it('should handle missing element gracefully', () => {
+    test('handles missing element', () => {
       expect(() => {
         showError('nonexistent', new Error('test'));
       }).not.toThrow();
@@ -194,7 +194,7 @@ describe('Error Handler', () => {
   });
 
   describe('clearError', () => {
-    it('should clear error message', () => {
+    test('clears error message', () => {
       allowUnexpectedConsole('error');
       // First show an error
       showError('errorMessage', new Error('test'));
@@ -210,7 +210,7 @@ describe('Error Handler', () => {
       expect(element).not.toHaveAttribute('aria-live');
     });
 
-    it('should handle missing element gracefully', () => {
+    test('handles missing element', () => {
       expect(() => {
         clearError('nonexistent');
       }).not.toThrow();

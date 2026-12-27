@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from '@jest/globals';
+import { describe, test, expect, beforeEach } from 'vitest';
 
 import { ActivityListRenderer } from '../popup/views/activity-list-renderer.js';
 

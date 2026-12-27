@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 import '../background.js';
 import { useFakeStorage } from './fake-storage.js';
@@ -41,7 +41,7 @@ async function openPopup({ local = {}, sync = {} } = {}) {
   });
   storage.onChanged.addListener(onStorageChanged);
   document.documentElement.innerHTML = popupHtml.replace(/<!DOCTYPE html>/, '');
-  jest.resetModules();
+  vi.resetModules();
   const { initializePopup } = await import('../popup/popup.js');
   await initializePopup();
   await waitFor(() => expect(document.querySelector('.activity-title')).not.toBeNull());

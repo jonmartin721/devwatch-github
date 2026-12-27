@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
 import { renderSnoozedRepos, unsnoozeRepo } from '../options/controllers/snooze-controller.js';
 import { NotificationManager } from '../shared/ui/notification-manager.js';
@@ -9,8 +9,8 @@ const notifications = NotificationManager.getInstance();
 describe('Snooze Controller', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="snoozedReposList"></div>';
-    jest.spyOn(notifications, 'info').mockImplementation(() => {});
-    jest.spyOn(notifications, 'error').mockImplementation(() => {});
+    vi.spyOn(notifications, 'info').mockImplementation(() => {});
+    vi.spyOn(notifications, 'error').mockImplementation(() => {});
   });
 
   test('renderSnoozedRepos shows empty state', () => {

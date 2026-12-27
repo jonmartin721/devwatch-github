@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { stateManager, useState } from '../shared/state-manager.js';
 import {
@@ -42,7 +42,7 @@ describe('popup feed', () => {
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     navigator.onLine = true;
   });
 
@@ -70,7 +70,7 @@ describe('popup feed', () => {
         await start({ local: local(), sync: sync() });
         const before = storage.local.read();
         navigator.onLine = onLine;
-        const render = jest.fn();
+        const render = vi.fn();
         await loadActivities(render);
 
         expect(render).toHaveBeenCalled();
@@ -84,9 +84,9 @@ describe('popup feed', () => {
 
     test('shows a repository again after its snooze', async () => {
       await start({ local: local(), sync: sync() });
-      await loadActivities(jest.fn());
+      await loadActivities(vi.fn());
       await storage.sync.set({ snoozedRepos: [] });
-      await loadActivities(jest.fn());
+      await loadActivities(vi.fn());
 
       expect(stateManager.getFilteredActivities().map(({ id }) => id)).toEqual(['snoozed', 'shown']);
     });
@@ -94,7 +94,7 @@ describe('popup feed', () => {
     test('says that it is offline, without an old error on top', async () => {
       await start({ local: { ...local(), lastError: { message: 'old', timestamp: Date.now() } } });
       navigator.onLine = false;
-      await loadActivities(jest.fn());
+      await loadActivities(vi.fn());
 
       expect(byId('errorMessage').textContent).toContain("You're offline");
     });
@@ -104,7 +104,7 @@ describe('popup feed', () => {
       await start({
         local: { ...local(), lastError: { message: 'GitHub rate limit exceeded.', timestamp: Date.now() } },
       });
-      await loadActivities(jest.fn());
+      await loadActivities(vi.fn());
 
       expect(byId('errorMessage').classList.contains('hidden')).toBe(false);
       expect(byId('errorMessage').textContent).not.toBe('');
@@ -114,10 +114,10 @@ describe('popup feed', () => {
 
     test('keeps the feed on screen while it refreshes', async () => {
       byId('activityList').innerHTML = '<div>Existing feed</div>';
-      await loadActivities(jest.fn(), { skipLoadingIndicator: true });
+      await loadActivities(vi.fn(), { skipLoadingIndicator: true });
       expect(byId('activityList').innerHTML).toBe('<div>Existing feed</div>');
 
-      const loading = loadActivities(jest.fn());
+      const loading = loadActivities(vi.fn());
       expect(byId('activityList').textContent).toBe('Loading...');
       await loading;
     });
@@ -125,7 +125,7 @@ describe('popup feed', () => {
     test('says so when the feed cannot be read', async () => {
       allowUnexpectedConsole('error');
       storage.local.get.mockRejectedValueOnce(new Error('disk error'));
-      await loadActivities(jest.fn());
+      await loadActivities(vi.fn());
 
       expect(byId('activityList').textContent).toBe('Unable to load activities');
       expect(byId('errorMessage').textContent).not.toBe('');
@@ -134,31 +134,31 @@ describe('popup feed', () => {
 
   describe('refreshing', () => {
     test('checks GitHub, then reloads and stops spinning', async () => {
-      jest.useFakeTimers();
-      const load = jest.fn().mockResolvedValue();
+      vi.useFakeTimers();
+      const load = vi.fn().mockResolvedValue();
       const refresh = handleRefresh(load);
       expect(byId('refreshBtn').disabled).toBe(true);
 
-      await jest.advanceTimersByTimeAsync(499);
+      await vi.advanceTimersByTimeAsync(499);
       expect(byId('refreshBtn').classList.contains('spinning')).toBe(true);
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
       await refresh;
 
       expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'checkNow' });
       expect(load).toHaveBeenCalledWith({ skipLoadingIndicator: true });
       expect(byId('refreshBtn').disabled).toBe(false);
       expect(byId('refreshBtn').className).toBe('refresh-complete');
-      await jest.advanceTimersByTimeAsync(400);
+      await vi.advanceTimersByTimeAsync(400);
       expect(byId('refreshBtn').className).toBe('');
     });
 
     test('says so and restores the button when it fails', async () => {
       allowUnexpectedConsole('error');
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       chrome.runtime.sendMessage.mockRejectedValue(new Error('refresh failed'));
-      const load = jest.fn();
+      const load = vi.fn();
       const refresh = handleRefresh(load);
-      await jest.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(500);
       await refresh;
 
       expect(load).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe('popup feed', () => {
     test('does not ask GitHub while offline', async () => {
       allowUnexpectedConsole('error');
       navigator.onLine = false;
-      await handleRefresh(jest.fn());
+      await handleRefresh(vi.fn());
 
       expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
       expect(byId('errorMessage').textContent).not.toBe('');

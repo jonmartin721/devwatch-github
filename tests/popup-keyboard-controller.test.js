@@ -1,4 +1,4 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { setupKeyboardNavigation, updateFilterButtonAria } from '../popup/controllers/keyboard-controller.js';
 
 describe('Keyboard Controller', () => {
@@ -13,9 +13,9 @@ describe('Keyboard Controller', () => {
 
   describe('setupKeyboardNavigation', () => {
     test('handles "r" key for refresh', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
@@ -26,9 +26,9 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles "s" key for search toggle', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
@@ -39,9 +39,9 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles "a" key for archive toggle', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
@@ -52,9 +52,9 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles Escape key to close search', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
       const searchBox = document.getElementById('searchBox');
       searchBox.classList.remove('hidden');
 
@@ -67,9 +67,9 @@ describe('Keyboard Controller', () => {
     });
 
     test('ignores shortcuts when in input fields', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
       const input = document.getElementById('searchBox');
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
@@ -82,9 +82,9 @@ describe('Keyboard Controller', () => {
     });
 
     test('ignores shortcuts with ctrl/meta modifiers', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
@@ -95,15 +95,15 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles ArrowRight on filter buttons', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
       const buttons = document.querySelectorAll('.filter-btn');
-      const clickSpy = jest.spyOn(buttons[1], 'click');
-      const focusSpy = jest.spyOn(buttons[1], 'focus');
+      const clickSpy = vi.spyOn(buttons[1], 'click');
+      const focusSpy = vi.spyOn(buttons[1], 'focus');
 
       const event = new KeyboardEvent('keydown', { key: 'ArrowRight' });
       buttons[0].dispatchEvent(event);
@@ -113,15 +113,15 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles ArrowLeft on filter buttons', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
       const buttons = document.querySelectorAll('.filter-btn');
-      const clickSpy = jest.spyOn(buttons[0], 'click');
-      const focusSpy = jest.spyOn(buttons[0], 'focus');
+      const clickSpy = vi.spyOn(buttons[0], 'click');
+      const focusSpy = vi.spyOn(buttons[0], 'focus');
 
       const event = new KeyboardEvent('keydown', { key: 'ArrowLeft' });
       buttons[1].dispatchEvent(event);
@@ -131,14 +131,14 @@ describe('Keyboard Controller', () => {
     });
 
     test('wraps around filter buttons navigation', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
       const buttons = document.querySelectorAll('.filter-btn');
-      const focusSpy = jest.spyOn(buttons[0], 'focus');
+      const focusSpy = vi.spyOn(buttons[0], 'focus');
 
       // ArrowRight on last button should wrap to first
       const event = new KeyboardEvent('keydown', { key: 'ArrowRight' });
@@ -148,14 +148,14 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles Enter key on filter buttons', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
       const buttons = document.querySelectorAll('.filter-btn');
-      const clickSpy = jest.spyOn(buttons[0], 'click');
+      const clickSpy = vi.spyOn(buttons[0], 'click');
 
       const event = new KeyboardEvent('keydown', { key: 'Enter' });
       buttons[0].dispatchEvent(event);
@@ -164,14 +164,14 @@ describe('Keyboard Controller', () => {
     });
 
     test('handles Space key on filter buttons', () => {
-      const mockRefresh = jest.fn();
-      const mockToggleSearch = jest.fn();
-      const mockToggleArchive = jest.fn();
+      const mockRefresh = vi.fn();
+      const mockToggleSearch = vi.fn();
+      const mockToggleArchive = vi.fn();
 
       setupKeyboardNavigation(mockRefresh, mockToggleSearch, mockToggleArchive);
 
       const buttons = document.querySelectorAll('.filter-btn');
-      const clickSpy = jest.spyOn(buttons[0], 'click');
+      const clickSpy = vi.spyOn(buttons[0], 'click');
 
       const event = new KeyboardEvent('keydown', { key: ' ' });
       buttons[0].dispatchEvent(event);

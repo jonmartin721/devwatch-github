@@ -1,8 +1,8 @@
-import { jest } from '@jest/globals';
+import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockCreateTab = jest.fn();
-const mockLocalGet = jest.fn((keys, callback) => callback({ githubOAuthClientId: 'Iv1.test-client-id' }));
-const mockSyncGet = jest.fn((keys, callback) => callback({}));
+const mockCreateTab = vi.fn();
+const mockLocalGet = vi.fn((keys, callback) => callback({ githubOAuthClientId: 'Iv1.test-client-id' }));
+const mockSyncGet = vi.fn((keys, callback) => callback({}));
 
 global.chrome = {
   storage: {
@@ -19,7 +19,7 @@ global.chrome = {
 };
 
 describe('running one sign-in at a time', () => {
-  it('cancelling waits for a sign-in that is already being saved', async () => {
+  test('cancelling waits for a sign-in that is already being saved', async () => {
     const { createSignInRunner } = await import('../shared/auth.js');
     const runner = createSignInRunner();
     const steps = [];
@@ -41,7 +41,7 @@ describe('running one sign-in at a time', () => {
     expect(runner.isRunning()).toBe(false);
   });
 
-  it('a new sign-in stops the one before it', async () => {
+  test('a new sign-in stops the one before it', async () => {
     const { createSignInRunner } = await import('../shared/auth.js');
     const runner = createSignInRunner();
     const signals = [];
@@ -65,15 +65,15 @@ describe('running one sign-in at a time', () => {
 
 describe('GitHub OAuth helpers', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    global.fetch = jest.fn();
+    vi.clearAllMocks();
+    global.fetch = vi.fn();
     mockLocalGet.mockImplementation((keys, callback) =>
       callback({ githubOAuthClientId: 'Iv1.test-client-id' })
     );
     mockSyncGet.mockImplementation((keys, callback) => callback({}));
   });
 
-  it('requests a GitHub device code', async () => {
+  test('requests a GitHub device code', async () => {
     const { requestGitHubDeviceCode } = await import('../shared/auth.js');
 
     global.fetch.mockResolvedValueOnce({
@@ -113,7 +113,7 @@ describe('GitHub OAuth helpers', () => {
     );
   });
 
-  it.each([
+  test.each([
     ['leaves private repositories out by default', undefined, 'read:user'],
     ['asks for private repositories when they are included', { includePrivate: true }, 'repo read:user'],
   ])('%s', async (_name, options, scope) => {
@@ -126,7 +126,7 @@ describe('GitHub OAuth helpers', () => {
     expect(body.get('scope')).toBe(scope);
   });
 
-  it.each([
+  test.each([
     [null, false],
     [{ accessToken: 'token' }, false],
     [{ accessToken: 'token', scopes: [] }, false],
@@ -139,7 +139,7 @@ describe('GitHub OAuth helpers', () => {
     expect(hasPrivateRepoAccess(session)).toBe(expected);
   });
 
-  it('uses the default client ID when no storage override exists', async () => {
+  test('uses the default client ID when no storage override exists', async () => {
     const { requestGitHubDeviceCode } = await import('../shared/auth.js');
     mockLocalGet.mockImplementation((keys, callback) => callback({}));
     mockSyncGet.mockImplementation((keys, callback) => callback({}));
@@ -168,7 +168,7 @@ describe('GitHub OAuth helpers', () => {
     );
   });
 
-  it('opens the GitHub verification page in a new tab', async () => {
+  test('opens the GitHub verification page in a new tab', async () => {
     const { openGitHubDevicePage } = await import('../shared/auth.js');
 
     openGitHubDevicePage({
@@ -181,7 +181,7 @@ describe('GitHub OAuth helpers', () => {
     });
   });
 
-  it('rejects unexpected verification URLs', async () => {
+  test('rejects unexpected verification URLs', async () => {
     const { openGitHubDevicePage } = await import('../shared/auth.js');
 
     expect(() =>
@@ -192,7 +192,7 @@ describe('GitHub OAuth helpers', () => {
     expect(mockCreateTab).not.toHaveBeenCalled();
   });
 
-  it('polls until the user approves sign-in', async () => {
+  test('polls until the user approves sign-in', async () => {
     const { pollForGitHubAccessToken } = await import('../shared/auth.js');
 
     global.fetch
@@ -234,8 +234,8 @@ describe('GitHub OAuth helpers', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('waits as long as GitHub asks when it checks too often', async () => {
-    jest.useFakeTimers();
+  test('waits as long as GitHub asks when it checks too often', async () => {
+    vi.useFakeTimers();
     try {
       const { pollForGitHubAccessToken } = await import('../shared/auth.js');
       const answers = [
@@ -249,20 +249,20 @@ describe('GitHub OAuth helpers', () => {
       }));
       const poll = pollForGitHubAccessToken({ deviceCode: 'device', expiresIn: 900, interval: 5 });
 
-      await jest.advanceTimersByTimeAsync(24000);
+      await vi.advanceTimersByTimeAsync(24000);
       expect(fetch).toHaveBeenCalledTimes(1);
-      await jest.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1000);
       expect(fetch).toHaveBeenCalledTimes(2);
-      await jest.advanceTimersByTimeAsync(29000);
+      await vi.advanceTimersByTimeAsync(29000);
       expect(fetch).toHaveBeenCalledTimes(2);
-      await jest.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(1000);
       expect((await poll).accessToken).toBe('gho_test');
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
-  it('fetches the authenticated GitHub user with bearer auth', async () => {
+  test('fetches the authenticated GitHub user with bearer auth', async () => {
     const { fetchGitHubUser } = await import('../shared/auth.js');
 
     global.fetch.mockResolvedValueOnce({

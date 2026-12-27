@@ -4,11 +4,11 @@
   "description": "Chrome extension for monitoring GitHub repository activity",
   "type": "module",
   "scripts": {
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
-    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
-    "lint": "node node_modules/eslint/bin/eslint.js .",
-    "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p jsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p jsconfig.json",
     "build": "node scripts/build.js",
     "package": "node scripts/package.js",
     "validate": "npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run build",
@@ -25,15 +25,15 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@types/chrome": "^0.1.42",
+    "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "^4.11.4",
     "eslint": "^10.3.0",
     "husky": "^9.1.7",
-    "jest": "^30.4.2",
-    "jest-axe": "^10.0.0",
-    "jest-environment-jsdom": "^30.4.1",
+    "jsdom": "^31.3.0",
     "prettier": "^3.8.3",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
