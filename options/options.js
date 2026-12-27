@@ -144,7 +144,7 @@ function setupTabNavigation() {
     });
 
     button.addEventListener('keydown', (event) => {
-      let targetIndex = null;
+      let targetIndex;
 
       switch (event.key) {
       case 'ArrowUp':
