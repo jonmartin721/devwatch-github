@@ -330,10 +330,6 @@ async function loadPopularRepos() {
   }
 }
 
-function syncTokenUiWithStoredCredential(hasStoredToken) {
-  applyStoredConnection(hasStoredToken ? { accessToken: 'stored-session' } : null);
-}
-
 function getThemeDisplayName(theme) {
   const themeNames = {
     light: 'Light Mode',
@@ -539,21 +535,11 @@ function setupEventListeners() {
   setupTabNavigation();
 
   document.getElementById('addRepoBtn').addEventListener('click', addRepo);
-  document.getElementById('connectGitHubBtn').addEventListener('click', async () => {
-    const result = await connectGitHub();
-    await refreshSidebarStatus({
-      authSession: result?.authSession ?? undefined,
-    });
-  });
+  document.getElementById('connectGitHubBtn').addEventListener('click', connectGitHub);
   document.getElementById('includePrivateRepos').addEventListener('change', async () => {
     await updatePrivateReposHelp({ isRejected: await isSignInRejected() });
   });
-  document.getElementById('clearTokenBtn').addEventListener('click', async () => {
-    const cleared = await clearToken();
-    if (cleared) {
-      await refreshSidebarStatus({ authSession: null });
-    }
-  });
+  document.getElementById('clearTokenBtn').addEventListener('click', clearToken);
 
   // Action button toggles
   const hidePinnedToggleBtn = document.getElementById('hidePinnedToggleBtn2');
@@ -896,11 +882,7 @@ async function loadSettings() {
     const authSession = await getAuthSession();
     const settings = await getSettings();
 
-    if (authSession?.accessToken) {
-      applyStoredConnection(authSession, { isRejected: await isSignInRejected() });
-    } else {
-      syncTokenUiWithStoredCredential(false);
-    }
+    applyStoredConnection(authSession, { isRejected: await isSignInRejected() });
 
     state.watchedRepos = settings.watchedRepos;
     state.mutedRepos = settings.mutedRepos;
@@ -1440,7 +1422,6 @@ export {
   removeRepo,
   cleanupRepoNotifications,
   getFilteredRepos,
-  syncTokenUiWithStoredCredential,
   clearAllData,
   resetSettings,
 };

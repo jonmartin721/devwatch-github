@@ -1,93 +1,50 @@
 import { API_CONFIG, OAUTH_CONFIG } from './config.js';
 import { isValidGitHubAuthUrl } from './security.js';
 
-function getStorageValue(area, key) {
-  return new Promise((resolve) => {
-    area.get([key], (result) => resolve(result?.[key] ?? null));
+function createSignInError(message, code) {
+  const error = /** @type {DevWatchError} */ (new Error(message));
+  error.code = code;
+  return error;
+}
+
+async function askGitHub(url, params, signal) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ client_id: OAUTH_CONFIG.CLIENT_ID, ...params }).toString(),
+    signal,
   });
-}
-
-function buildFormBody(params) {
-  const body = new URLSearchParams();
-
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
-      body.set(key, value);
-    }
-  });
-
-  return body.toString();
-}
-
-function getOAuthHeaders() {
-  return {
-    Accept: 'application/json',
-    'Content-Type': 'application/x-www-form-urlencoded',
-  };
-}
-
-async function parseOAuthResponse(response) {
   const text = await response.text();
-
-  if (!text) {
-    return {};
-  }
 
   try {
     return JSON.parse(text);
   } catch (_error) {
-    return Object.fromEntries(new URLSearchParams(text).entries());
+    // GitHub answers with a web page when it's down
+    return {};
   }
 }
 
-function createOAuthError(message, code, details = {}) {
-  const error = /** @type {DevWatchError} */ (new Error(message));
-  error.code = code;
-  Object.assign(error, details);
-  return error;
-}
-
 /** @returns {Promise<void>} */
-function waitFor(ms, signal) {
+function wait(ms, signal) {
   return new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(() => {
-      cleanup();
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
       resolve();
     }, ms);
 
-    function onAbort() {
-      cleanup();
-      reject(createOAuthError('GitHub sign-in was cancelled.', 'aborted'));
-    }
-
-    function cleanup() {
-      clearTimeout(timeoutId);
-      signal?.removeEventListener('abort', onAbort);
-    }
-
     if (signal?.aborted) {
-      cleanup();
-      reject(createOAuthError('GitHub sign-in was cancelled.', 'aborted'));
-      return;
+      stop();
+    } else {
+      signal?.addEventListener('abort', stop);
     }
-
-    signal?.addEventListener('abort', onAbort, { once: true });
   });
-}
-
-function normalizeScopes(scopeValue = '') {
-  return String(scopeValue)
-    .split(/[,\s]+/)
-    .map((scope) => scope.trim())
-    .filter(Boolean);
-}
-
-function getScopeString(includePrivate) {
-  const scopes = includePrivate
-    ? [OAUTH_CONFIG.PRIVATE_REPO_SCOPE, ...OAUTH_CONFIG.SCOPES]
-    : OAUTH_CONFIG.SCOPES;
-
-  return scopes.join(' ');
 }
 
 /**
@@ -96,68 +53,6 @@ function getScopeString(includePrivate) {
  */
 export function hasPrivateRepoAccess(authSession) {
   return Boolean(authSession?.scopes?.includes(OAUTH_CONFIG.PRIVATE_REPO_SCOPE));
-}
-
-function isConfiguredClientId(clientId) {
-  return Boolean(clientId);
-}
-
-async function getGitHubOAuthClientId() {
-  const storageKey = OAUTH_CONFIG.CLIENT_ID_STORAGE_KEY;
-
-  if (chrome?.storage?.local) {
-    const localValue = await getStorageValue(chrome.storage.local, storageKey);
-    if (typeof localValue === 'string' && localValue.trim()) {
-      return localValue.trim();
-    }
-  }
-
-  if (chrome?.storage?.sync) {
-    const syncValue = await getStorageValue(chrome.storage.sync, storageKey);
-    if (typeof syncValue === 'string' && syncValue.trim()) {
-      return syncValue.trim();
-    }
-  }
-
-  return OAUTH_CONFIG.CLIENT_ID;
-}
-
-async function requireGitHubOAuthClientId() {
-  const clientId = await getGitHubOAuthClientId();
-
-  if (!isConfiguredClientId(clientId)) {
-    throw createOAuthError(
-      'GitHub OAuth client ID is not configured. Add one before testing sign-in.',
-      'client_id_missing',
-      { storageKey: OAUTH_CONFIG.CLIENT_ID_STORAGE_KEY }
-    );
-  }
-
-  return clientId;
-}
-
-function createOAuthHeaders(accessToken) {
-  return {
-    Authorization: `Bearer ${accessToken}`,
-    Accept: 'application/vnd.github.v3+json',
-  };
-}
-
-export function createGitHubAuthSession(tokenData, user) {
-  const now = new Date().toISOString();
-
-  return {
-    authType: 'oauth_device',
-    accessToken: tokenData.accessToken,
-    tokenType: tokenData.tokenType || 'bearer',
-    scopes: tokenData.scopes || [],
-    username: user?.login || '',
-    userId: user?.id || null,
-    grantedAt: now,
-    expiresIn: tokenData.expiresIn ?? null,
-    refreshToken: tokenData.refreshToken ?? null,
-    refreshTokenExpiresIn: tokenData.refreshTokenExpiresIn ?? null,
-  };
 }
 
 /**
@@ -199,163 +94,95 @@ export function createSignInRunner() {
 }
 
 /**
+ * Asks for the code that connects this browser to an account
  * @param {Object} [options]
  * @param {boolean} [options.includePrivate] - Ask for private repositories too
  * @param {AbortSignal} [options.signal]
  */
 export async function requestGitHubDeviceCode({ includePrivate = false, signal } = {}) {
-  const clientId = await requireGitHubOAuthClientId();
+  const scopes = includePrivate
+    ? [OAUTH_CONFIG.PRIVATE_REPO_SCOPE, ...OAUTH_CONFIG.SCOPES]
+    : OAUTH_CONFIG.SCOPES;
+  const data = await askGitHub(OAUTH_CONFIG.DEVICE_CODE_URL, { scope: scopes.join(' ') }, signal);
 
-  const response = await fetch(OAUTH_CONFIG.DEVICE_CODE_URL, {
-    method: 'POST',
-    headers: getOAuthHeaders(),
-    body: buildFormBody({
-      client_id: clientId,
-      scope: getScopeString(includePrivate),
-    }),
-    signal,
-  });
-
-  const data = await parseOAuthResponse(response);
-
-  if (!response.ok) {
-    throw createOAuthError(
-      data.error_description || 'GitHub sign-in could not be started.',
-      data.error || 'device_code_failed',
-      { status: response.status }
-    );
+  if (!data.device_code) {
+    throw createSignInError('GitHub sign-in could not be started.', data.error || 'device_code_failed');
   }
 
   return {
     deviceCode: data.device_code,
     userCode: data.user_code,
-    verificationUri: data.verification_uri || OAUTH_CONFIG.DEVICE_VERIFY_URL,
-    verificationUriComplete: data.verification_uri_complete || null,
-    expiresIn: data.expires_in,
+    verificationUri: data.verification_uri,
     interval: data.interval ?? 5,
+    expiresAt: Date.now() + data.expires_in * 1000,
   };
 }
 
-export function openGitHubDevicePage(deviceCodeData) {
-  const targetUrl =
-    deviceCodeData.verificationUriComplete ||
-    deviceCodeData.verificationUri ||
-    OAUTH_CONFIG.DEVICE_VERIFY_URL;
-
-  if (!isValidGitHubAuthUrl(targetUrl)) {
-    throw createOAuthError(
+/** Opens the page where the code is entered and access is approved */
+export function openGitHubDevicePage({ verificationUri }) {
+  if (!isValidGitHubAuthUrl(verificationUri)) {
+    throw createSignInError(
       'GitHub sign-in returned an unexpected verification URL.',
       'invalid_verification_url'
     );
   }
 
-  if (chrome?.tabs?.create) {
-    chrome.tabs.create({ url: targetUrl });
-  }
-
-  return targetUrl;
+  chrome.tabs.create({ url: verificationUri });
 }
 
-export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
-  const clientId = await requireGitHubOAuthClientId();
-  const { signal, onPoll } = options;
-  const expiresAt = deviceCodeData.expiresAt ?? Date.now() + (deviceCodeData.expiresIn ?? 900) * 1000;
-  let intervalMs = (deviceCodeData.interval ?? 5) * 1000;
+async function waitForAccessToken({ deviceCode, interval, expiresAt }, signal) {
+  let seconds = interval;
 
   while (Date.now() < expiresAt) {
-    onPoll?.({
-      expiresAt,
-      intervalMs,
-      remainingMs: Math.max(0, expiresAt - Date.now()),
-    });
-
-    const response = await fetch(OAUTH_CONFIG.ACCESS_TOKEN_URL, {
-      method: 'POST',
-      headers: getOAuthHeaders(),
-      body: buildFormBody({
-        client_id: clientId,
-        device_code: deviceCodeData.deviceCode,
-        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-      }),
-      signal,
-    });
-
-    const data = await parseOAuthResponse(response);
+    const data = await askGitHub(
+      OAUTH_CONFIG.ACCESS_TOKEN_URL,
+      { device_code: deviceCode, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' },
+      signal
+    );
 
     if (data.access_token) {
-      return {
-        accessToken: data.access_token,
-        tokenType: data.token_type || 'bearer',
-        scopes: normalizeScopes(data.scope),
-        refreshToken: data.refresh_token || null,
-        refreshTokenExpiresIn: data.refresh_token_expires_in ?? null,
-        expiresIn: data.expires_in ?? null,
-      };
+      return data;
     }
 
-    switch (data.error) {
-      case 'authorization_pending':
-        await waitFor(intervalMs, signal);
-        continue;
-      case 'slow_down':
-        intervalMs = Math.max(intervalMs + 5000, (data.interval ?? 0) * 1000);
-        await waitFor(intervalMs, signal);
-        continue;
-      case 'access_denied':
-        throw createOAuthError('GitHub sign-in was denied.', 'access_denied');
-      case 'expired_token':
-        throw createOAuthError('GitHub sign-in code expired. Start again to reconnect.', 'expired_token');
-      default:
-        throw createOAuthError(
-          data.error_description || 'GitHub sign-in failed while waiting for approval.',
-          data.error || 'poll_failed',
-          { status: response.status }
-        );
+    if (data.error === 'slow_down') {
+      seconds = Math.max(seconds + 5, data.interval ?? 0);
+    } else if (data.error !== 'authorization_pending') {
+      throw createSignInError('GitHub sign-in failed.', data.error || 'sign_in_failed');
     }
+    await wait(seconds * 1000, signal);
   }
 
-  throw createOAuthError('GitHub sign-in code expired. Start again to reconnect.', 'expired_token');
+  throw createSignInError('The GitHub sign-in code expired.', 'expired_token');
 }
 
-/**
- * @param {string} accessToken
- * @param {Object} [options]
- * @param {AbortSignal} [options.signal]
- */
-export async function fetchGitHubUser(accessToken, { signal } = {}) {
+async function getUsername(accessToken, signal) {
   const response = await fetch(`${API_CONFIG.GITHUB_API_BASE}/user`, {
-    headers: createOAuthHeaders(accessToken),
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/vnd.github.v3+json',
+    },
     signal,
   });
 
   if (!response.ok) {
-    throw createOAuthError('Could not load the GitHub account after sign-in.', 'user_fetch_failed', {
-      status: response.status,
-    });
+    throw createSignInError('Could not load the GitHub account after sign-in.', 'user_fetch_failed');
   }
 
-  return response.json();
+  return (await response.json()).login;
 }
 
-export async function completeGitHubDeviceAuth(options = {}) {
-  const deviceCodeData = await requestGitHubDeviceCode({
-    includePrivate: options.includePrivate,
-    signal: options.signal,
-  });
-
-  options.onCode?.(deviceCodeData);
-  openGitHubDevicePage(deviceCodeData);
-
-  const tokenData = await pollForGitHubAccessToken(deviceCodeData, {
-    signal: options.signal,
-    onPoll: options.onPoll,
-  });
-  const user = await fetchGitHubUser(tokenData.accessToken, { signal: options.signal });
+/**
+ * Waits until the code is approved
+ * @param {Object} code - What requestGitHubDeviceCode() returned
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<{accessToken: string, scopes: string[], username: string}>} The session to save
+ */
+export async function waitForGitHubApproval(code, signal) {
+  const { access_token: accessToken, scope = '' } = await waitForAccessToken(code, signal);
 
   return {
-    deviceCodeData,
-    tokenData,
-    user,
-    authSession: createGitHubAuthSession(tokenData, user),
+    accessToken,
+    scopes: scope.split(/[, ]/).filter(Boolean),
+    username: await getUsername(accessToken, signal),
   };
 }

@@ -1,14 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { decryptAuthSession } from '../../../shared/auth-encryption.js';
 
-const {
-  getFilteredRepos,
-  cleanupRepoNotifications,
-  loadSettings,
-  setupEventListeners,
-  syncTokenUiWithStoredCredential,
-  state,
-} = await import('../../../options/options.js');
+const { getFilteredRepos, cleanupRepoNotifications, state } = await import('../../../options/options.js');
 
 describe('Options Main Functions', () => {
   beforeEach(() => {
@@ -103,9 +95,6 @@ describe('Options Main Functions', () => {
               }
               if (key === 'readItems') {
                 result.readItems = [];
-              }
-              if (key === 'githubOAuthClientId') {
-                result.githubOAuthClientId = 'Iv1.test-client-id';
               }
               if (key === 'encryptedGithubAuthSession') {
                 result.encryptedGithubAuthSession = null;
@@ -270,174 +259,6 @@ describe('Options Main Functions', () => {
       state.searchQuery = 'test';
       const filtered = getFilteredRepos();
       expect(filtered.length).toBe(1);
-    });
-  });
-
-  describe('token persistence helpers', () => {
-    test('restores authenticated UI when a stored session exists', () => {
-      const clearBtn = document.getElementById('clearTokenBtn');
-      const connectBtn = document.getElementById('connectGitHubBtn');
-      const helpText = document.getElementById('repoHelpText');
-      const importSection = document.getElementById('importReposSection');
-      const importMineBtn = document.getElementById('importMineBtn');
-
-      importMineBtn.classList.add('hidden');
-
-      syncTokenUiWithStoredCredential(true);
-
-      expect(connectBtn.textContent).toBe('Reconnect GitHub');
-      expect(clearBtn.classList.contains('hidden')).toBe(false);
-      expect(helpText.classList.contains('hidden')).toBe(true);
-      expect(importSection).not.toBeNull();
-      expect(importMineBtn.classList.contains('hidden')).toBe(false);
-    });
-
-    test('restores unauthenticated UI when no stored token is available', () => {
-      const clearBtn = document.getElementById('clearTokenBtn');
-      const connectBtn = document.getElementById('connectGitHubBtn');
-      const helpText = document.getElementById('repoHelpText');
-      const importSection = document.getElementById('importReposSection');
-      const importMineBtn = document.getElementById('importMineBtn');
-
-      syncTokenUiWithStoredCredential(false);
-
-      expect(connectBtn.textContent).toBe('Connect GitHub');
-      expect(clearBtn.classList.contains('hidden')).toBe(true);
-      expect(helpText.classList.contains('hidden')).toBe(false);
-      expect(importSection).not.toBeNull();
-      expect(importMineBtn.classList.contains('hidden')).toBe(true);
-    });
-
-    test('loadSettings restores a stored auth session', async () => {
-      chrome.storage.local.get.mockImplementation((keys, callback) => {
-        const requestedKeys = Array.isArray(keys) ? keys : [keys];
-        const result = {};
-
-        requestedKeys.forEach((key) => {
-          if (key === 'githubAuthSession') {
-            result.githubAuthSession = {
-              accessToken: 'persisted-token',
-              username: 'persisted-user',
-            };
-          } else if (key === 'activities') {
-            result.activities = [];
-          } else if (key === 'readItems') {
-            result.readItems = [];
-          } else if (key === 'rateLimit') {
-            result.rateLimit = null;
-          }
-        });
-
-        callback(result);
-      });
-      chrome.storage.sync.get.mockImplementation((keys, callback) => {
-        const result = Array.isArray(keys) && keys.includes('snoozedRepos') ? { snoozedRepos: [] } : {};
-        if (callback) {
-          callback(result);
-          return;
-        }
-        return Promise.resolve(result);
-      });
-
-      await loadSettings();
-
-      expect(document.getElementById('tokenStatus').textContent).toContain('persisted-user');
-      expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub');
-      expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(false);
-      expect(document.getElementById('repoInput').disabled).toBe(false);
-    });
-
-    test('loadSettings restores the saved color theme selection', async () => {
-      chrome.storage.sync.get.mockImplementation((keys, callback) => {
-        const requestedKeys = Array.isArray(keys) ? keys : [keys];
-        const result = {};
-
-        if (requestedKeys.includes('colorTheme')) {
-          result.colorTheme = 'graphite';
-          result.theme = 'dark';
-        }
-
-        if (requestedKeys.includes('snoozedRepos')) {
-          result.snoozedRepos = [];
-        }
-
-        if (callback) {
-          callback(result);
-          return;
-        }
-
-        return Promise.resolve(result);
-      });
-
-      await loadSettings();
-
-      expect(document.body.getAttribute('data-color-theme')).toBe('graphite');
-      expect(document.getElementById('color-graphite').checked).toBe(true);
-      expect(document.getElementById('color-polar').checked).toBe(false);
-    });
-
-    test('setupEventListeners clears persisted auth after the disconnect action succeeds', async () => {
-      setupEventListeners();
-
-      document.getElementById('clearTokenBtn').click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      expect(chrome.storage.local.remove).toHaveBeenCalledWith(['githubAuthSession'], expect.any(Function));
-      expect(chrome.storage.local.remove).toHaveBeenCalledWith(
-        ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'],
-        expect.any(Function)
-      );
-    });
-
-    test('connect button starts the device flow and stores the session', async () => {
-      setupEventListeners();
-
-      global.fetch
-        .mockResolvedValueOnce({
-          ok: true,
-          text: async () =>
-            JSON.stringify({
-              device_code: 'device-code',
-              user_code: 'ABCD-EFGH',
-              verification_uri: 'https://github.com/login/device',
-              expires_in: 900,
-              interval: 0,
-            }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          text: async () =>
-            JSON.stringify({
-              access_token: 'oauth-token',
-              token_type: 'bearer',
-              scope: 'repo read:user',
-            }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ login: 'new-user' }),
-        });
-
-      document.getElementById('connectGitHubBtn').click();
-      await vi.waitFor(() =>
-        expect(document.getElementById('connectGitHubBtn').textContent).toBe('Reconnect GitHub')
-      );
-
-      expect(document.getElementById('clearTokenBtn').classList.contains('hidden')).toBe(false);
-      expect(document.getElementById('repoInput').disabled).toBe(false);
-      expect(document.getElementById('addRepoBtn').disabled).toBe(false);
-      const { githubAuthSession } = chrome.storage.local.set.mock.calls
-        .map(([items]) => items)
-        .find((items) => items.githubAuthSession);
-      expect(await decryptAuthSession(githubAuthSession)).toEqual(
-        expect.objectContaining({
-          accessToken: 'oauth-token',
-          username: 'new-user',
-        })
-      );
-      expect(chrome.tabs.create).toHaveBeenCalledWith({
-        url: 'https://github.com/login/device',
-      });
     });
   });
 

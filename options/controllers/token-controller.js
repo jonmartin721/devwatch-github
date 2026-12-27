@@ -1,4 +1,10 @@
-import { completeGitHubDeviceAuth, createSignInRunner, hasPrivateRepoAccess } from '../../shared/auth.js';
+import {
+  createSignInRunner,
+  hasPrivateRepoAccess,
+  openGitHubDevicePage,
+  requestGitHubDeviceCode,
+  waitForGitHubApproval,
+} from '../../shared/auth.js';
 import { clearAuthSession, getAuthSession, setAuthSession } from '../../shared/storage-helpers.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { getButton, getInput } from '../../shared/dom.js';
@@ -22,75 +28,27 @@ export function isSigningIn() {
 }
 
 function setRepoAccessState(isConnected) {
-  const repoHelpText = document.getElementById('repoHelpText');
-  const githubImportButtons = document.querySelectorAll('.github-import-btn');
-
-  repoHelpText?.classList.toggle('hidden', isConnected);
-  githubImportButtons.forEach((button) => {
+  document.getElementById('repoHelpText').classList.toggle('hidden', isConnected);
+  document.querySelectorAll('.github-import-btn').forEach((button) => {
     button.classList.toggle('hidden', !isConnected);
   });
 }
 
-function setDeviceCode(userCode = '') {
-  const deviceCodeInput = getInput('githubToken');
-  const deviceCodeSection = document.getElementById('deviceCodeSection');
-
-  if (!deviceCodeInput || !deviceCodeSection) {
-    return;
-  }
-
-  deviceCodeInput.value = userCode;
-  deviceCodeSection.classList.toggle('hidden', !userCode);
-}
-
-function getPrivateReposCheckbox() {
-  return getInput('includePrivateRepos');
-}
-
-// The default state holds what GitHub granted. A different checked state is a
-// choice that takes effect on the next sign-in.
-function setPrivateReposChoice(isGranted, isChecked = isGranted) {
-  const checkbox = getPrivateReposCheckbox();
-
-  if (!checkbox) {
-    return;
-  }
-
-  checkbox.disabled = false;
-  checkbox.defaultChecked = isGranted;
-  checkbox.checked = isChecked;
+function setDeviceCode(userCode) {
+  getInput('githubToken').value = userCode;
+  document.getElementById('deviceCodeSection').classList.toggle('hidden', !userCode);
 }
 
 function hasPendingPrivateReposChoice() {
-  const checkbox = getPrivateReposCheckbox();
-  return Boolean(checkbox) && checkbox.checked !== checkbox.defaultChecked;
+  const checkbox = getInput('includePrivateRepos');
+  return checkbox.checked !== checkbox.defaultChecked;
 }
 
-function setHelpText(message = '') {
-  const helpEl = document.getElementById('token-help');
-
-  if (!helpEl) {
-    return;
-  }
-
-  helpEl.textContent = message;
+function setHelpText(message) {
+  document.getElementById('token-help').textContent = message;
 }
 
-function setStatusRowVisible(isVisible) {
-  const statusRow = document.querySelector('.github-connect-status-row');
-
-  if (!statusRow) {
-    return;
-  }
-
-  statusRow.classList.toggle('hidden', !isVisible);
-}
-
-function getHelpText({ isConnected = false, isRejected = false, isWaiting = false } = {}) {
-  if (isWaiting) {
-    return 'Approve access in the GitHub tab, then come back here.';
-  }
-
+function getHelpText({ isConnected = false, isRejected = false } = {}) {
   if (isConnected && hasPendingPrivateReposChoice()) {
     return 'Reconnect GitHub to change access to private repositories.';
   }
@@ -103,70 +61,65 @@ function getHelpText({ isConnected = false, isRejected = false, isWaiting = fals
 }
 
 export async function updatePrivateReposHelp({ isRejected = false } = {}) {
-  const authSession = await getAuthSession();
-  setHelpText(getHelpText({ isConnected: Boolean(authSession?.accessToken), isRejected }));
+  setHelpText(getHelpText({ isConnected: Boolean(await getAuthSession()), isRejected }));
 }
 
-function setStatus(message = '', statusClass = '') {
-  const statusEl = document.getElementById('tokenStatus');
+function setStatus(message, statusClass = '') {
+  const status = document.getElementById('tokenStatus');
+  status.textContent = message;
+  status.className = `token-status ${statusClass}`;
+  document.querySelector('.github-connect-status-row').classList.toggle('hidden', !message);
+}
 
-  if (!statusEl) {
-    return;
+function getConnectionStatus(authSession, isRejected) {
+  if (!authSession) {
+    return ['', ''];
   }
 
-  statusEl.textContent = message;
-  statusEl.className = `token-status${statusClass ? ` ${statusClass}` : ''}`;
+  return isRejected
+    ? ['GitHub sign-in expired or was revoked. Reconnect GitHub.', 'invalid']
+    : [`Connected as ${authSession.username}`, 'valid'];
 }
 
-export function applyStoredConnection(authSession, options = {}) {
+/**
+ * Shows who is connected, and offers what fits that
+ * @param {Object|null} authSession
+ * @param {Object} [options]
+ * @param {boolean} [options.isRejected] - GitHub doesn't accept this sign-in anymore
+ * @param {boolean} [options.includePrivate] - A choice to keep for the next sign-in
+ * @param {string} [options.errorMessage] - Why the last sign-in failed
+ * @param {string} [options.helpText]
+ */
+export function applyStoredConnection(
+  authSession,
+  { isRejected = false, includePrivate, errorMessage, helpText } = {}
+) {
+  const isConnected = Boolean(authSession);
   const connectBtn = getButton('connectGitHubBtn');
-  const clearBtn = document.getElementById('clearTokenBtn');
-  const isConnected = Boolean(authSession?.accessToken);
-  const username = authSession?.username;
-  const hasStatusMessage = Boolean(options.statusMessage);
+  const privateRepos = getInput('includePrivateRepos');
+
+  // The default state holds what GitHub granted. A different checked state is a
+  // choice that takes effect on the next sign-in.
+  privateRepos.defaultChecked = hasPrivateRepoAccess(authSession);
+  privateRepos.checked = includePrivate ?? privateRepos.defaultChecked;
+  privateRepos.disabled = false;
+
+  connectBtn.disabled = false;
+  connectBtn.textContent = isConnected ? 'Reconnect GitHub' : 'Connect GitHub';
+  document.getElementById('clearTokenBtn').classList.toggle('hidden', !isConnected);
 
   setRepoAccessState(isConnected);
-  setPrivateReposChoice(hasPrivateRepoAccess(authSession), options.includePrivate);
-  setDeviceCode(options.userCode || '');
-  setHelpText(
-    options.helpText ||
-      getHelpText({
-        isConnected,
-        isRejected: options.isRejected,
-        isWaiting: options.statusClass === 'checking',
-      })
-  );
-
-  if (connectBtn) {
-    connectBtn.disabled = false;
-    connectBtn.textContent = isConnected ? 'Reconnect GitHub' : 'Connect GitHub';
-  }
-
-  if (clearBtn) {
-    clearBtn.classList.toggle('hidden', !isConnected);
-  }
-
-  if (options.statusMessage) {
-    setStatus(options.statusMessage, options.statusClass);
-    setStatusRowVisible(true);
-    return;
-  }
-
-  if (isConnected && options.isRejected) {
-    setStatus('GitHub sign-in expired or was revoked. Reconnect GitHub.', 'invalid');
-    setStatusRowVisible(true);
-  } else if (isConnected) {
-    setStatus(username ? `Connected as ${username}` : 'GitHub is connected', 'valid');
-    setStatusRowVisible(true);
-  } else {
-    setStatus('', '');
-    setStatusRowVisible(hasStatusMessage);
-  }
+  setDeviceCode('');
+  setHelpText(helpText ?? getHelpText({ isConnected, isRejected }));
+  const [message, statusClass] = errorMessage
+    ? [errorMessage, 'invalid']
+    : getConnectionStatus(authSession, isRejected);
+  setStatus(message, statusClass);
 }
 
 export async function clearToken() {
   if (!confirm('Disconnect GitHub from DevWatch?')) {
-    return false;
+    return;
   }
 
   await cancelSignIn();
@@ -174,13 +127,10 @@ export async function clearToken() {
 
   applyStoredConnection(null);
   notifications.info('GitHub disconnected');
-  return true;
 }
 
 function getErrorMessage(error) {
-  switch (error?.code) {
-    case 'client_id_missing':
-      return 'GitHub OAuth client ID is not configured for this build yet.';
+  switch (error.code) {
     case 'access_denied':
       return 'GitHub sign-in was cancelled before access was granted.';
     case 'expired_token':
@@ -197,84 +147,50 @@ export function connectGitHub() {
 async function signIn(signal) {
   const previousSession = await getAuthSession();
   const connectBtn = getButton('connectGitHubBtn');
-  const privateReposCheckbox = getPrivateReposCheckbox();
-  const includePrivate = Boolean(privateReposCheckbox?.checked);
-  let nextButtonLabel = previousSession?.accessToken ? 'Reconnect GitHub' : 'Connect GitHub';
+  const privateRepos = getInput('includePrivateRepos');
+  const includePrivate = privateRepos.checked;
 
-  if (connectBtn) {
-    connectBtn.disabled = true;
-    connectBtn.textContent = 'Waiting for GitHub...';
-  }
-
-  if (privateReposCheckbox) {
-    privateReposCheckbox.disabled = true;
-  }
-
-  setRepoAccessState(Boolean(previousSession?.accessToken));
+  connectBtn.disabled = true;
+  connectBtn.textContent = 'Waiting for GitHub...';
+  privateRepos.disabled = true;
   setStatus('Starting GitHub sign-in...', 'checking');
-  setStatusRowVisible(true);
-  setHelpText(getHelpText());
 
   try {
-    const result = await completeGitHubDeviceAuth({
-      includePrivate,
-      signal,
-      onCode: async ({ userCode }) => {
-        setDeviceCode(userCode || '');
-        const copied = navigator.clipboard?.writeText
-          ? await navigator.clipboard
-              .writeText(userCode)
-              .then(() => true)
-              .catch(() => false)
-          : false;
-        if (signal.aborted) {
-          return;
-        }
-        setStatus(
-          copied
-            ? 'Waiting for GitHub. Your code is copied.'
-            : 'Waiting for GitHub. Enter this code if GitHub asks for it.',
-          'checking'
-        );
-        setHelpText(getHelpText({ isWaiting: true }));
-      },
-    });
-
+    const code = await requestGitHubDeviceCode({ includePrivate, signal });
+    setDeviceCode(code.userCode);
+    const isCopied = await navigator.clipboard.writeText(code.userCode).then(
+      () => true,
+      () => false
+    );
     signal.throwIfAborted();
-    await setAuthSession(result.authSession);
+    setStatus(
+      isCopied
+        ? 'Waiting for GitHub. Your code is copied.'
+        : 'Waiting for GitHub. Enter this code if GitHub asks for it.',
+      'checking'
+    );
+    setHelpText('Approve access in the GitHub tab, then come back here.');
 
-    const keptPrivateAccess = !includePrivate && hasPrivateRepoAccess(result.authSession);
-    applyStoredConnection(result.authSession, {
+    openGitHubDevicePage(code);
+    const authSession = await waitForGitHubApproval(code, signal);
+    signal.throwIfAborted();
+    await setAuthSession(authSession);
+
+    const keptPrivateAccess = !includePrivate && hasPrivateRepoAccess(authSession);
+    applyStoredConnection(authSession, {
       helpText: keptPrivateAccess
         ? 'GitHub kept access to private repositories. Remove DevWatch at github.com/settings/applications, then connect again.'
-        : '',
+        : undefined,
     });
-    nextButtonLabel = 'Reconnect GitHub';
-    notifications.success(`Connected to GitHub as ${result.user.login}`);
-    return { isValid: true, user: result.user.login, authSession: result.authSession };
+    notifications.success(`Connected to GitHub as ${authSession.username}`);
   } catch (error) {
     if (signal.aborted) {
-      nextButtonLabel = 'Connect GitHub';
-      return { isValid: false, reason: 'aborted' };
+      applyStoredConnection(previousSession);
+      return;
     }
 
-    applyStoredConnection(previousSession, {
-      includePrivate,
-      statusMessage: getErrorMessage(error),
-      statusClass: 'invalid',
-    });
-
-    if (previousSession?.accessToken) {
-      notifications.warning(getErrorMessage(error));
-    } else {
-      notifications.error(getErrorMessage(error));
-    }
-
-    return { isValid: false, reason: error?.code || 'auth_failed' };
-  } finally {
-    if (connectBtn) {
-      connectBtn.disabled = false;
-      connectBtn.textContent = nextButtonLabel;
-    }
+    const errorMessage = getErrorMessage(error);
+    applyStoredConnection(previousSession, { includePrivate, errorMessage });
+    notifications.error(errorMessage);
   }
 }
