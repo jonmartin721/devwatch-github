@@ -1,30 +1,9 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-// Mock Chrome API
-global.chrome = {
-  storage: {
-    sync: {
-      get: vi.fn(),
-      set: vi.fn(),
-    },
-    local: {
-      get: vi.fn(),
-      set: vi.fn(),
-    },
-  },
-  runtime: {
-    sendMessage: vi.fn(),
-  },
-  tabs: {
-    create: vi.fn(),
-  },
-};
-
-// Import functions from shared utilities
 import { formatDate, formatDateVerbose, applyTheme, applyColorTheme } from '../../shared/utils.js';
 
 describe('Date Formatting', () => {
-  test('formats recent dates correctly', () => {
+  test('shortens recent dates', () => {
     const now = new Date();
     const fiveMinutesAgo = new Date(now - 5 * 60 * 1000);
     expect(formatDate(fiveMinutesAgo.toISOString())).toBe('5m ago');

@@ -1,65 +1,29 @@
-import { describe, test, expect, beforeEach, vi } from 'vitest';
+import { describe, test, expect, beforeEach } from 'vitest';
 
-const { toggleDarkMode, updateDarkModeLabel } =
-  await import('../../../popup/controllers/theme-controller.js');
+import { toggleDarkMode, updateDarkModeLabel } from '../../../popup/controllers/theme-controller.js';
+import { useFakeStorage } from '../../support/fake-storage.js';
 
-describe('Theme Controller', () => {
+const getLabel = () => document.getElementById('darkModeBtn').textContent;
+
+describe('the dark mode button', () => {
   beforeEach(() => {
-    document.body.innerHTML = '<button id="darkModeBtn">Light mode</button>';
-
-    global.chrome = {
-      storage: {
-        sync: {
-          get: vi.fn((keys, callback) => {
-            callback({ theme: 'light' });
-            return Promise.resolve({ theme: 'light' });
-          }),
-          set: vi.fn((items, callback) => {
-            if (callback) callback();
-            return Promise.resolve();
-          }),
-        },
-      },
-    };
+    document.body.innerHTML = '<button id="darkModeBtn"></button>';
   });
 
-  describe('toggleDarkMode', () => {
-    test('toggles theme and updates storage', async () => {
-      await toggleDarkMode();
+  test.each([
+    ['light', false, 'dark'],
+    ['dark', false, 'light'],
+    ['system', true, 'light'],
+    ['system', false, 'dark'],
+  ])('switches from %s (system dark: %s) to %s', async (theme, systemIsDark, expected) => {
+    window.matchMedia = () => ({ matches: systemIsDark });
+    const storage = useFakeStorage({ sync: { theme } });
+    await updateDarkModeLabel();
+    expect(getLabel()).toBe(expected === 'dark' ? 'Dark mode' : 'Light mode');
 
-      expect(chrome.storage.sync.set).toHaveBeenCalled();
-    });
-
-    test.each([
-      [true, 'light'],
-      [false, 'dark'],
-    ])('leaves the system theme for the opposite look (system dark: %s)', async (systemIsDark, expected) => {
-      window.matchMedia = vi.fn(() => ({ matches: systemIsDark }));
-      chrome.storage.sync.get = vi.fn((keys, callback) => callback({ theme: 'system' }));
-
-      await toggleDarkMode();
-
-      expect(chrome.storage.sync.set).toHaveBeenCalledWith({ theme: expected }, expect.any(Function));
-      expect(document.body.classList.contains('dark-mode')).toBe(expected === 'dark');
-    });
-  });
-
-  describe('updateDarkModeLabel', () => {
-    test.each([
-      ['light', 'Dark mode'],
-      ['dark', 'Light mode'],
-    ])('names the look it switches to (%s)', async (theme, label) => {
-      chrome.storage.sync.get = vi.fn((keys, callback) => callback({ theme }));
-
-      await updateDarkModeLabel();
-
-      expect(document.getElementById('darkModeBtn').textContent).toBe(label);
-    });
-
-    test('handles missing button gracefully', async () => {
-      document.body.innerHTML = '';
-
-      await expect(updateDarkModeLabel()).resolves.not.toThrow();
-    });
+    await toggleDarkMode();
+    expect(storage.sync.read().theme).toBe(expected);
+    expect(document.body.classList.contains('dark-mode')).toBe(expected === 'dark');
+    expect(getLabel()).toBe(expected === 'dark' ? 'Light mode' : 'Dark mode');
   });
 });

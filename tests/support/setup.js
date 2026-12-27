@@ -3,6 +3,7 @@ import { webcrypto } from 'node:crypto';
 import { inspect, TextDecoder, TextEncoder } from 'node:util';
 import '@testing-library/jest-dom/vitest';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
+import { useFakeStorage } from './fake-storage.js';
 
 // jsdom has no Web Locks. This one makes tasks wait for each other, like Chrome does.
 function createFakeLocks() {
@@ -20,24 +21,6 @@ function createFakeLocks() {
   };
 }
 
-function createStorageArea() {
-  return {
-    get: vi.fn((keys, callback) => {
-      const result = {};
-      if (callback) callback(result);
-      return Promise.resolve(result);
-    }),
-    set: vi.fn((items, callback) => {
-      if (callback) callback();
-      return Promise.resolve();
-    }),
-    remove: vi.fn((keys, callback) => {
-      if (callback) callback();
-      return Promise.resolve();
-    }),
-  };
-}
-
 // jsdom has no encryption or IndexedDB
 Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
 global.TextEncoder = TextEncoder;
@@ -47,15 +30,6 @@ Object.defineProperty(navigator, 'locks', { value: createFakeLocks(), configurab
 
 // Mock Chrome APIs globally
 global.chrome = {
-  storage: {
-    local: createStorageArea(),
-    sync: createStorageArea(),
-    session: createStorageArea(),
-    onChanged: {
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-    },
-  },
   runtime: {
     sendMessage: vi.fn(),
     openOptionsPage: vi.fn(),
@@ -93,6 +67,8 @@ global.chrome = {
     setBadgeBackgroundColor: vi.fn(),
   },
 };
+
+useFakeStorage();
 
 // Mock fetch API
 global.fetch = vi.fn();
@@ -146,6 +122,7 @@ global.allowUnexpectedConsole = (...methods) => {
 // Setup mocks reset for each test
 beforeEach(() => {
   vi.clearAllMocks();
+  useFakeStorage();
   if (chrome.runtime) {
     chrome.runtime.lastError = null;
   }

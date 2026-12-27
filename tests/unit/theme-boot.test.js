@@ -1,104 +1,82 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { applyColorTheme, applyTheme } from '../../shared/utils.js';
 
-async function loadThemeBootModule() {
+import { applyColorTheme, applyTheme } from '../../shared/utils.js';
+import { useFakeStorage } from '../support/fake-storage.js';
+
+let systemScheme;
+
+async function openPage(sync = {}) {
+  useFakeStorage({ sync });
   vi.resetModules();
-  return import('../../shared/theme-boot.js');
+  await import('../../shared/theme-boot.js');
 }
 
-describe('theme boot', () => {
-  beforeEach(() => {
-    document.documentElement.className = '';
-    document.documentElement.removeAttribute('data-color-theme');
-    document.documentElement.style.colorScheme = '';
-    document.body.className = '';
-    document.body.removeAttribute('data-color-theme');
-    localStorage.clear();
+function setSystemDark(isDark) {
+  systemScheme.matches = isDark;
+  systemScheme.addEventListener.mock.calls.forEach(([, listener]) => listener());
+}
 
-    window.matchMedia = vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    });
+const getLook = () => {
+  const [root, body] = [document.documentElement, document.body].map((element) => ({
+    dark: element.classList.contains('dark-mode'),
+    color: element.dataset.colorTheme,
+  }));
+  expect(root).toEqual(body);
+  expect(document.documentElement.style.colorScheme).toBe(root.dark ? 'dark' : 'light');
+  return root;
+};
 
-    global.chrome = {
-      storage: {
-        sync: {
-          get: vi.fn((keys, callback) => {
-            callback({
-              theme: 'dark',
-              colorTheme: 'graphite',
-            });
-          }),
-        },
-      },
-    };
-  });
+beforeEach(() => {
+  document.documentElement.innerHTML = '<body></body>';
+  document.documentElement.removeAttribute('class');
+  document.documentElement.removeAttribute('style');
+  localStorage.clear();
+  systemScheme = { matches: false, addEventListener: vi.fn() };
+  window.matchMedia = () => systemScheme;
+});
 
-  test('hydrates the document theme from cached preferences immediately', async () => {
+describe('the theme while a page opens', () => {
+  test('is the last one used, then the saved one', async () => {
     localStorage.setItem(
       'devwatch:theme-preferences',
-      JSON.stringify({
-        theme: 'dark',
-        colorTheme: 'obsidian',
-      })
+      JSON.stringify({ theme: 'light', colorTheme: 'obsidian' })
     );
+    const storage = useFakeStorage();
+    let answer;
+    storage.sync.get.mockImplementation((_keys, callback) => {
+      answer = callback;
+    });
+    vi.resetModules();
+    await import('../../shared/theme-boot.js');
+    expect(getLook()).toEqual({ dark: false, color: 'obsidian' });
 
-    await loadThemeBootModule();
-
-    expect(document.documentElement.classList.contains('dark-mode')).toBe(true);
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(document.documentElement.getAttribute('data-color-theme')).toBe('graphite');
-    expect(document.body.getAttribute('data-color-theme')).toBe('graphite');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
+    answer({ theme: 'dark', colorTheme: 'graphite' });
+    await vi.waitFor(() => expect(getLook()).toEqual({ dark: true, color: 'graphite' }));
   });
 
-  test('falls back to dark + polar when nothing is cached or stored', async () => {
-    chrome.storage.sync.get.mockImplementation((keys, callback) => {
-      callback({});
-    });
+  test('is dark and polar on a new install', async () => {
+    await openPage();
 
-    await loadThemeBootModule();
-
-    expect(document.documentElement.classList.contains('dark-mode')).toBe(true);
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(document.documentElement.getAttribute('data-color-theme')).toBe('polar');
-    expect(document.body.getAttribute('data-color-theme')).toBe('polar');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
+    await vi.waitFor(() => expect(getLook()).toEqual({ dark: true, color: 'polar' }));
   });
 
-  test('keeps a theme picked after load when the system color scheme changes', async () => {
-    const systemScheme = { matches: true, addEventListener: vi.fn() };
-    window.matchMedia.mockReturnValue(systemScheme);
-    chrome.storage.sync.get.mockImplementation((keys, callback) => {
-      callback({ theme: 'system', colorTheme: 'polar' });
-    });
-
-    await loadThemeBootModule();
+  test('ignores the system once a theme is picked', async () => {
+    systemScheme.matches = true;
+    await openPage({ theme: 'system', colorTheme: 'polar' });
     applyTheme('dark');
     applyColorTheme('graphite');
+    setSystemDark(false);
 
-    systemScheme.matches = false;
-    const [, onSchemeChange] = systemScheme.addEventListener.mock.calls[0];
-    onSchemeChange();
-
-    expect(document.documentElement.classList.contains('dark-mode')).toBe(true);
-    expect(document.body.getAttribute('data-color-theme')).toBe('graphite');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(getLook()).toEqual({ dark: true, color: 'graphite' });
   });
 
-  test('follows the system color scheme when the system theme is picked after load', async () => {
-    const systemScheme = { matches: true, addEventListener: vi.fn() };
-    window.matchMedia.mockReturnValue(systemScheme);
-
-    await loadThemeBootModule();
+  test('follows the system once the system theme is picked', async () => {
+    systemScheme.matches = true;
+    await openPage();
     applyTheme('system');
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
+    expect(getLook().dark).toBe(true);
 
-    systemScheme.matches = false;
-    const [, onSchemeChange] = systemScheme.addEventListener.mock.calls[0];
-    onSchemeChange();
-
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
+    setSystemDark(false);
+    expect(getLook().dark).toBe(false);
   });
 });
