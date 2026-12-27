@@ -41,18 +41,32 @@ export function change(id, value) {
  * @param {Object} [options.session] - Who is signed in to GitHub
  * @param {Array} [options.github] - What GitHub answers, see mockGitHub()
  * @param {string} [options.address] - What comes after options.html
+ * @param {Function} [options.matchMedia] - What the system prefers, light by default
+ * @param {boolean} [options.keepsBrowserData] - Whether localStorage stays as it is
+ * @param {Function} [options.prepare] - Gets the storage before the page opens
  * @returns {Promise<Object>} The storage, to check what was saved
  */
-export async function openSettings({ local = {}, sync = {}, session, github, address = '' } = {}) {
+export async function openSettings({
+  local = {},
+  sync = {},
+  session,
+  github,
+  address = '',
+  matchMedia = () => ({ matches: false, addEventListener: () => {} }),
+  keepsBrowserData = false,
+  prepare,
+} = {}) {
   mockGitHub(github);
-  localStorage.clear();
-  window.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+  if (!keepsBrowserData) {
+    localStorage.clear();
+  }
+  window.matchMedia = matchMedia;
   navigator.clipboard = { writeText: vi.fn(async () => undefined) };
   global.confirm = vi.fn(() => true);
   chrome.runtime.sendMessage.mockImplementation(
     (message) => new Promise((resolve) => answerMessage(message, {}, resolve))
   );
-  chrome.runtime.getURL = (path) => path;
+  chrome.runtime.getURL = (path) => `chrome-extension://devwatch/${path}`;
   chrome.runtime.getManifest = () => ({ version: '1.3.0' });
   chrome.alarms.clear.mockImplementation((_name, callback) => callback());
   chrome.alarms.create.mockImplementation((_name, _options, callback) => callback());
@@ -63,6 +77,8 @@ export async function openSettings({ local = {}, sync = {}, session, github, add
     // Signing in clears what is known about GitHub
     await storage.local.set(local);
   }
+
+  await prepare?.(storage);
 
   document.documentElement.innerHTML = html;
   history.replaceState(null, '', `/options/options.html${address}`);
