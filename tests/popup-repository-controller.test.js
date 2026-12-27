@@ -12,7 +12,6 @@ import {
   snoozeRepo,
   snoozeRepoWithAnimation,
   togglePinRepo,
-  toggleReadState,
   toggleRepoCollapse,
 } from '../popup/controllers/repository-controller.js';
 import { useFakeStorage } from './fake-storage.js';
@@ -63,19 +62,15 @@ describe('popup feed actions', () => {
   });
 
   describe('reading', () => {
-    test('marks an item as read and unread, in storage and on screen', async () => {
-      await toggleReadState('a1', render);
+    test('marks an item as read, in storage and on screen', async () => {
+      await markAsRead('a1');
+
       expect(getStored('readItems')).toEqual(['a1']);
       expect(useState().readItems).toEqual(['a1']);
-
-      await toggleReadState('a1', render);
-      expect(getStored('readItems')).toEqual([]);
-      expect(useState().readItems).toEqual([]);
-      expect(render).toHaveBeenCalledTimes(2);
     });
 
     test('keeps both when two items are marked at the same time', async () => {
-      await Promise.all([toggleReadState('a1', render), toggleReadState('b1', render)]);
+      await Promise.all([markAsRead('a1'), markAsRead('b1')]);
 
       expect(getStored('readItems').sort()).toEqual(['a1', 'b1']);
       expect([...useState().readItems].sort()).toEqual(['a1', 'b1']);
@@ -117,10 +112,9 @@ describe('popup feed actions', () => {
       storage.local.onSet = () => {
         throw new Error('disk error');
       };
-      await toggleReadState('a1', render);
+      await markAsRead('a1');
 
       expect(useState().readItems).toEqual([]);
-      expect(render).not.toHaveBeenCalled();
       expect(getError()).not.toBe('');
     });
 

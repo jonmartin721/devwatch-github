@@ -3,10 +3,8 @@ import { describe, expect, test } from '@jest/globals';
 import {
   clearArchivedFeedData,
   getAllActivityIds,
-  getUnreadActivityIds,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
-  markActivityAsUnread,
   removeRepoFeedData,
   setListedRepos,
   upsertSnoozedRepo,
@@ -34,7 +32,7 @@ describe('feed-mutations', () => {
     ]);
   });
 
-  test('computes all activity ids and unread ids for a repository', () => {
+  test('finds every activity, and the unread ones of a repository', () => {
     const activities = [
       { id: '1', repo: 'facebook/react' },
       { id: null, repo: 'facebook/react' },
@@ -43,16 +41,13 @@ describe('feed-mutations', () => {
     ];
 
     expect(getAllActivityIds(activities)).toEqual(['1', '2', '3']);
-    expect(getUnreadActivityIds(activities, ['2'])).toEqual(['1', '3']);
     expect(getRepoUnreadActivityIds(activities, ['2'], 'facebook/react')).toEqual(['1']);
   });
 
-  test('marks activities as read and unread idempotently', () => {
+  test('marks activities as read once', () => {
     const readItems = markActivitiesAsRead(['1'], ['1', '2', null, '3']);
 
     expect(readItems.sort()).toEqual(['1', '2', '3']);
-    expect(markActivityAsUnread(readItems, '2').sort()).toEqual(['1', '3']);
-    expect(markActivityAsUnread(null, '2')).toEqual([]);
   });
 
   test('removes repo feed data and matching read items', () => {

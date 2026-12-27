@@ -79,33 +79,3 @@ export async function safelyOpenUrl(url) {
     return false;
   }
 }
-
-/**
- * Validates that a URL is safe to use in API calls
- * @param {string} url - URL to validate
- * @param {string[]} allowedDomains - List of allowed domains
- * @returns {boolean} - True if URL is safe for API calls
- */
-export function isValidApiUrl(url, allowedDomains = ['api.github.com', 'registry.npmjs.org']) {
-  if (!url || typeof url !== 'string') {
-    return false;
-  }
-
-  try {
-    const parsed = new URL(url);
-
-    // Only allow HTTPS
-    if (parsed.protocol !== 'https:') {
-      return false;
-    }
-
-    // Check if domain is allowed
-    const isAllowed = allowedDomains.some(
-      (domain) => parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
-    );
-
-    return isAllowed;
-  } catch {
-    return false;
-  }
-}

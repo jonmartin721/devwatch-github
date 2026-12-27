@@ -14,7 +14,7 @@ jest.unstable_mockModule('../shared/error-handler.js', () => ({ showError: mockS
 jest.unstable_mockModule('../shared/security.js', () => ({ safelyOpenUrl: mockSafelyOpenUrl }));
 
 const { renderActivities } = await import('../popup/views/activity-list-view.js');
-const { ActivityListRenderer } = await import('../shared/dom-optimizer.js');
+const { ActivityListRenderer } = await import('../popup/views/activity-list-renderer.js');
 
 const ACTIVITIES = [
   {

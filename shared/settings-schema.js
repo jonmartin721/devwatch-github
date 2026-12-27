@@ -54,7 +54,7 @@ function createDefaultNotifications() {
   };
 }
 
-export const SETTINGS_SCHEMA = Object.freeze({
+const SETTINGS_SCHEMA = Object.freeze({
   mutedRepos: { defaultValue: [] },
   snoozedRepos: { defaultValue: [] },
   pinnedRepos: { defaultValue: [] },

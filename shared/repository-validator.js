@@ -1,9 +1,8 @@
 /**
- * Repository validation utilities
- * Simplified validation that focuses on core functionality
+ * Checks that a repository exists and can be watched
  */
 
-import { API_CONFIG, VALIDATION_PATTERNS, ERROR_MESSAGES } from './config.js';
+import { API_CONFIG, REPOSITORY_NAME_PATTERN } from './config.js';
 import { createHeaders, getRateLimitDelay, isPublicOnlyToken } from './github-api.js';
 
 /**
@@ -12,16 +11,11 @@ import { createHeaders, getRateLimitDelay, isPublicOnlyToken } from './github-ap
  * @returns {boolean} True if format is valid
  */
 export function isValidRepoFormat(repo) {
-  return VALIDATION_PATTERNS.REPOSITORY_NAME.test(repo);
+  return REPOSITORY_NAME_PATTERN.test(repo);
 }
 
 /**
- * Basic repository validation - checks if repository exists and is accessible
- *
- * This simplified version focuses on the core validation requirement:
- * 1. Verify the repository exists
- * 2. Check accessibility
- * 3. Return basic metadata needed for display
+ * Look a repository up on GitHub
  *
  * @param {string} repo - Repository identifier in format "owner/repo"
  * @param {string} [token] - Optional GitHub access token for authentication
@@ -103,135 +97,13 @@ export async function validateRepository(repo, token = null) {
     if (error.name === 'TypeError' && error.message.includes('fetch')) {
       return {
         valid: false,
-        error: ERROR_MESSAGES.NETWORK_ERROR,
+        error: 'Network connection error. Please check your internet connection.',
       };
     }
 
     return {
       valid: false,
-      error: ERROR_MESSAGES.UNKNOWN_ERROR,
+      error: 'An unexpected error occurred.',
     };
   }
-}
-
-/**
- * Enhanced repository validation with additional metadata (optional)
- * This can be used when more detailed information is needed
- *
- * @param {string} repo - Repository identifier in format "owner/repo"
- * @param {string} [token] - Optional GitHub access token for authentication
- * @returns {Promise<Object>} Enhanced validation result with additional metadata
- */
-export async function validateRepositoryEnhanced(repo, token = null) {
-  const basicValidation = await validateRepository(repo, token);
-
-  if (!basicValidation.valid) {
-    return basicValidation;
-  }
-
-  try {
-    const headers = token
-      ? createHeaders(token)
-      : {
-          Accept: 'application/vnd.github.v3+json',
-        };
-
-    // Fetch additional metadata in parallel
-    const [releasesResponse, contributorsResponse] = await Promise.allSettled([
-      fetch(`${API_CONFIG.GITHUB_API_BASE}/repos/${repo}/releases/latest`, { headers }),
-      fetch(`${API_CONFIG.GITHUB_API_BASE}/repos/${repo}/contributors`, { headers }),
-    ]);
-
-    let latestRelease = null;
-    let contributorCount = 0;
-
-    // Process releases
-    if (releasesResponse.status === 'fulfilled' && releasesResponse.value.ok) {
-      const releaseData = await releasesResponse.value.json();
-      latestRelease = {
-        tagName: releaseData.tag_name,
-        publishedAt: releaseData.published_at,
-      };
-    }
-
-    // Process contributors
-    if (contributorsResponse.status === 'fulfilled' && contributorsResponse.value.ok) {
-      const contributors = await contributorsResponse.value.json();
-      contributorCount = Array.isArray(contributors) ? contributors.length : 0;
-    }
-
-    return {
-      valid: true,
-      metadata: {
-        ...basicValidation.metadata,
-        latestRelease,
-        contributorCount,
-        addedAt: new Date().toISOString(),
-      },
-    };
-  } catch (_error) {
-    // If enhanced validation fails, return basic validation result
-    return basicValidation;
-  }
-}
-
-/**
- * Batch validate multiple repositories
- * @param {Array<string>} repos - Array of repository strings
- * @param {string} [token] - Optional GitHub access token for authentication
- * @param {Function} [progressCallback] - Optional progress callback
- * @returns {Promise<Array>} Array of validation results
- */
-export async function validateRepositories(repos, token = null, progressCallback = null) {
-  const results = [];
-
-  for (let i = 0; i < repos.length; i++) {
-    const repo = repos[i];
-    const result = await validateRepository(repo, token);
-    results.push({ repo, ...result });
-
-    if (progressCallback) {
-      progressCallback(i + 1, repos.length, repo, result);
-    }
-
-    // Add small delay to avoid rate limiting
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-
-  return results;
-}
-
-/**
- * Quick validation for repository search/autocomplete
- * Only validates format, doesn't make API calls
- * @param {string} repo - Repository string to validate
- * @returns {Object} Quick validation result
- */
-export function quickValidateRepo(repo) {
-  if (!repo || typeof repo !== 'string') {
-    return {
-      valid: false,
-      error: 'Repository name is required',
-    };
-  }
-
-  const trimmedRepo = repo.trim();
-  if (trimmedRepo !== repo) {
-    return {
-      valid: false,
-      error: 'Repository name cannot have leading/trailing spaces',
-    };
-  }
-
-  if (!isValidRepoFormat(trimmedRepo)) {
-    return {
-      valid: false,
-      error: 'Invalid format. Use "owner/repo" format (e.g., "microsoft/vscode")',
-    };
-  }
-
-  return {
-    valid: true,
-    normalized: trimmedRepo,
-  };
 }

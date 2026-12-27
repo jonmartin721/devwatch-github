@@ -1,4 +1,4 @@
-import { applyTheme, applyColorTheme, formatDateVerbose } from '../shared/utils.js';
+import { applyTheme, applyColorTheme } from '../shared/utils.js';
 import { escapeHtml } from '../shared/sanitize.js';
 import { isValidGitHubUrl } from '../shared/security.js';
 import {
@@ -16,11 +16,7 @@ import {
   withStorageLock,
 } from '../shared/storage-helpers.js';
 import { hasPrivateRepoAccess } from '../shared/auth.js';
-import {
-  normalizeWatchedRepos,
-  resolveWatchedRepoInput,
-  validateWatchedRepo,
-} from '../shared/repo-service.js';
+import { normalizeWatchedRepos, resolveWatchedRepoInput } from '../shared/repo-service.js';
 import { CATEGORY_SETTINGS, createCategorySettings, getDefaultSettings } from '../shared/settings-schema.js';
 import { NotificationManager } from '../shared/ui/notification-manager.js';
 import { OnboardingManager } from '../shared/onboarding.js';
@@ -336,10 +332,6 @@ async function loadPopularRepos() {
 
 function syncTokenUiWithStoredCredential(hasStoredToken) {
   applyStoredConnection(hasStoredToken ? { accessToken: 'stored-session' } : null);
-}
-
-function shouldClearStoredToken(validationResult) {
-  return !validationResult.isValid && validationResult.reason === 'invalid';
 }
 
 function getThemeDisplayName(theme) {
@@ -1024,32 +1016,6 @@ function showRepoError(message) {
   }, 500);
 }
 
-/**
- * Validates a GitHub repository using simplified validation logic
- *
- * This function provides streamlined validation that focuses on:
- * - Quick format validation using regex patterns
- * - Single API call to verify repository existence
- * - Essential metadata extraction for UI display
- * - Proper error handling with user-friendly messages
- *
- * @param {string} repo - Repository identifier in format "owner/repo"
- * @returns {Promise<Object|null>} Repository data if valid, null if invalid
- *
- * @example
- * // Valid repository
- * const repo = await validateRepo('microsoft/vscode');
- * // Returns: { fullName: 'microsoft/vscode', stars: 140000, ... }
- *
- * // Invalid repository
- * const invalid = await validateRepo('invalid/repo');
- * // Returns: null
- */
-async function validateRepo(repo) {
-  const githubToken = await getAccessToken();
-  return validateWatchedRepo(repo, githubToken);
-}
-
 async function removeRepo(repoFullName) {
   try {
     state.watchedRepos = await removeWatchedRepo(repoFullName);
@@ -1107,15 +1073,6 @@ function getFilteredRepos() {
       language.toLowerCase().includes(state.searchQuery)
     );
   });
-}
-
-function formatNumber(num) {
-  if (num >= 1000000) {
-    return (num / 1000000).toFixed(1) + 'M';
-  } else if (num >= 1000) {
-    return (num / 1000).toFixed(1) + 'k';
-  }
-  return num.toString();
 }
 
 // Wrapper for renderRepoList to pass callbacks
@@ -1480,19 +1437,10 @@ export {
   setupTabNavigation,
   loadSettings,
   setupEventListeners,
-  addRepo,
-  validateRepo,
   removeRepo,
   cleanupRepoNotifications,
   getFilteredRepos,
-  renderRepoList,
-  shouldClearStoredToken,
   syncTokenUiWithStoredCredential,
-  formatNumber,
-  formatDateVerbose as formatDate, // Export verbose formatter for tests
-  exportSettings,
-  handleImportFile,
-  clearCacheData,
   clearAllData,
   resetSettings,
 };

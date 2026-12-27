@@ -1,6 +1,5 @@
 import { completeGitHubDeviceAuth, createSignInRunner, hasPrivateRepoAccess } from '../../shared/auth.js';
 import { clearAuthSession, getAuthSession, setAuthSession } from '../../shared/storage-helpers.js';
-import { OAUTH_CONFIG } from '../../shared/config.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { getButton, getInput } from '../../shared/dom.js';
 
@@ -278,8 +277,4 @@ async function signIn(signal) {
       connectBtn.textContent = nextButtonLabel;
     }
   }
-}
-
-export function getDisconnectHelpUrl() {
-  return OAUTH_CONFIG.AUTHORIZED_APPS_URL;
 }

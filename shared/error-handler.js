@@ -26,43 +26,35 @@ const ERROR_MESSAGES = {
   [ERROR_TYPES.NETWORK]: {
     title: 'Network Error',
     message: 'Unable to connect to GitHub. Please check your internet connection and try again.',
-    action: 'Try Again',
   },
   [ERROR_TYPES.AUTHENTICATION]: {
     title: 'GitHub Sign-In Needed',
     message:
       'Your GitHub sign-in expired or was revoked. Reconnect GitHub in settings to keep monitoring repositories.',
-    action: 'Open Settings',
   },
   [ERROR_TYPES.RATE_LIMIT]: {
     title: 'Rate Limit Exceeded',
     message: 'GitHub API rate limit exceeded. Please wait a few minutes before trying again.',
-    action: 'Try Again Later',
   },
   [ERROR_TYPES.NOT_FOUND]: {
     title: 'Not Found',
     message: 'The requested repository or resource could not be found on GitHub.',
-    action: 'Check Repository Name',
   },
   [ERROR_TYPES.PERMISSION]: {
     title: 'Permission Error',
     message: "You don't have permission to access this repository or resource.",
-    action: 'Check Permissions',
   },
   [ERROR_TYPES.STORAGE]: {
     title: 'Storage Error',
     message: 'Unable to save data locally. This might be due to storage quota being exceeded.',
-    action: 'Clear Cache',
   },
   [ERROR_TYPES.VALIDATION]: {
     title: 'Invalid Input',
     message: 'Please check your input and try again.',
-    action: 'Correct Input',
   },
   [ERROR_TYPES.UNKNOWN]: {
     title: 'Unexpected Error',
     message: 'Something went wrong. Please try again or contact support if the problem persists.',
-    action: 'Try Again',
   },
 };
 
@@ -131,7 +123,7 @@ export function classifyError(error, response = null) {
  * @param {Error|string} error - The error to convert
  * @param {Response} response - Optional fetch response
  * @param {Object} context - Additional context for the error
- * @returns {Object} User-friendly error object with title, message, and action
+ * @returns {Object} User-friendly error with a type, title, message and technical details
  */
 export function getUserFriendlyError(error, response = null, context = {}) {
   const errorType = classifyError(error, response);
@@ -177,7 +169,6 @@ export function getUserFriendlyError(error, response = null, context = {}) {
     type: errorType,
     title: baseMessage.title,
     message,
-    action: baseMessage.action,
     technical,
   };
 }
@@ -297,70 +288,4 @@ export function clearError(elementId) {
     element.removeAttribute('role');
     element.removeAttribute('aria-live');
   }
-}
-
-/**
- * Shows a success message
- * @param {string} elementId - ID of the element to show success in
- * @param {string} message - Success message to display
- * @param {number} duration - How long to show the message (ms)
- */
-export function showSuccess(elementId, message, duration = 3000) {
-  const element = document.getElementById(elementId);
-  if (!element) return;
-
-  const safeMessage = escapeHtml(message);
-
-  element.innerHTML = `
-    <div class="success-content">
-      <strong>Success</strong>
-      <p>${safeMessage}</p>
-    </div>
-  `;
-
-  element.classList.remove('hidden');
-  element.setAttribute('role', 'status');
-  element.setAttribute('aria-live', 'polite');
-
-  setTimeout(() => {
-    if (!element.classList.contains('hidden')) {
-      element.classList.add('hidden');
-    }
-  }, duration);
-}
-
-/**
- * Handles API responses and throws appropriate errors
- * @param {Response} response - Fetch response
- * @param {string} context - Context for the error (e.g., 'fetch repository')
- * @throws {Error} Detailed error with context
- */
-export async function handleApiResponse(response, context = 'API request') {
-  if (!response.ok) {
-    let errorMessage = 'Unknown error';
-
-    try {
-      // Read the response body as text first
-      const responseText = await response.text();
-
-      // Try to parse as JSON to extract message
-      try {
-        const errorData = JSON.parse(responseText);
-        errorMessage = errorData.message || responseText || errorMessage;
-      } catch {
-        // If not valid JSON, use the text directly
-        errorMessage = responseText || errorMessage;
-      }
-    } catch {
-      // If reading the response fails, use default message
-      errorMessage = 'Unknown error';
-    }
-
-    const error = /** @type {DevWatchError} */ (new Error(errorMessage));
-    error.response = response;
-    error.context = context;
-    throw error;
-  }
-
-  return response;
 }
