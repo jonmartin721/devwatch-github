@@ -12,7 +12,9 @@ const popupHtml = readFileSync(manifest.action.default_popup, 'utf8');
 const onMessage = chrome.runtime.onMessage.addListener.mock.calls[0][0];
 const onStorageChanged = chrome.storage.onChanged.addListener.mock.calls[0][0];
 const byId = (id) => document.getElementById(id);
-const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+// One time for the whole file, so items made a moment apart keep their order
+const now = Date.now();
+const ago = (minutes) => new Date(now - minutes * 60000).toISOString();
 const watch = (fullName) => ({ fullName, addedAt: ago(90000) });
 const activity = (id, repo) => ({
   id,

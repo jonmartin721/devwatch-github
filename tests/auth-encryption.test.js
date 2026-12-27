@@ -44,7 +44,8 @@ describe('auth encryption', () => {
 
   test('rejects a changed value', async () => {
     const encrypted = await encryptAuthSession(session);
-    const changed = btoa(`x${atob(encrypted.data).slice(1)}`);
+    const data = atob(encrypted.data);
+    const changed = btoa(String.fromCharCode(data.charCodeAt(0) ^ 1) + data.slice(1));
 
     await expect(decryptAuthSession({ ...encrypted, data: changed })).rejects.toThrow();
   });

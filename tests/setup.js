@@ -103,6 +103,19 @@ Object.defineProperty(navigator, 'onLine', {
   value: true,
 });
 
+// A page takes its timers with it when it closes. Without this, a timer from one
+// test, such as the reload after a reset, runs in the middle of a later one.
+const openTimers = [];
+['setTimeout', 'setInterval'].forEach((name) => {
+  const start = global[name];
+  global[name] = (...args) => {
+    const timer = start(...args);
+    openTimers.push(timer);
+    return timer;
+  };
+});
+const stopTimer = global.clearTimeout;
+
 function formatConsoleArgs(args) {
   return args.map((arg) => inspect(arg, { depth: 3, breakLength: 120 })).join(' ');
 }
@@ -142,6 +155,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  openTimers.splice(0).forEach((timer) => stopTimer(timer));
+
   const guardViolations = ['error', 'warn'].flatMap((method) => {
     const state = consoleGuardState[method];
     if (!state) {
