@@ -36,6 +36,11 @@ jobs:
       - name: Validate extension
         run: npm run validate
 
+      - name: Test in Chromium
+        run: |
+          npx playwright install --with-deps --no-shell chromium
+          npm run test:e2e
+
       - name: Package extension
         run: |
           npm run package
