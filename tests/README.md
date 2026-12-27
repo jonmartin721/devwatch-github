@@ -53,9 +53,8 @@ Tests are organized by feature and component:
 
 Jest enforces the following global minimum coverage thresholds:
 
-- **Lines**: 47%
-- **Branches**: 46%
-- **Functions**: 44%
+- **Lines, functions and statements**: 88%
+- **Branches**: 78%
 
 Current thresholds are defined in `jest.config.js`. They are guardrails for CI, not a statement that every extension path is covered.
 

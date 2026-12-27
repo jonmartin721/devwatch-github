@@ -80,12 +80,13 @@ npm install
 
 To load it, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder.
 
-| Command             | What it does                                                                           |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `npm test`          | Runs the tests                                                                         |
-| `npm run lint`      | Checks the code style                                                                  |
-| `npm run typecheck` | Checks the types                                                                       |
-| `npm run validate`  | Runs all of the above with coverage, and checks that the extension is ready to package |
+| Command             | What it does                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| `npm test`          | Runs the tests                                                                    |
+| `npm run lint`      | Checks the code style                                                             |
+| `npm run format`    | Formats the code                                                                  |
+| `npm run typecheck` | Checks the types                                                                  |
+| `npm run validate`  | Checks all of the above with coverage, and that the extension is ready to package |
 
 | Path            | What's in it                                                        |
 | --------------- | ------------------------------------------------------------------- |

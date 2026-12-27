@@ -1,2 +1,1 @@
-echo "Running pre-push validation..."
 npm run validate
