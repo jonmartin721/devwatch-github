@@ -21,12 +21,14 @@ npx playwright test settings      # one file of those
 | `e2e/`           | What people do with the extension, in a real browser, and accessibility in every theme |
 | `support/`       | Stand-ins for Chrome and GitHub, and the setup that runs before every test file        |
 
-A test file has the name of what it tests: `shared/auth.js` is covered by `unit/auth.test.js`.
+A unit test has the name of its module: `shared/auth.js` is covered by `unit/auth.test.js`. A page test has the name of what people do there: `pages/options/import.test.js` covers importing repositories.
 
 ## Stand-ins
 
 - `useFakeStorage()` is a `chrome.storage` in memory. It answers later and tells listeners about changes, like Chrome does. Every test starts with an empty one. Pass `{ local, sync }` to start with something in it, and check what was saved with `storage.local.read()`.
-- `mockGitHub()` answers requests. Give it parts of addresses and what they return. Anything else returns an empty list.
+- `mockGitHub()` answers requests. Give it parts of addresses and what they return. Any other repository is found, and anything else is an empty list.
+- `mockSignIn()` lets someone sign in. Give it what GitHub says each time DevWatch asks if the code was approved.
+- `openSettings()` opens the real settings page with the real service worker behind it. Pass `{ local, sync, session, github }` to decide what is saved, who is signed in and what GitHub answers.
 - `createIssue()`, `createPullRequest()` and `createRelease()` make items the way the GitHub API sends them.
 
 ## Writing a test
@@ -36,7 +38,7 @@ A test file has the name of what it tests: `shared/auth.js` is covered by `unit/
 - Name it after what happens: `keeps both when two items are marked at the same time`.
 - Break the code once and check that the test fails.
 - An unexpected `console.error` or `console.warn` fails the test. When one belongs there, call `allowUnexpectedConsole('error')` first.
-- Wait with `vi.waitFor()` for something to show up, not for a fixed time.
+- Wait with `vi.waitFor()` for something to show up, not for a fixed time. To check that nothing happens, `await settle()` first.
 
 CI fails when coverage drops below the limits in `vitest.config.js`.
 

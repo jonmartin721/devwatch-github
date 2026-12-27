@@ -1,6 +1,7 @@
 import { describe, test, expect, vi } from 'vitest';
 
 import { byId, openSettings } from '../../support/settings-page.js';
+import { settle } from '../../support/settle.js';
 
 const getTab = (name) => byId(`tab-${name}`);
 const getOpenPanels = () =>
@@ -138,7 +139,7 @@ describe('GitHub status', () => {
     await vi.waitFor(() => expect(getStatus()[2]).toBe('1 of 60 requests left'));
 
     finishFirst();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
     expect(getStatus()[2]).toBe('1 of 60 requests left');
   });
 });

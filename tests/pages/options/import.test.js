@@ -9,6 +9,7 @@ import {
   openSettings,
   watch,
 } from '../../support/settings-page.js';
+import { settle } from '../../support/settle.js';
 
 const session = { accessToken: 'gho_test', username: 'octocat', scopes: ['read:user'] };
 const createRepo = (fullName, extra = {}) => ({
@@ -243,7 +244,7 @@ describe('importing repositories', () => {
     await storage.local.remove('githubAuthSession');
     fetch.mockClear();
     byId('importStarredBtn').click();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
 
     expect(isOpen()).toBe(false);
     expect(fetch).not.toHaveBeenCalled();

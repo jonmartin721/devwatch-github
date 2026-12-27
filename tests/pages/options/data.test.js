@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 
 import { getAuthSession } from '../../../shared/storage-helpers.js';
 import { byId, getNames, getToasts, openSettings, watch } from '../../support/settings-page.js';
+import { settle } from '../../support/settle.js';
 
 const saved = {
   session: { accessToken: 'gho_test', username: 'octocat', scopes: ['read:user'] },
@@ -67,7 +68,7 @@ describe('clearing data', () => {
     const before = [storage.local.read(), storage.sync.read()];
     confirm.mockReturnValue(false);
     byId(id).click();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
 
     expect(confirm).toHaveBeenCalledTimes(1);
     expect([storage.local.read(), storage.sync.read()]).toEqual(before);

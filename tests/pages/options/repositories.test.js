@@ -10,6 +10,7 @@ import {
   openSettings,
   watch,
 } from '../../support/settings-page.js';
+import { settle } from '../../support/settle.js';
 
 const manyRepos = (count) => Array.from({ length: count }, (_, index) => watch(`octo/repo${index + 1}`));
 const getRows = () => [...byId('repoList').querySelectorAll('.repo-item')];
@@ -404,7 +405,7 @@ describe('popular repositories', () => {
     byId('togglePopularReposBtn').click();
     expect(isOpen()).toBe(false);
     byId('togglePopularReposBtn').click();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await settle();
     expect(getSearches()).toHaveLength(searches);
   });
 
