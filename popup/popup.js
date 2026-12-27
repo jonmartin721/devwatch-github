@@ -8,7 +8,7 @@ import {
 import { showError } from '../shared/error-handler.js';
 import { showOfflineStatus, setupOfflineListeners } from '../shared/offline-manager.js';
 import { stateManager, useState, setState, subscribe } from '../shared/state-manager.js';
-import { ActivityListRenderer } from '../shared/dom-optimizer.js';
+import { ActivityListRenderer } from './views/activity-list-renderer.js';
 import { OnboardingManager } from '../shared/onboarding.js';
 
 // Import controllers
@@ -277,11 +277,6 @@ async function togglePinRepo(repo) {
   await togglePinRepoController(repo, useState().pinnedRepos, null, () => renderActivities());
 }
 
-// Wrapper for snoozeRepo
-async function snoozeRepo(repo) {
-  await snoozeRepoController(repo, () => loadActivities());
-}
-
 // Wrapper for snoozeRepoWithAnimation
 async function handleSnoozeRepo(repo) {
   // Find the DOM elements for this repo
@@ -345,21 +340,5 @@ function setupOfflineHandlers() {
   );
 }
 
-// ES6 exports for tests
-export {
-  initializePopup,
-  loadActivities,
-  renderActivities,
-  toggleRepoCollapse,
-  togglePinRepo,
-  snoozeRepo,
-  handleSnoozeRepo,
-  toggleDarkMode,
-  updateDarkModeLabel,
-  showError,
-  handleMarkAllRead,
-  handleCollapseAll,
-  clearArchive,
-  toggleSearch,
-  toggleArchive,
-};
+// Exported for tests
+export { initializePopup };

@@ -94,11 +94,6 @@ export class OnboardingManager {
     });
   }
 
-  async isFirstRun() {
-    const state = await this.getState();
-    return !state.completed && state.currentStep === 0;
-  }
-
   async isInOnboarding() {
     const state = await this.getState();
     return !state.completed;
@@ -148,16 +143,6 @@ export class OnboardingManager {
     const state = await this.getState();
     state.completed = true;
     state.completedAt = Date.now();
-    await this.saveState(state);
-  }
-
-  async restartOnboarding() {
-    const state = {
-      currentStep: 0,
-      completed: false,
-      skippedSteps: [],
-      data: {},
-    };
     await this.saveState(state);
   }
 
@@ -379,5 +364,3 @@ export class OnboardingManager {
     };
   }
 }
-
-export default OnboardingManager;

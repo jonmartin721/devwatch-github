@@ -220,7 +220,7 @@ async function fetchNewItems(repo, key, { from, seen }, request) {
  * @param {Function} request - From createRequester
  * @returns {Promise<{repo: string, activities: Array, checkpoints: Object, errors: Array<Error>, succeeded: boolean}>}
  */
-export async function checkRepo({ repo, types }, request) {
+async function checkRepo({ repo, types }, request) {
   const result = { repo, activities: [], checkpoints: { ...types }, errors: [], succeeded: false };
 
   for (const key of Object.keys(types)) {

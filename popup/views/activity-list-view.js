@@ -76,8 +76,6 @@ export function renderActivities(
   if (!activityRenderer) return;
 
   activityRenderer.render(filtered, {
-    groupByRepo: true,
-    maxItems: 50,
     collapsedRepos,
     pinnedRepos,
     readItems: state.readItems,

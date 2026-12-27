@@ -92,7 +92,7 @@ jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
   },
 }));
 
-const { stateManager, getFilteredActivities } = await import('../shared/state-manager.js');
+const { stateManager } = await import('../shared/state-manager.js');
 
 describe('state-manager', () => {
   beforeEach(async () => {
@@ -189,7 +189,7 @@ describe('state-manager', () => {
     });
 
     test('returns all unread activities by default', () => {
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(3);
       expect(filtered.map((a) => a.id)).toEqual(['1', '3', '4']);
@@ -197,7 +197,7 @@ describe('state-manager', () => {
 
     test('filters by type', () => {
       stateManager.state.currentFilter = 'pr';
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(2);
       expect(filtered.every((a) => a.type === 'pr')).toBe(true);
@@ -212,7 +212,7 @@ describe('state-manager', () => {
 
     test('filters by search query', () => {
       stateManager.state.searchQuery = 'bug';
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(1);
       expect(filtered[0].id).toBe('4');
@@ -220,7 +220,7 @@ describe('state-manager', () => {
 
     test('shows only read items in archive view', () => {
       stateManager.state.showArchive = true;
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(1);
       expect(filtered[0].id).toBe('2');
@@ -228,7 +228,7 @@ describe('state-manager', () => {
 
     test('filters by repository name', () => {
       stateManager.state.searchQuery = 'vue';
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(2);
       expect(filtered.every((a) => a.repo === 'vuejs/vue')).toBe(true);
@@ -255,7 +255,7 @@ describe('state-manager', () => {
       stateManager.state.itemExpiryHours = 24;
       stateManager.state.readItems = [];
 
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(1);
       expect(filtered[0].id).toBe('1');
@@ -264,7 +264,7 @@ describe('state-manager', () => {
     test('filters excluded repositories from the feed', () => {
       stateManager.state.mutedRepos = ['facebook/react'];
 
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(2);
       expect(filtered.every((activity) => activity.repo === 'vuejs/vue')).toBe(true);
@@ -273,7 +273,7 @@ describe('state-manager', () => {
     test('combines multiple filters', () => {
       stateManager.state.currentFilter = 'pr';
       stateManager.state.searchQuery = 'feature';
-      const filtered = getFilteredActivities();
+      const filtered = stateManager.getFilteredActivities();
 
       expect(filtered).toHaveLength(1);
       expect(filtered[0].id).toBe('1');

@@ -1085,12 +1085,10 @@ describe('checking GitHub for new activity', () => {
       start({ local: feed() });
     });
 
-    test('marks one item as read and unread', async () => {
+    test('marks one item as read', async () => {
       await send({ action: 'markAsRead', id: 'a1' });
-      expect(getReadItems()).toEqual(['a1', 'a2']);
 
-      await send({ action: 'markAsUnread', id: 'a2' });
-      expect(getReadItems()).toEqual(['a1']);
+      expect(getReadItems()).toEqual(['a1', 'a2']);
     });
 
     test('marks a list or a repository as read', async () => {
@@ -1105,10 +1103,11 @@ describe('checking GitHub for new activity', () => {
       await Promise.all([
         send({ action: 'markAsRead', id: 'a1' }),
         send({ action: 'markAsRead', id: 'b1' }),
-        send({ action: 'markAsUnread', id: 'a2' }),
+        send({ action: 'snoozeRepo', repo: 'octo/two' }),
       ]);
 
-      expect(getReadItems()).toEqual(['a1', 'b1']);
+      expect(getReadItems()).toEqual(['a1', 'a2', 'b1']);
+      expect(storage.sync.read().snoozedRepos).toHaveLength(1);
     });
 
     test('clearing the archive keeps unread items', async () => {
@@ -1138,7 +1137,6 @@ describe('checking GitHub for new activity', () => {
 
     test.each([
       ['markAsRead', 'Missing id parameter'],
-      ['markAsUnread', 'Missing id parameter'],
       ['markRepoAsRead', 'Missing repo parameter'],
       ['snoozeRepo', 'Missing repo parameter'],
       ['removeRepoData', 'Missing repo parameter'],

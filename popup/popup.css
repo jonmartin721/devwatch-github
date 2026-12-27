@@ -640,11 +640,6 @@ header {
   color: var(--error-text);
 }
 
-.error-message:has(.success-content) {
-  background: var(--success-bg);
-  color: var(--success-text);
-}
-
 .error-message.offline-message {
   background: var(--warning-bg);
   color: var(--warning-text);

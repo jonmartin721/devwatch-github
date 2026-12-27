@@ -80,7 +80,7 @@ jest.unstable_mockModule('../shared/state-manager.js', () => ({
   subscribe: mockSubscribe,
 }));
 
-jest.unstable_mockModule('../shared/dom-optimizer.js', () => ({
+jest.unstable_mockModule('../popup/views/activity-list-renderer.js', () => ({
   ActivityListRenderer: class {
     constructor(element) {
       this.element = element;

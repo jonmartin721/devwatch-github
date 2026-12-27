@@ -207,7 +207,7 @@ function setItems(areaName, items) {
  * @returns {Promise<void>}
  * @throws {Error} If storage quota exceeded or write fails
  */
-export function setSyncItems(items) {
+function setSyncItems(items) {
   return setItems('sync', items);
 }
 
@@ -297,7 +297,7 @@ export async function getWatchedRepos() {
  * @param {Function} change - Gets the saved repository records, returns the new list
  * @returns {Promise<Array>} The list that was saved
  */
-export function updateWatchedRepos(change) {
+function updateWatchedRepos(change) {
   return withStorageLock(async () => {
     const { watchedRepos } = await readWatchedRepos();
     const updatedRepos = normalizeWatchedRepos(change(watchedRepos));
@@ -527,11 +527,10 @@ export async function getAccessToken() {
 }
 
 // Storage configuration objects for batch operations
-export const STORAGE_KEYS = {
+const STORAGE_KEYS = {
   SETTINGS: [...SETTINGS_SYNC_KEYS],
   ACTIVITY: ['activities', 'lastCheck', 'readItems', 'collapsedRepos'],
   FILTERING: ['mutedRepos', 'snoozedRepos', 'pinnedRepos'],
-  USER_PREFERENCES: ['filters', 'notifications', 'checkInterval', 'theme', 'colorTheme'],
 };
 
 // Default values for storage items
@@ -572,23 +571,6 @@ export async function getFilteringSettings() {
     mutedRepos: normalized.mutedRepos,
     snoozedRepos: normalized.snoozedRepos,
     pinnedRepos: normalized.pinnedRepos,
-  };
-}
-
-/**
- * Get user preferences with defaults
- * @returns {Promise<Object>} User preferences
- */
-export async function getUserPreferences() {
-  const result = await getSyncItems(STORAGE_KEYS.USER_PREFERENCES);
-  const normalized = normalizeSettings(result);
-
-  return {
-    filters: normalized.filters,
-    notifications: normalized.notifications,
-    checkInterval: normalized.checkInterval,
-    theme: normalized.theme,
-    colorTheme: normalized.colorTheme,
   };
 }
 

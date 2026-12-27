@@ -9,11 +9,8 @@
   --font-ui: 'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --radius: 10px;
 
-  --destructive: #dc2626;
-  --danger-hover: #b91c1c;
   --success-bg: #ddf7e6;
   --success-text: #14653a;
-  --success-border: #a9e5bf;
   --error-bg: #fde4e4;
   --error-text: #9b1c1c;
   --error-border: #f7bfbf;
@@ -23,32 +20,16 @@
 
 /* These must resolve on body, where the theme sets its values */
 body {
-  --card-foreground: var(--foreground);
-  --secondary-foreground: var(--foreground);
-  --accent-foreground: var(--foreground);
-  --muted: var(--accent);
   --primary: var(--foreground);
   --primary-foreground: var(--card);
   --ring: var(--accent-color);
-  --input: var(--border);
 
-  --bg-primary: var(--background);
-  --bg-secondary: var(--accent);
-  --bg-tertiary: var(--secondary);
-  --bg-hover: var(--accent);
-  --border-color: var(--border);
-  --text-primary: var(--foreground);
-  --text-secondary: var(--muted-foreground);
   --link-color: var(--foreground);
-  --danger-bg: var(--destructive);
 }
 
 body.dark-mode {
-  --destructive: #b42b2b;
-  --danger-hover: #cc3a3a;
   --success-bg: #12351f;
   --success-text: #8be5ac;
-  --success-border: #1d5232;
   --error-bg: #451b1e;
   --error-text: #ffb4b4;
   --error-border: #6e2a2e;

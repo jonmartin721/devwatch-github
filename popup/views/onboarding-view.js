@@ -684,7 +684,7 @@ function renderCompleteStep() {
   `;
 }
 
-export async function setupOnboardingStepListeners(currentStep, loadActivitiesCallback) {
+async function setupOnboardingStepListeners(currentStep, loadActivitiesCallback) {
   // Navigation buttons
   const prevBtn = document.getElementById('prevBtn');
   const nextBtn = document.getElementById('nextBtn');

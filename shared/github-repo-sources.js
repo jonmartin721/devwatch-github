@@ -1,6 +1,6 @@
 import { createHeaders } from './github-api.js';
 
-export const GITHUB_REPO_SOURCE_CONFIG = {
+const GITHUB_REPO_SOURCE_CONFIG = {
   watched: {
     label: 'Watched',
     modalTitle: 'Import Watched Repositories',

@@ -15,8 +15,6 @@ class NotificationManager {
     this.container = null;
     this.toasts = new Map();
     this.toastCounter = 0;
-    this.lastValidToken = null;
-    this.isManualTokenEntry = false;
 
     NotificationManager.instance = this;
   }

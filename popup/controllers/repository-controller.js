@@ -5,7 +5,6 @@ import {
   getAllActivityIds,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
-  markActivityAsUnread,
   setListedRepos,
 } from '../../shared/feed-mutations.js';
 
@@ -103,27 +102,6 @@ export function snoozeRepoWithAnimation(
       await loadActivitiesCallback();
     }
   }, 300); // Match CSS transition duration
-}
-
-/**
- * Toggles read/unread state of an activity
- * @param {string} id - Activity ID
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function toggleReadState(id, renderActivitiesCallback) {
-  const isRead = useState().readItems.includes(id);
-  const action = isRead ? 'markAsUnread' : 'markAsRead';
-
-  try {
-    await changeSavedFeed({ action, id });
-    const { readItems } = useState();
-    setState({
-      readItems: isRead ? markActivityAsUnread(readItems, id) : markActivitiesAsRead(readItems, [id]),
-    });
-    renderActivitiesCallback();
-  } catch (error) {
-    showError('errorMessage', error, null, { action: 'toggle read state' }, 3000);
-  }
 }
 
 /**

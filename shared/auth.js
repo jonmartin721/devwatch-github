@@ -135,7 +135,7 @@ async function requireGitHubOAuthClientId() {
   return clientId;
 }
 
-export function createOAuthHeaders(accessToken) {
+function createOAuthHeaders(accessToken) {
   return {
     Authorization: `Bearer ${accessToken}`,
     Accept: 'application/vnd.github.v3+json',

@@ -21,7 +21,7 @@ global.chrome = {
 };
 
 // Import functions from shared utilities
-import { formatDate, applyTheme, applyColorTheme } from '../shared/utils.js';
+import { formatDate, formatDateVerbose, applyTheme, applyColorTheme } from '../shared/utils.js';
 
 describe('Date Formatting', () => {
   test('formats recent dates correctly', () => {
@@ -41,41 +41,17 @@ describe('Date Formatting', () => {
     const result = formatDate(tenDaysAgo.toISOString());
     expect(result).toBe(tenDaysAgo.toLocaleDateString());
   });
-});
 
-describe('Repository Validation', () => {
-  test('validates correct repo format', () => {
-    const validRepo = 'facebook/react';
-    expect(validRepo.match(/^[\w-]+\/[\w-]+$/)).toBeTruthy();
-  });
-
-  test('rejects invalid repo format', () => {
-    expect('invalid'.match(/^[\w-]+\/[\w-]+$/)).toBeFalsy();
-    expect('too/many/slashes'.match(/^[\w-]+\/[\w-]+$/)).toBeFalsy();
-    expect('no-slash'.match(/^[\w-]+\/[\w-]+$/)).toBeFalsy();
-  });
-});
-
-describe('Activity Filtering', () => {
-  const mockActivities = [
-    { type: 'pr', repo: 'test/repo', title: 'Test PR' },
-    { type: 'issue', repo: 'test/repo', title: 'Test Issue' },
-    { type: 'release', repo: 'test/repo', title: 'v1.0.0' },
-  ];
-
-  test('filters activities by type', () => {
-    const prs = mockActivities.filter((a) => a.type === 'pr');
-    expect(prs).toHaveLength(1);
-    expect(prs[0].title).toBe('Test PR');
-
-    const issues = mockActivities.filter((a) => a.type === 'issue');
-    expect(issues).toHaveLength(1);
-    expect(issues[0].title).toBe('Test Issue');
-  });
-
-  test('returns all activities when no filter', () => {
-    const all = mockActivities;
-    expect(all).toHaveLength(3);
+  test.each([
+    [0, 'today'],
+    [1, 'yesterday'],
+    [3, '3 days ago'],
+    [14, '2 weeks ago'],
+    [60, '2 months ago'],
+    [730, '2 years ago'],
+  ])('writes out how long ago %i days is', (days, text) => {
+    const date = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    expect(formatDateVerbose(date.toISOString())).toBe(text);
   });
 });
 
@@ -124,6 +100,14 @@ describe('Color Theme Application', () => {
     expect(document.body.classList.contains('dark-mode')).toBe(true);
     expect(document.documentElement.classList.contains('dark-mode')).toBe(true);
     expect(document.documentElement.style.colorScheme).toBe('dark');
+  });
+
+  test('goes back to light', () => {
+    applyTheme('dark');
+    applyTheme('light');
+
+    expect(document.body.classList.contains('dark-mode')).toBe(false);
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 
   test('follows system theme when theme is system', () => {

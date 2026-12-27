@@ -83,7 +83,7 @@ async function saveImport({ settings, repos }, previousSettings) {
   }
 }
 
-export async function handleImportFile(event, loadSettingsCallback) {
+export async function handleImportFile(event) {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -105,10 +105,6 @@ export async function handleImportFile(event, loadSettingsCallback) {
         action: 'updateInterval',
         interval: settings.checkInterval,
       });
-    }
-
-    if (loadSettingsCallback) {
-      await loadSettingsCallback();
     }
 
     if (skippedCount > 0) {

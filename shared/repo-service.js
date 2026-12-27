@@ -2,7 +2,7 @@
  * Shared repository resolution and normalization helpers.
  */
 
-import { VALIDATION_PATTERNS } from './config.js';
+import { REPOSITORY_NAME_PATTERN } from './config.js';
 import { fetchGitHubRepoFromNpm } from './api/npm-api.js';
 import { validateRepository } from './repository-validator.js';
 import { createHeaders } from './github-api.js';
@@ -106,7 +106,7 @@ export async function normalizeRepoInput(rawInput) {
     repo = npmResult.repo;
   }
 
-  if (!VALIDATION_PATTERNS.REPOSITORY_NAME.test(repo)) {
+  if (!REPOSITORY_NAME_PATTERN.test(repo)) {
     return {
       valid: false,
       error: 'Invalid format. Use: owner/repo, GitHub URL, or npm package',

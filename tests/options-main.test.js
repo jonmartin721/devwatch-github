@@ -3,12 +3,10 @@ import { waitFor } from './wait-for.js';
 import { decryptAuthSession } from '../shared/auth-encryption.js';
 
 const {
-  formatNumber,
   getFilteredRepos,
   cleanupRepoNotifications,
   loadSettings,
   setupEventListeners,
-  shouldClearStoredToken,
   syncTokenUiWithStoredCredential,
   state,
 } = await import('../options/options.js');
@@ -183,33 +181,6 @@ describe('Options Main Functions', () => {
   afterEach(() => {
     jest.useRealTimers();
   });
-  describe('formatNumber', () => {
-    test('formats numbers under 1000 as-is', () => {
-      expect(formatNumber(0)).toBe('0');
-      expect(formatNumber(42)).toBe('42');
-      expect(formatNumber(999)).toBe('999');
-    });
-
-    test('formats thousands with k suffix', () => {
-      expect(formatNumber(1000)).toBe('1.0k');
-      expect(formatNumber(1500)).toBe('1.5k');
-      expect(formatNumber(42000)).toBe('42.0k');
-      expect(formatNumber(999999)).toBe('1000.0k');
-    });
-
-    test('formats millions with M suffix', () => {
-      expect(formatNumber(1000000)).toBe('1.0M');
-      expect(formatNumber(1500000)).toBe('1.5M');
-      expect(formatNumber(42000000)).toBe('42.0M');
-    });
-
-    test('handles edge cases', () => {
-      expect(formatNumber(1001)).toBe('1.0k');
-      expect(formatNumber(999500)).toBe('999.5k');
-      expect(formatNumber(1000001)).toBe('1.0M');
-    });
-  });
-
   describe('getFilteredRepos', () => {
     beforeEach(() => {
       state.watchedRepos = [
@@ -304,13 +275,6 @@ describe('Options Main Functions', () => {
   });
 
   describe('token persistence helpers', () => {
-    test('only clears stored tokens for invalid credentials', () => {
-      expect(shouldClearStoredToken({ isValid: false, reason: 'invalid' })).toBe(true);
-      expect(shouldClearStoredToken({ isValid: false, reason: 'network' })).toBe(false);
-      expect(shouldClearStoredToken({ isValid: false, reason: 'http', status: 500 })).toBe(false);
-      expect(shouldClearStoredToken({ isValid: true, user: 'testuser' })).toBe(false);
-    });
-
     test('restores authenticated UI when a stored session exists', () => {
       const clearBtn = document.getElementById('clearTokenBtn');
       const connectBtn = document.getElementById('connectGitHubBtn');

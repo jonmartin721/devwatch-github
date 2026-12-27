@@ -18,10 +18,10 @@ const sync = () => ({
   filters: { prs: true, issues: false, releases: true },
 });
 
-async function importFile(content, callback) {
+async function importFile(content) {
   const text = typeof content === 'string' ? content : JSON.stringify(content);
   const event = { target: { files: [{ text: async () => text }], value: 'settings.json' } };
-  await handleImportFile(event, callback);
+  await handleImportFile(event);
   return event;
 }
 
@@ -222,12 +222,5 @@ describe('importing settings', () => {
 
     expect(confirm).not.toHaveBeenCalled();
     expectNothingChanged();
-  });
-
-  test('loads the new settings into the page', async () => {
-    const callback = jest.fn(async () => expect(storage.sync.read().theme).toBe('dark'));
-    await importFile({ settings: { theme: 'dark' } }, callback);
-
-    expect(callback).toHaveBeenCalled();
   });
 });

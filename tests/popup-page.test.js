@@ -70,6 +70,30 @@ describe('popup page', () => {
     expect(getRequestedPaths()).toContain('octo/two/releases');
   });
 
+  test('searching narrows the feed until the search is closed', async () => {
+    await openPopup();
+    byId('searchBtn').click();
+    expect(document.activeElement).toBe(byId('searchInput'));
+    byId('searchInput').value = 'TITLE B1';
+    byId('searchInput').dispatchEvent(new Event('input'));
+    expect(getTitles()).toEqual(['Title b1']);
+
+    byId('searchBtn').click();
+    expect(byId('searchBox').classList.contains('hidden')).toBe(true);
+    expect(byId('searchInput').value).toBe('');
+    expect(getTitles()).toEqual(['Title a1', 'Title b1']);
+  });
+
+  test('the archive holds what was read, and the button goes back to the feed', async () => {
+    await openPopup({ local: { readItems: ['a1'] } });
+    expect(getTitles()).toEqual(['Title b1']);
+
+    byId('archiveBtn').click();
+    expect(getTitles()).toEqual(['Title a1']);
+    byId('archiveBtn').click();
+    expect(getTitles()).toEqual(['Title b1']);
+  });
+
   test('clearing the archive from the menu keeps unread items', async () => {
     await openPopup({ local: { readItems: ['a1'] } });
     byId('archiveBtn').click();

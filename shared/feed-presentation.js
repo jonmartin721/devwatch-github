@@ -136,7 +136,3 @@ export function getSortedRepoGroups(activities = [], pinnedRepos = []) {
       return getTime(activitiesB[0]) - getTime(activitiesA[0]);
     });
 }
-
-export function groupByRepo(activities = [], pinnedRepos = []) {
-  return Object.fromEntries(getSortedRepoGroups(activities, pinnedRepos));
-}

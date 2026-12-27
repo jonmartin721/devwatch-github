@@ -31,14 +31,6 @@ export function getAllActivityIds(activities = []) {
   return activities.map((activity) => activity?.id).filter(Boolean);
 }
 
-export function getUnreadActivityIds(activities = [], readItems = []) {
-  const readSet = new Set(Array.isArray(readItems) ? readItems : []);
-
-  return activities
-    .filter((activity) => activity?.id && !readSet.has(activity.id))
-    .map((activity) => activity.id);
-}
-
 export function getRepoUnreadActivityIds(activities = [], readItems = [], repo) {
   const readSet = new Set(Array.isArray(readItems) ? readItems : []);
 
@@ -57,10 +49,6 @@ export function markActivitiesAsRead(readItems = [], activityIds = []) {
   });
 
   return [...updated];
-}
-
-export function markActivityAsUnread(readItems = [], activityId) {
-  return (Array.isArray(readItems) ? readItems : []).filter((id) => id !== activityId);
 }
 
 export function removeRepoFeedData({ activities = [], readItems = [] }, repo) {

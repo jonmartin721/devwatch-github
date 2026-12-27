@@ -240,4 +240,3 @@ export const stateManager = new StateManager();
 export const useState = () => stateManager.getState();
 export const setState = (updates, options) => stateManager.setState(updates, options);
 export const subscribe = (callback, keys) => stateManager.subscribe(callback, keys);
-export const getFilteredActivities = () => stateManager.getFilteredActivities();

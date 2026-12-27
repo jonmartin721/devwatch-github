@@ -31,7 +31,6 @@ import {
   clearArchivedFeedData,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
-  markActivityAsUnread,
   removeRepoFeedData,
   upsertSnoozedRepo,
 } from './shared/feed-mutations.js';
@@ -512,14 +511,6 @@ async function handleMarkAsRead(id) {
   await updateReadItems((readItems) => markActivitiesAsRead(readItems, [id]));
 }
 
-async function handleMarkAsUnread(id) {
-  if (!id) {
-    throw new Error('Missing id parameter');
-  }
-
-  await updateReadItems((readItems) => markActivityAsUnread(readItems, id));
-}
-
 async function handleMarkActivitiesAsRead(ids = []) {
   await updateReadItems((readItems) => markActivitiesAsRead(readItems, ids));
 }
@@ -570,9 +561,6 @@ async function runRuntimeAction(request) {
       return { success: true };
     case 'markAsRead':
       await handleMarkAsRead(request.id);
-      return { success: true };
-    case 'markAsUnread':
-      await handleMarkAsUnread(request.id);
       return { success: true };
     case 'markActivitiesAsRead':
       await handleMarkActivitiesAsRead(request.ids || []);
@@ -650,14 +638,4 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
 }
 
 // Exported for tests
-export {
-  setupAlarm,
-  isValidInterval,
-  handleRuntimeMessage,
-  checkGitHubActivity,
-  cleanUpAfterUpdate,
-  updateBadge,
-  showNotifications,
-  cleanExpiredSnoozes,
-  runRuntimeAction,
-};
+export { setupAlarm, handleRuntimeMessage, showNotifications, cleanExpiredSnoozes };

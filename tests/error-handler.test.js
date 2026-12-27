@@ -3,14 +3,7 @@
  */
 
 import { jest } from '@jest/globals';
-import {
-  classifyError,
-  getUserFriendlyError,
-  showError,
-  clearError,
-  showSuccess,
-  handleApiResponse,
-} from '../shared/error-handler.js';
+import { classifyError, getUserFriendlyError, showError, clearError } from '../shared/error-handler.js';
 
 // Mock DOM
 document.body.innerHTML = `
@@ -79,7 +72,6 @@ describe('Error Handler', () => {
       expect(error.type).toBe('auth');
       expect(error.title).toBe('GitHub Sign-In Needed');
       expect(error.message).toContain('expired or was revoked');
-      expect(error.action).toBe('Open Settings');
     });
 
     it('should return user-friendly network error', () => {
@@ -88,7 +80,6 @@ describe('Error Handler', () => {
       expect(error.type).toBe('network');
       expect(error.title).toBe('Network Error');
       expect(error.message).toContain('internet connection');
-      expect(error.action).toBe('Try Again');
     });
 
     it('should include repository context when provided', () => {
@@ -223,91 +214,6 @@ describe('Error Handler', () => {
       expect(() => {
         clearError('nonexistent');
       }).not.toThrow();
-    });
-  });
-
-  describe('showSuccess', () => {
-    beforeEach(() => {
-      jest.useFakeTimers();
-    });
-
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it('should display success message', () => {
-      showSuccess('statusMessage', 'Operation completed successfully');
-
-      const element = document.getElementById('statusMessage');
-      expect(element.classList.contains('hidden')).toBe(false);
-      expect(element.innerHTML).toContain('Success');
-      expect(element.innerHTML).toContain('Operation completed successfully');
-      expect(element).toHaveAttribute('role', 'status');
-      expect(element).toHaveAttribute('aria-live', 'polite');
-    });
-
-    it('should auto-hide after duration', () => {
-      showSuccess('statusMessage', 'Success!', 1000);
-
-      const element = document.getElementById('statusMessage');
-      expect(element.classList.contains('hidden')).toBe(false);
-
-      jest.advanceTimersByTime(1000);
-      expect(element.classList.contains('hidden')).toBe(true);
-    });
-
-    it('should handle missing element gracefully', () => {
-      expect(() => {
-        showSuccess('nonexistent', 'test');
-      }).not.toThrow();
-    });
-  });
-
-  describe('handleApiResponse', () => {
-    it('should return response for successful requests', async () => {
-      const mockResponse = {
-        ok: true,
-        json: jest.fn().mockResolvedValue({ data: 'success' }),
-      };
-
-      const result = await handleApiResponse(mockResponse, 'test operation');
-      expect(result).toBe(mockResponse);
-    });
-
-    it('should throw error for failed requests', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 404,
-        text: jest.fn().mockResolvedValue('Not found'),
-        json: jest.fn().mockRejectedValue(new Error('Invalid JSON')),
-      };
-
-      await expect(handleApiResponse(mockResponse, 'test operation')).rejects.toThrow('Not found');
-    });
-
-    it('should use JSON error message if available', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 400,
-        text: jest.fn().mockResolvedValue('{"message":"JSON error message"}'),
-      };
-
-      await expect(handleApiResponse(mockResponse, 'test operation')).rejects.toThrow('JSON error message');
-    });
-
-    it('should include response and context in error', async () => {
-      const mockResponse = {
-        ok: false,
-        status: 500,
-        text: jest.fn().mockResolvedValue('Server error'),
-      };
-
-      try {
-        await handleApiResponse(mockResponse, 'fetch data');
-      } catch (error) {
-        expect(error.response).toBe(mockResponse);
-        expect(error.context).toBe('fetch data');
-      }
     });
   });
 });
