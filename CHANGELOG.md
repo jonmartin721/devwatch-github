@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-27
+
 ### Changed
 - If you used a personal access token before 1.1.0, the popup tells you to reconnect GitHub. DevWatch deletes the old token when it updates
 - Settings says when your GitHub sign-in expired or was revoked. It used to keep saying "Connected"
@@ -295,7 +297,9 @@ Features planned for upcoming versions:
 
 ---
 
-[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.1
+[1.3.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.0
 [1.2.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.1.0
 [1.0.3]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.3
