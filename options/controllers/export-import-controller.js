@@ -1,6 +1,6 @@
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { getSettings, setWatchedRepos, updateSettings } from '../../shared/storage-helpers.js';
-import { normalizeSettings, pickSyncSettings } from '../../shared/settings-schema.js';
+import { pickSyncSettings } from '../../shared/settings-schema.js';
 import { getRepoFullName } from '../../shared/repo-service.js';
 import { isValidRepoFormat } from '../../shared/repository-validator.js';
 
@@ -37,40 +37,75 @@ export async function exportSettings() {
   }
 }
 
+/**
+ * Read what a settings file has in it. Anything it leaves out stays as it is.
+ * @param {Object} importData - Parsed settings file
+ * @returns {{settings: Object, repos: Array|null, skippedCount: number}} repos is null when the file has no list
+ * @throws {Error} If there is nothing to import
+ */
+function readImportData(importData) {
+  const source = importData?.settings;
+  const settings = source && typeof source === 'object' ? pickSyncSettings(source) : {};
+  const importedRepos = Array.isArray(source?.watchedRepos) ? source.watchedRepos : null;
+
+  if (!importedRepos && Object.keys(settings).length === 0) {
+    throw new Error('This file has no DevWatch settings.');
+  }
+
+  const repos = importedRepos?.filter(repo => isValidRepoFormat(getRepoFullName(repo))) ?? null;
+  if (importedRepos?.length > 0 && repos.length === 0) {
+    throw new Error('None of the repositories in this file have a valid name.');
+  }
+
+  return { settings, repos, skippedCount: (importedRepos?.length ?? 0) - (repos?.length ?? 0) };
+}
+
+function getImportQuestion(repos, currentRepos) {
+  const reposChange = repos
+    ? `Your ${currentRepos.length} watched repositories will be replaced with the ${repos.length} in this file.`
+    : 'Your watched repositories stay the same, because this file has none.';
+
+  return `Replace your settings with the ones in this file?\n\n${reposChange} Your GitHub connection stays the same.`;
+}
+
+async function saveImport({ settings, repos }, previousSettings) {
+  await updateSettings(settings);
+
+  if (!repos) {
+    return;
+  }
+
+  try {
+    await setWatchedRepos(repos);
+  } catch (error) {
+    await updateSettings(pickSyncSettings(previousSettings));
+    throw error;
+  }
+}
+
 export async function handleImportFile(event, loadSettingsCallback) {
   const file = event.target.files[0];
   if (!file) return;
 
   try {
-    const text = await file.text();
-    const importData = JSON.parse(text);
+    const imported = readImportData(JSON.parse(await file.text()));
+    const previousSettings = await getSettings();
 
-    if (!importData.settings) {
-      throw new Error('Invalid settings file format');
-    }
-
-    const confirmed = confirm(
-      'This will replace your current settings (except your GitHub connection). Continue?'
-    );
-
-    if (!confirmed) {
+    if (!confirm(getImportQuestion(imported.repos, previousSettings.watchedRepos))) {
       event.target.value = '';
       notifications.info('Import cancelled');
       return;
     }
 
-    const settings = normalizeSettings(importData.settings);
-    const importedRepos = importData.settings.watchedRepos ?? [];
-    const validRepos = importedRepos.filter(repo => isValidRepoFormat(getRepoFullName(repo)));
-    const skippedCount = importedRepos.length - validRepos.length;
+    await saveImport(imported, previousSettings);
+    const { settings, skippedCount } = imported;
 
-    await setWatchedRepos(validRepos);
-    await updateSettings(settings);
-
-    chrome.runtime.sendMessage({
-      action: 'updateInterval',
-      interval: settings.checkInterval
-    });
+    if (settings.checkInterval) {
+      chrome.runtime.sendMessage({
+        action: 'updateInterval',
+        interval: settings.checkInterval
+      });
+    }
 
     if (loadSettingsCallback) {
       await loadSettingsCallback();
