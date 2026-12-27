@@ -53,7 +53,7 @@ describe('repository-list-view', () => {
       currentPage: 1,
       reposPerPage: 10,
       searchQuery: '',
-      hidePinnedRepos: false
+      hidePinnedRepos: false,
     };
 
     mockOnToggleMute = jest.fn();
@@ -88,7 +88,7 @@ describe('repository-list-view', () => {
           language: 'JavaScript',
           stars: 228000,
           updatedAt: '2024-01-15T10:00:00Z',
-          latestRelease: { version: 'v18.2.0' }
+          latestRelease: { version: 'v18.2.0' },
         },
         {
           fullName: 'microsoft/vscode',
@@ -96,8 +96,8 @@ describe('repository-list-view', () => {
           language: 'TypeScript',
           stars: 162000,
           updatedAt: '2024-01-14T09:00:00Z',
-          latestRelease: null
-        }
+          latestRelease: null,
+        },
       ];
     });
 
@@ -134,8 +134,8 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: 'JavaScript',
           stars: 999,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -152,8 +152,8 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: null,
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -169,8 +169,8 @@ describe('repository-list-view', () => {
           description: null,
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -187,15 +187,15 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: 'JavaScript',
           stars: null,
-          updatedAt: '2024-01-15T10:00:00Z'
+          updatedAt: '2024-01-15T10:00:00Z',
         },
         {
           fullName: 'test/repo2',
           description: 'Test',
           language: 'JavaScript',
           stars: undefined,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -214,15 +214,15 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
+          updatedAt: '2024-01-15T10:00:00Z',
         },
         {
           fullName: 'microsoft/vscode',
           description: 'Test',
           language: 'TypeScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
       mockState.mutedRepos = ['facebook/react'];
       mockState.pinnedRepos = ['microsoft/vscode'];
@@ -263,7 +263,7 @@ describe('repository-list-view', () => {
         description: `Description ${i}`,
         language: 'JavaScript',
         stars: 100,
-        updatedAt: '2024-01-15T10:00:00Z'
+        updatedAt: '2024-01-15T10:00:00Z',
       }));
     });
 
@@ -304,7 +304,7 @@ describe('repository-list-view', () => {
         description: 'Test',
         language: 'JavaScript',
         stars: 100,
-        updatedAt: '2024-01-15T10:00:00Z'
+        updatedAt: '2024-01-15T10:00:00Z',
       }));
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -321,22 +321,22 @@ describe('repository-list-view', () => {
           description: 'A JavaScript library',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
+          updatedAt: '2024-01-15T10:00:00Z',
         },
         {
           fullName: 'vuejs/vue',
           description: 'The Progressive Framework',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
+          updatedAt: '2024-01-15T10:00:00Z',
         },
         {
           fullName: 'angular/angular',
           description: 'One framework',
           language: 'TypeScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
     });
 
@@ -392,15 +392,15 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
+          updatedAt: '2024-01-15T10:00:00Z',
         },
         {
           fullName: 'vuejs/vue',
           description: 'Test',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
       mockState.pinnedRepos = ['facebook/react'];
     });
@@ -431,8 +431,8 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
       mockState.mutedRepos = ['facebook/react'];
       mockState.pinnedRepos = [];
@@ -487,8 +487,8 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -506,8 +506,8 @@ describe('repository-list-view', () => {
           description: '<img src=x onerror=alert(1)>',
           language: 'JavaScript',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);
@@ -524,8 +524,8 @@ describe('repository-list-view', () => {
           description: 'Test',
           language: '<b>Bold</b>',
           stars: 100,
-          updatedAt: '2024-01-15T10:00:00Z'
-        }
+          updatedAt: '2024-01-15T10:00:00Z',
+        },
       ];
 
       renderRepoList(mockState, mockOnToggleMute, mockOnTogglePin, mockOnRemove);

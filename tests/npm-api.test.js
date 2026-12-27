@@ -18,15 +18,15 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'https://github.com/facebook/react.git'
-        })
+          repository: 'https://github.com/facebook/react.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('react');
 
       expect(result).toEqual({
         success: true,
-        repo: 'facebook/react'
+        repo: 'facebook/react',
       });
       expect(mockFetch).toHaveBeenCalledWith('https://registry.npmjs.org/react');
     });
@@ -36,16 +36,16 @@ describe('NPM API', () => {
         ok: true,
         json: async () => ({
           repository: {
-            url: 'git+https://github.com/facebook/react.git'
-          }
-        })
+            url: 'git+https://github.com/facebook/react.git',
+          },
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('react');
 
       expect(result).toEqual({
         success: true,
-        repo: 'facebook/react'
+        repo: 'facebook/react',
       });
     });
 
@@ -53,15 +53,15 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'git://github.com/owner/repo.git'
-        })
+          repository: 'git://github.com/owner/repo.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
 
       expect(result).toEqual({
         success: true,
-        repo: 'owner/repo'
+        repo: 'owner/repo',
       });
     });
 
@@ -69,15 +69,15 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'git@github.com:owner/repo.git'
-        })
+          repository: 'git@github.com:owner/repo.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
 
       expect(result).toEqual({
         success: true,
-        repo: 'owner/repo'
+        repo: 'owner/repo',
       });
     });
 
@@ -85,8 +85,8 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'https://github.com/owner/repo.git'
-        })
+          repository: 'https://github.com/owner/repo.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
@@ -98,28 +98,28 @@ describe('NPM API', () => {
     test('handles package not found (404)', async () => {
       mockFetch.mockResolvedValue({
         ok: false,
-        status: 404
+        status: 404,
       });
 
       const result = await fetchGitHubRepoFromNpm('nonexistent-package');
 
       expect(result).toEqual({
         success: false,
-        error: 'NPM package "nonexistent-package" not found'
+        error: 'NPM package "nonexistent-package" not found',
       });
     });
 
     test('handles other HTTP errors', async () => {
       mockFetch.mockResolvedValue({
         ok: false,
-        status: 500
+        status: 500,
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
 
       expect(result).toEqual({
         success: false,
-        error: 'Error fetching NPM package (500)'
+        error: 'Error fetching NPM package (500)',
       });
     });
 
@@ -128,16 +128,16 @@ describe('NPM API', () => {
         ok: true,
         json: async () => ({
           name: 'package',
-          version: '1.0.0'
+          version: '1.0.0',
           // no repository field
-        })
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
 
       expect(result).toEqual({
         success: false,
-        error: 'Package "package" has no repository info'
+        error: 'Package "package" has no repository info',
       });
     });
 
@@ -145,15 +145,15 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'https://gitlab.com/owner/repo.git'
-        })
+          repository: 'https://gitlab.com/owner/repo.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
 
       expect(result).toEqual({
         success: false,
-        error: 'Package "package" is not hosted on GitHub'
+        error: 'Package "package" is not hosted on GitHub',
       });
     });
 
@@ -164,7 +164,7 @@ describe('NPM API', () => {
 
       expect(result).toEqual({
         success: false,
-        error: 'Network error fetching NPM package'
+        error: 'Network error fetching NPM package',
       });
     });
 
@@ -172,8 +172,8 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'not-a-valid-url'
-        })
+          repository: 'not-a-valid-url',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
@@ -186,15 +186,15 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'https://github.com/org/package.git'
-        })
+          repository: 'https://github.com/org/package.git',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('@org/package');
 
       expect(result).toEqual({
         success: true,
-        repo: 'org/package'
+        repo: 'org/package',
       });
       expect(mockFetch).toHaveBeenCalledWith('https://registry.npmjs.org/@org/package');
     });
@@ -203,15 +203,15 @@ describe('NPM API', () => {
       mockFetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          repository: 'https://github.com/owner/repo'
-        })
+          repository: 'https://github.com/owner/repo',
+        }),
       });
 
       const result = await fetchGitHubRepoFromNpm('package');
 
       expect(result).toEqual({
         success: true,
-        repo: 'owner/repo'
+        repo: 'owner/repo',
       });
     });
   });

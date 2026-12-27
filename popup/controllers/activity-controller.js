@@ -2,19 +2,17 @@ import { getFilteringSettings, getLocalItem } from '../../shared/storage-helpers
 import { showError, clearError } from '../../shared/error-handler.js';
 import { isOffline, showOfflineStatus } from '../../shared/offline-manager.js';
 import { setState } from '../../shared/state-manager.js';
+import { getButton } from '../../shared/dom.js';
 
 const MIN_REFRESH_SPIN_MS = 500;
 
 /**
  * Loads the saved feed. It is the same one online and offline.
  * @param {Function} renderActivitiesCallback - Callback to render activities after loading
- * @param {Object} options - Loading options
- * @param {boolean} options.skipLoadingIndicator - Don't show loading state if true (for refresh)
+ * @param {Object} [options] - Loading options
+ * @param {boolean} [options.skipLoadingIndicator] - Don't show loading state if true (for refresh)
  */
-export async function loadActivities(
-  renderActivitiesCallback,
-  options = {}
-) {
+export async function loadActivities(renderActivitiesCallback, options = {}) {
   const { skipLoadingIndicator = false } = options;
   const list = document.getElementById('activityList');
 
@@ -26,7 +24,14 @@ export async function loadActivities(
   showOfflineStatus('errorMessage');
 
   try {
-    const data = await chrome.storage.local.get(['activities', 'readItems', 'rateLimit', 'lastError', 'collapsedRepos']);
+    /** @type {Object<string, any>} */
+    const data = await chrome.storage.local.get([
+      'activities',
+      'readItems',
+      'rateLimit',
+      'lastError',
+      'collapsedRepos',
+    ]);
     const { mutedRepos, snoozedRepos, pinnedRepos } = await getFilteringSettings();
 
     setState({
@@ -35,7 +40,7 @@ export async function loadActivities(
       mutedRepos,
       snoozedRepos,
       pinnedRepos,
-      collapsedRepos: new Set(data.collapsedRepos || [])
+      collapsedRepos: new Set(data.collapsedRepos || []),
     });
 
     renderActivitiesCallback();
@@ -58,11 +63,17 @@ export async function loadActivities(
  */
 export async function handleRefresh(loadActivitiesCallback) {
   if (isOffline()) {
-    showError('errorMessage', new Error('Cannot refresh while offline'), null, { action: 'refresh activities' }, 3000);
+    showError(
+      'errorMessage',
+      new Error('Cannot refresh while offline'),
+      null,
+      { action: 'refresh activities' },
+      3000
+    );
     return;
   }
 
-  const btn = document.getElementById('refreshBtn');
+  const btn = getButton('refreshBtn');
   const refreshStartedAt = Date.now();
   let refreshSucceeded = false;
 
@@ -81,7 +92,7 @@ export async function handleRefresh(loadActivitiesCallback) {
   } finally {
     const elapsed = Date.now() - refreshStartedAt;
     if (elapsed < MIN_REFRESH_SPIN_MS) {
-      await new Promise(resolve => setTimeout(resolve, MIN_REFRESH_SPIN_MS - elapsed));
+      await new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_SPIN_MS - elapsed));
     }
 
     btn.disabled = false;
@@ -128,7 +139,7 @@ export function updateRateLimit(rateLimit) {
   }
 
   const minutesUntilReset = rateLimit.reset
-    ? Math.ceil((new Date(rateLimit.reset) - new Date()) / 60000)
+    ? Math.ceil((new Date(rateLimit.reset).getTime() - Date.now()) / 60000)
     : 0;
   const resetText = minutesUntilReset > 0 ? `, resets in ${minutesUntilReset}m` : '';
 

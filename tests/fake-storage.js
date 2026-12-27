@@ -12,29 +12,30 @@ function createArea(areaName, initialItems, notify) {
   let items = clone(initialItems);
 
   // Runs later, with chrome.runtime.lastError set for callbacks when it fails
-  const respond = (callback, action) => Promise.resolve().then(() => {
-    let result;
-    let error = null;
+  const respond = (callback, action) =>
+    Promise.resolve().then(() => {
+      let result;
+      let error = null;
 
-    try {
-      result = action();
-    } catch (actionError) {
-      error = actionError;
-    }
+      try {
+        result = action();
+      } catch (actionError) {
+        error = actionError;
+      }
 
-    if (!callback) {
-      if (error) throw error;
-      return result;
-    }
+      if (!callback) {
+        if (error) throw error;
+        return result;
+      }
 
-    chrome.runtime.lastError = error;
-    try {
-      callback(result);
-    } finally {
-      chrome.runtime.lastError = null;
-    }
-    return undefined;
-  });
+      chrome.runtime.lastError = error;
+      try {
+        callback(result);
+      } finally {
+        chrome.runtime.lastError = null;
+      }
+      return undefined;
+    });
 
   const area = {
     /** Set to a function that gets the items and throws to make a save fail */
@@ -42,33 +43,48 @@ function createArea(areaName, initialItems, notify) {
     /** What is stored now */
     read: () => clone(items),
 
-    get: jest.fn((keys, callback) => respond(callback, () => {
-      if (keys === null || keys === undefined) return clone(items);
-      const names = typeof keys === 'string' ? [keys] : (Array.isArray(keys) ? keys : Object.keys(keys));
-      return clone(Object.fromEntries(names.filter(name => name in items).map(name => [name, items[name]])));
-    })),
-    set: jest.fn((newItems, callback) => respond(callback, () => {
-      area.onSet?.(newItems);
-      const changes = {};
-      Object.entries(clone(newItems)).forEach(([name, newValue]) => {
-        changes[name] = { oldValue: items[name], newValue };
-        items[name] = newValue;
-      });
-      notify(changes, areaName);
-    })),
-    remove: jest.fn((keys, callback) => respond(callback, () => {
-      const changes = {};
-      [keys].flat().filter(name => name in items).forEach((name) => {
-        changes[name] = { oldValue: items[name] };
-        delete items[name];
-      });
-      notify(changes, areaName);
-    })),
-    clear: jest.fn((callback) => respond(callback, () => {
-      const changes = Object.fromEntries(Object.entries(items).map(([name, oldValue]) => [name, { oldValue }]));
-      items = {};
-      notify(changes, areaName);
-    }))
+    get: jest.fn((keys, callback) =>
+      respond(callback, () => {
+        if (keys === null || keys === undefined) return clone(items);
+        const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
+        return clone(
+          Object.fromEntries(names.filter((name) => name in items).map((name) => [name, items[name]]))
+        );
+      })
+    ),
+    set: jest.fn((newItems, callback) =>
+      respond(callback, () => {
+        area.onSet?.(newItems);
+        const changes = {};
+        Object.entries(clone(newItems)).forEach(([name, newValue]) => {
+          changes[name] = { oldValue: items[name], newValue };
+          items[name] = newValue;
+        });
+        notify(changes, areaName);
+      })
+    ),
+    remove: jest.fn((keys, callback) =>
+      respond(callback, () => {
+        const changes = {};
+        [keys]
+          .flat()
+          .filter((name) => name in items)
+          .forEach((name) => {
+            changes[name] = { oldValue: items[name] };
+            delete items[name];
+          });
+        notify(changes, areaName);
+      })
+    ),
+    clear: jest.fn((callback) =>
+      respond(callback, () => {
+        const changes = Object.fromEntries(
+          Object.entries(items).map(([name, oldValue]) => [name, { oldValue }])
+        );
+        items = {};
+        notify(changes, areaName);
+      })
+    ),
   };
 
   return area;
@@ -85,7 +101,7 @@ export function useFakeStorage({ local = {}, sync = {} } = {}) {
   const listeners = new Set();
   const notify = (changes, areaName) => {
     if (Object.keys(changes).length > 0) {
-      listeners.forEach(listener => listener(changes, areaName));
+      listeners.forEach((listener) => listener(changes, areaName));
     }
   };
 
@@ -94,9 +110,9 @@ export function useFakeStorage({ local = {}, sync = {} } = {}) {
     sync: createArea('sync', sync, notify),
     session: createArea('session', {}, notify),
     onChanged: {
-      addListener: jest.fn(listener => listeners.add(listener)),
-      removeListener: jest.fn(listener => listeners.delete(listener))
-    }
+      addListener: jest.fn((listener) => listeners.add(listener)),
+      removeListener: jest.fn((listener) => listeners.delete(listener)),
+    },
   };
 
   return chrome.storage;

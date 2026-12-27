@@ -1,9 +1,6 @@
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 
-const {
-  toggleSearch,
-  toggleArchive
-} = await import('../popup/popup.js');
+const { toggleSearch, toggleArchive } = await import('../popup/popup.js');
 const { stateManager, useState } = await import('../shared/state-manager.js');
 
 describe('Popup Main Functions', () => {
@@ -28,8 +25,8 @@ describe('Popup Main Functions', () => {
         currentFilter: 'all',
         searchQuery: '',
         showArchive: false,
-        readItems: []
-      }
+        readItems: [],
+      },
     };
 
     // Mock Chrome APIs
@@ -37,17 +34,17 @@ describe('Popup Main Functions', () => {
       storage: {
         local: {
           get: jest.fn(() => Promise.resolve({})),
-          set: jest.fn(() => Promise.resolve())
+          set: jest.fn(() => Promise.resolve()),
         },
         sync: {
           get: jest.fn(() => Promise.resolve({})),
-          set: jest.fn(() => Promise.resolve())
-        }
+          set: jest.fn(() => Promise.resolve()),
+        },
       },
       runtime: {
         sendMessage: jest.fn(() => Promise.resolve()),
-        openOptionsPage: jest.fn()
-      }
+        openOptionsPage: jest.fn(),
+      },
     };
   });
 

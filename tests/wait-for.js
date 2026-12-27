@@ -11,7 +11,7 @@ export async function waitFor(assertion, timeout = 1000) {
       if (Date.now() > deadline) {
         throw error;
       }
-      await new Promise(resolve => setTimeout(resolve, 5));
+      await new Promise((resolve) => setTimeout(resolve, 5));
     }
   }
 }

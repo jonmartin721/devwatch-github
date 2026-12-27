@@ -12,10 +12,18 @@ const popupHtml = readFileSync(manifest.action.default_popup, 'utf8');
 const onMessage = chrome.runtime.onMessage.addListener.mock.calls[0][0];
 const onStorageChanged = chrome.storage.onChanged.addListener.mock.calls[0][0];
 const byId = (id) => document.getElementById(id);
-const ago = (minutes) => new Date(Date.now() - minutes * 60000).toISOString();
+// One time for the whole file, so items made a moment apart keep their order
+const now = Date.now();
+const ago = (minutes) => new Date(now - minutes * 60000).toISOString();
 const watch = (fullName) => ({ fullName, addedAt: ago(90000) });
 const activity = (id, repo) => ({
-  id, repo, type: 'issue', title: `Title ${id}`, author: 'octocat', createdAt: ago(60), url: `https://github.com/${repo}/issues/1`
+  id,
+  repo,
+  type: 'issue',
+  title: `Title ${id}`,
+  author: 'octocat',
+  createdAt: ago(60),
+  url: `https://github.com/${repo}/issues/1`,
 });
 
 let storage;
@@ -27,9 +35,9 @@ async function openPopup({ local = {}, sync = {} } = {}) {
       watchedRepos: [watch('octo/one'), watch('octo/two')],
       activities: [activity('a1', 'octo/one'), activity('b1', 'octo/two')],
       readItems: [],
-      ...local
+      ...local,
     },
-    sync
+    sync,
   });
   storage.onChanged.addListener(onStorageChanged);
   document.documentElement.innerHTML = popupHtml.replace(/<!DOCTYPE html>/, '');
@@ -39,12 +47,15 @@ async function openPopup({ local = {}, sync = {} } = {}) {
   await waitFor(() => expect(document.querySelector('.activity-title')).not.toBeNull());
 }
 
-const getTitles = () => [...document.querySelectorAll('.activity-title')].map(({ textContent }) => textContent.trim());
+const getTitles = () =>
+  [...document.querySelectorAll('.activity-title')].map(({ textContent }) => textContent.trim());
 
 describe('popup page', () => {
   beforeEach(() => {
     chrome.runtime.getURL = (path) => `chrome-extension://devwatch/${path}`;
-    chrome.runtime.sendMessage.mockImplementation(message => new Promise(resolve => onMessage(message, {}, resolve)));
+    chrome.runtime.sendMessage.mockImplementation(
+      (message) => new Promise((resolve) => onMessage(message, {}, resolve))
+    );
     mockGitHub();
   });
 
@@ -83,7 +94,9 @@ describe('popup page', () => {
       await openPopup({ local: { reconnectNotice: true } });
       byId('reconnectBtn').click();
 
-      expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://devwatch/options/options.html#setup' });
+      expect(chrome.tabs.create).toHaveBeenCalledWith({
+        url: 'chrome-extension://devwatch/options/options.html#setup',
+      });
       expect(readFileSync('options/options.html', 'utf8')).toContain('data-tab="setup"');
     });
 

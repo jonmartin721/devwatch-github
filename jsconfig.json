@@ -1,23 +1,14 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
-    "module": "ES2020",
-    "checkJs": false,
+    "target": "ES2022",
+    "module": "ES2022",
     "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["chrome"],
+    "checkJs": true,
+    "strict": false,
     "noEmit": true,
-    "skipLibCheck": true,
-    "types": ["chrome", "jest"]
+    "skipLibCheck": true
   },
-  "include": [
-    "background.js",
-    "popup/popup.js",
-    "options/options.js"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "tests",
-    "scripts"
-  ]
+  "include": ["background.js", "options/**/*.js", "popup/**/*.js", "shared/**/*.js", "types/**/*.d.ts"]
 }

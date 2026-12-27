@@ -15,8 +15,8 @@ export async function exportSettings() {
       exportedAt: new Date().toISOString(),
       settings: {
         watchedRepos: settings.watchedRepos,
-        ...pickSyncSettings(settings)
-      }
+        ...pickSyncSettings(settings),
+      },
     };
 
     const jsonString = JSON.stringify(exportData, null, 2);
@@ -52,7 +52,7 @@ function readImportData(importData) {
     throw new Error('This file has no DevWatch settings.');
   }
 
-  const repos = importedRepos?.filter(repo => isValidRepoFormat(getRepoFullName(repo))) ?? null;
+  const repos = importedRepos?.filter((repo) => isValidRepoFormat(getRepoFullName(repo))) ?? null;
   if (importedRepos?.length > 0 && repos.length === 0) {
     throw new Error('None of the repositories in this file have a valid name.');
   }
@@ -103,7 +103,7 @@ export async function handleImportFile(event, loadSettingsCallback) {
     if (settings.checkInterval) {
       chrome.runtime.sendMessage({
         action: 'updateInterval',
-        interval: settings.checkInterval
+        interval: settings.checkInterval,
       });
     }
 
@@ -112,7 +112,9 @@ export async function handleImportFile(event, loadSettingsCallback) {
     }
 
     if (skippedCount > 0) {
-      notifications.warning(`Settings imported. Skipped ${skippedCount} invalid repository ${skippedCount === 1 ? 'name' : 'names'}.`);
+      notifications.warning(
+        `Settings imported. Skipped ${skippedCount} invalid repository ${skippedCount === 1 ? 'name' : 'names'}.`
+      );
     } else {
       notifications.success('Settings imported successfully - reloading page...');
     }
@@ -120,7 +122,6 @@ export async function handleImportFile(event, loadSettingsCallback) {
     setTimeout(() => {
       window.location.reload();
     }, 1500);
-
   } catch (error) {
     console.error('Import error:', error);
     notifications.error('Failed to import settings: ' + error.message);

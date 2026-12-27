@@ -25,11 +25,13 @@ npm test -- background.test.js
 Tests are organized by feature and component:
 
 ### Core Functionality Tests
+
 - `background.test.js` - Background service worker and API integration
 - `github-api.test.js` - GitHub API helpers and response handling
 - `storage-helpers.test.js` - Chrome storage API wrappers
 
 ### Feature Tests
+
 - `accessibility.test.js` - ARIA labels and keyboard navigation
 - `error-handler.test.js` - Error display and handling
 - `offline.test.js` - Offline mode and caching
@@ -38,19 +40,21 @@ Tests are organized by feature and component:
 - `security.test.js` - XSS prevention and HTML sanitization
 
 ### Controller Tests
+
 - `popup-*.test.js` - Popup UI controller tests
 - `options-*.test.js` - Settings page controller tests
 - `npm-api.test.js` - NPM package integration tests
 
 ### Utility Tests
+
 - `utils.test.js` - Utility functions
 
 ## Coverage Thresholds
 
 Jest enforces the following global minimum coverage thresholds:
-- **Lines**: 47%
-- **Branches**: 46%
-- **Functions**: 44%
+
+- **Lines, functions and statements**: 88%
+- **Branches**: 78%
 
 Current thresholds are defined in `jest.config.js`. They are guardrails for CI, not a statement that every extension path is covered.
 
@@ -61,6 +65,7 @@ Current coverage can be viewed by running `npm test -- --coverage`.
 Tests use Jest with jsdom for DOM testing. Key patterns:
 
 ### Basic Test Structure
+
 ```javascript
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 
@@ -76,20 +81,22 @@ describe('Feature Name', () => {
 ```
 
 ### Mocking Chrome APIs
+
 ```javascript
 beforeEach(() => {
   global.chrome = {
     storage: {
       sync: {
         get: jest.fn(() => Promise.resolve({})),
-        set: jest.fn(() => Promise.resolve())
-      }
-    }
+        set: jest.fn(() => Promise.resolve()),
+      },
+    },
   };
 });
 ```
 
 ### Async/Await Testing
+
 ```javascript
 test('async operation', async () => {
   const result = await someAsyncFunction();
@@ -100,6 +107,7 @@ test('async operation', async () => {
 ## CI/CD
 
 Tests run automatically on every push and pull request via GitHub Actions:
+
 - Linting
 - Type checking
 - Test execution
@@ -109,6 +117,7 @@ Tests run automatically on every push and pull request via GitHub Actions:
 ## Test Setup
 
 Global test setup is in `setup.js`, which provides:
+
 - Chrome API mocks
 - jsdom environment configuration
 - Common test utilities
@@ -124,6 +133,7 @@ Global test setup is in `setup.js`, which provides:
 ## Debugging Tests
 
 To debug a specific test:
+
 ```bash
 # Run with verbose output
 npm test -- --verbose

@@ -48,7 +48,10 @@ export function unescapeHtml(escaped) {
  * @param {string[]} allowedDomains - List of allowed domains (e.g., ['githubusercontent.com', 'github.com'])
  * @returns {string} - Sanitized URL or empty string if invalid
  */
-export function sanitizeImageUrl(url, allowedDomains = ['githubusercontent.com', 'github.com', 'avatars.githubusercontent.com']) {
+export function sanitizeImageUrl(
+  url,
+  allowedDomains = ['githubusercontent.com', 'github.com', 'avatars.githubusercontent.com']
+) {
   if (!url || typeof url !== 'string') {
     return '';
   }
@@ -62,8 +65,8 @@ export function sanitizeImageUrl(url, allowedDomains = ['githubusercontent.com',
     }
 
     // Check if domain is in allowed list
-    const isAllowed = allowedDomains.some(domain =>
-      parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
+    const isAllowed = allowedDomains.some(
+      (domain) => parsed.hostname === domain || parsed.hostname.endsWith('.' + domain)
     );
 
     if (!isAllowed) {
@@ -108,7 +111,7 @@ export function sanitizeActivity(activity) {
     repo: escapeHtml(activity.repo),
     authorAvatar: sanitizeImageUrl(activity.authorAvatar),
     // Keep original URL for validation in click handler
-    url: activity.url
+    url: activity.url,
   };
 }
 
@@ -126,6 +129,6 @@ export function sanitizeRepository(repo) {
     description: escapeHtml(repo.description || ''),
     language: escapeHtml(repo.language || ''),
     // Keep original URL for validation
-    url: repo.url
+    url: repo.url,
   };
 }

@@ -10,11 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.1] - 2026-12-27
 
 ### Changed
+
 - If you used a personal access token before 1.1.0, the popup tells you to reconnect GitHub. DevWatch deletes the old token when it updates
 - Settings says when your GitHub sign-in expired or was revoked. It used to keep saying "Connected"
 - The privacy policy says how to remove access to private repositories on GitHub's side too
 
 ### Fixed
+
 - Activity from while you were offline, or while GitHub was down or limiting requests, shows up at the next check that works
 - When only pull requests, issues or releases fail to load, the other types still come in and the failed one is tried again
 - DevWatch finds everything after a long break. It used to find 30 of each type at most
@@ -41,12 +43,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
 
 ### Changed
+
 - Connecting GitHub no longer gives DevWatch access to your private repositories. Tick "Include private repositories" during setup or in settings to add them
 - If you connected before this version, your access stays the same. To remove private access, untick "Include private repositories" in settings and reconnect GitHub
 - The settings sidebar shows whether private repositories are included
 - Your GitHub sign-in is encrypted before it's saved on your device. If you're already connected, you stay connected
 
 ### Fixed
+
 - Errors for private repositories say when to reconnect GitHub, or that an organization may be blocking access
 - Activity is no longer skipped when GitHub briefly blocks requests that come too fast
 - Importing a settings file skips invalid repository names and replaces invalid settings with the defaults
@@ -57,10 +61,12 @@ The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or 
 Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
 
 ### Added
+
 - Filter tabs in the popup show how many items each type has
 - "Mark all as read", "Collapse all" and the GitHub requests left, in a new menu in the popup
 
 ### Changed
+
 - New popup design. Every repository has its own block, color and letter tile, with its activity on a branch line
 - Setup, the settings page and all six color themes match the new popup
 - New installs start in dark mode. If you already use DevWatch, your theme stays the same
@@ -68,6 +74,7 @@ Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHu
 - Click anywhere on an item to open it on GitHub
 
 ### Fixed
+
 - Finishing setup opens your feed instead of an empty popup
 - Quotes in a title no longer break the item in the feed
 - "Collapse all" works when some of your repositories have no activity
@@ -78,6 +85,7 @@ Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHu
 Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
 
 ### Added
+
 - Public repositories can be watched without connecting GitHub
 - Setup can suggest repositories from your GitHub account
 - Popular repositories can be added from the settings page
@@ -85,6 +93,7 @@ Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHu
 - The settings sidebar shows the connected account and the API requests left
 
 ### Changed
+
 - GitHub stays connected after Chrome restarts, until you disconnect it or reset DevWatch
 - The GitHub sign-in code is copied to the clipboard for you
 - New design for the popup, setup and settings pages, with a new icon
@@ -92,12 +101,14 @@ Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHu
 - The help page shows the notes for the latest release
 
 ### Fixed
+
 - The Track and Notify choices made during setup are saved
 - Activity is no longer skipped when GitHub's rate limit cuts a check short
 - Clear All Data keeps your repositories and GitHub connection
 - Errors for private, deleted and rate limited repositories now say what went wrong instead of blaming the network
 
 ### Security
+
 - Access tokens saved by 1.0.2 and earlier are removed from extension storage
 
 ## [1.0.3] - 2026-03-14
@@ -105,10 +116,12 @@ Released on GitHub only. If you're updating from 1.0.2 or earlier, connect GitHu
 Released on GitHub only.
 
 ### Added
+
 - GitHub sign-in through the OAuth device flow, replacing personal access tokens
 - Full keyboard navigation and ARIA labels for the settings tabs
 
 ### Security
+
 - GitHub sign-in sessions stay in Chrome session storage only
 - The GitHub verification URL is checked before a browser tab opens
 - Stricter rules for remote avatar images and extension page content
@@ -117,10 +130,12 @@ Released on GitHub only.
 ## [1.0.2] - 2025-11-19
 
 ### Fixed
+
 - Fixed test failures in popup repository controller due to Chrome storage API mocks using callback-based API instead of promise-based
 - Fixed lint warnings for unused variables in test files
 
 ### Changed
+
 - Expanded test coverage from ~40% to 47% line coverage
 - Added comprehensive tests for background service worker message handlers
 - Added tests for rate limiting and storage quota handling
@@ -130,15 +145,18 @@ Released on GitHub only.
 - Updated Jest coverage thresholds and collection patterns
 
 ### Added
+
 - New test files for notification manager, theme controller, activity list view, and repository list view
 
 ## [1.0.1] - 2025-11-19
 
 ### Fixed
+
 - Fixed ESLint v9 flat config setup after upgrade (CI was broken due to missing @eslint/js dependency)
 - Fixed manifest description length to comply with Chrome Web Store requirements (120 char limit)
 
 ### Changed
+
 - Updated ESLint from 8.57.1 to 9.39.1 with proper flat config support
 - Updated Jest and jest-environment-jsdom to v30.2.0
 - Updated @types/chrome to latest version
@@ -147,6 +165,7 @@ Released on GitHub only.
 - Configured ESLint to ignore underscore-prefixed intentionally unused variables
 
 ### Documentation
+
 - Updated encryption algorithm documentation for clarity
 - Refreshed popup and settings page screenshots
 
@@ -157,6 +176,7 @@ Released on GitHub only.
 ### Core Features
 
 **Repository Monitoring**
+
 - Multi-repository monitoring with GitHub API integration
 - Support for watching unlimited repositories (within GitHub API rate limits)
 - Parallel repository fetching for improved performance
@@ -170,6 +190,7 @@ Released on GitHub only.
 - Bulk import from GitHub (watched, starred, and participating repos)
 
 **User Interface**
+
 - Clean, modern popup interface with activity feed
 - Collapsible repository sections for better organization
 - Search and filter functionality for activities
@@ -182,6 +203,7 @@ Released on GitHub only.
 - Keyboard navigation support throughout the UI
 
 **Settings & Configuration**
+
 - Redesigned options page with tabbed navigation (Setup, Repositories, Settings, Help)
 - Token input integrated into setup wizard
 - Repository management with visual cards and action buttons
@@ -192,6 +214,7 @@ Released on GitHub only.
 - Enhanced help documentation with changelog viewer
 
 **Security & Privacy**
+
 - AES-256 encrypted token storage with session caching
 - Automatic token migration from unencrypted to encrypted storage
 - Content Security Policy to prevent script injection
@@ -202,6 +225,7 @@ Released on GitHub only.
 - All data stored locally on user's device
 
 **Developer Experience**
+
 - MVC architecture with modular code organization
 - Shared utility modules for better maintainability
 - Comprehensive test suite with Jest (316+ tests)
@@ -216,6 +240,7 @@ Released on GitHub only.
 - Chrome extension packaging script
 
 **Accessibility**
+
 - WCAG 2.1 Level A compliance
 - Full keyboard navigation support
 - ARIA labels and roles throughout the UI
@@ -226,10 +251,12 @@ Released on GitHub only.
 ### Recent Improvements
 
 **Project Governance**
+
 - Added CODE_OF_CONDUCT.md for contributor guidelines
 - Added SECURITY.md with vulnerability reporting process and security measures
 
 **CI/CD Enhancements**
+
 - Integrated Codecov for automated test coverage tracking
 - Added CHANGELOG validation in release workflow (blocks releases without changelog entries)
 - Enabled Dependabot for npm and GitHub Actions dependencies
@@ -237,12 +264,14 @@ Released on GitHub only.
 - Added pre-commit hook for linting
 
 **Documentation Updates**
+
 - Updated README with AES-256 encryption details and Codecov badge
 - Updated PRIVACY.md to reflect encrypted token storage
 - Added comprehensive release process documentation to CONTRIBUTING.md
 - Included version guidelines and CHANGELOG requirements for maintainers
 
 **Code Quality**
+
 - Removed debug console.log statements across codebase
 - Cleaned up unused imports and variables
 - Fixed badge count to respect item expiry settings
@@ -250,6 +279,7 @@ Released on GitHub only.
 - Various bug fixes and performance improvements
 
 **UI/UX Improvements**
+
 - Redesigned options page with improved visual hierarchy
 - Moved token input into primary setup step card
 - Added repository section cards with icons and count badges
@@ -259,6 +289,7 @@ Released on GitHub only.
 - Added hover effects and animations for better feedback
 
 **Testing**
+
 - Added test coverage for activity-item-view component
 - Added test coverage for repository-validator
 - Updated and improved existing test suites
@@ -288,6 +319,7 @@ Released on GitHub only.
 ## Future Releases
 
 Features planned for upcoming versions:
+
 - Comment notifications
 - Mention tracking
 - Multiple GitHub account support

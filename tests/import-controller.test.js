@@ -4,28 +4,23 @@ import { waitFor } from './wait-for.js';
 // Mock dependencies
 jest.unstable_mockModule('../shared/sanitize.js', () => ({
   escapeHtml: jest.fn((text) => text),
-  unescapeHtml: jest.fn((text) => text)
+  unescapeHtml: jest.fn((text) => text),
 }));
 
 jest.unstable_mockModule('../shared/utils.js', () => ({
-  formatDateVerbose: jest.fn(() => 'recently')
+  formatDateVerbose: jest.fn(() => 'recently'),
 }));
 
 jest.unstable_mockModule('../shared/icons.js', () => ({
   CHECK_ICON: 'check-icon',
   STAR_ICON: 'star-icon',
-  createSvg: jest.fn(() => '<svg></svg>')
+  createSvg: jest.fn(() => '<svg></svg>'),
 }));
 
 const { clearAuthSession, setAuthSession } = await import('../shared/storage-helpers.js');
 const { useFakeStorage } = await import('./fake-storage.js');
-const {
-  openImportModal,
-  closeImportModal,
-  filterImportRepos,
-  updateSelectedCount,
-  importSelectedRepos
-} = await import('../options/controllers/import-controller.js');
+const { openImportModal, closeImportModal, filterImportRepos, updateSelectedCount, importSelectedRepos } =
+  await import('../options/controllers/import-controller.js');
 
 describe('import-controller', () => {
   let modal, modalTitle, loadingState, reposList, errorState, errorMessage;
@@ -129,7 +124,7 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('watched', []);
@@ -140,13 +135,13 @@ describe('import-controller', () => {
 
     test.each([
       [['repo', 'read:user'], 'No repositories found in your account yet.'],
-      [['read:user'], 'No public repositories found.']
+      [['read:user'], 'No public repositories found.'],
     ])('explains an empty list for the scopes %j', async (scopes, message) => {
       await setAuthSession({ accessToken: 'fake-token', scopes });
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('mine', []);
@@ -158,7 +153,7 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('starred', []);
@@ -170,7 +165,7 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('participating', []);
@@ -182,7 +177,7 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('mine', []);
@@ -210,14 +205,14 @@ describe('import-controller', () => {
           language: 'JavaScript',
           stargazers_count: 100,
           forks_count: 20,
-          updated_at: '2023-01-01T00:00:00Z'
-        }
+          updated_at: '2023-01-01T00:00:00Z',
+        },
       ];
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockRepos),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('starred', []);
@@ -235,14 +230,14 @@ describe('import-controller', () => {
           language: 'JavaScript',
           stargazers_count: 100,
           forks_count: 20,
-          updated_at: '2023-01-01T00:00:00Z'
-        }
+          updated_at: '2023-01-01T00:00:00Z',
+        },
       ];
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockRepos),
-        headers: new Map()
+        headers: new Map(),
       });
 
       const watchedRepos = [{ fullName: 'owner/repo1' }];
@@ -255,7 +250,7 @@ describe('import-controller', () => {
     test('handles API error with 401 status', async () => {
       global.fetch.mockResolvedValueOnce({
         ok: false,
-        status: 401
+        status: 401,
       });
 
       await openImportModal('starred', []);
@@ -267,7 +262,7 @@ describe('import-controller', () => {
     test('handles API error with 403 status', async () => {
       global.fetch.mockResolvedValueOnce({
         ok: false,
-        status: 403
+        status: 403,
       });
 
       await openImportModal('starred', []);
@@ -279,7 +274,7 @@ describe('import-controller', () => {
     test('handles generic API error', async () => {
       global.fetch.mockResolvedValueOnce({
         ok: false,
-        status: 500
+        status: 500,
       });
 
       await openImportModal('starred', []);
@@ -296,8 +291,8 @@ describe('import-controller', () => {
           language: 'JavaScript',
           stargazers_count: 100,
           forks_count: 20,
-          updated_at: '2023-01-01T00:00:00Z'
-        }
+          updated_at: '2023-01-01T00:00:00Z',
+        },
       ];
 
       const mockReposPage2 = [
@@ -307,8 +302,8 @@ describe('import-controller', () => {
           language: 'TypeScript',
           stargazers_count: 200,
           forks_count: 30,
-          updated_at: '2023-01-02T00:00:00Z'
-        }
+          updated_at: '2023-01-02T00:00:00Z',
+        },
       ];
 
       const headers1 = new Map();
@@ -318,12 +313,12 @@ describe('import-controller', () => {
         .mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve(mockReposPage1),
-          headers: headers1
+          headers: headers1,
         })
         .mockResolvedValueOnce({
           ok: true,
           json: () => Promise.resolve(mockReposPage2),
-          headers: new Map()
+          headers: new Map(),
         });
 
       await openImportModal('starred', []);
@@ -358,7 +353,7 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       openImportModal('starred', []).then(() => {
@@ -377,7 +372,7 @@ describe('import-controller', () => {
           language: 'JavaScript',
           stargazers_count: 100000,
           forks_count: 20000,
-          updated_at: '2023-01-01T00:00:00Z'
+          updated_at: '2023-01-01T00:00:00Z',
         },
         {
           full_name: 'microsoft/typescript',
@@ -385,14 +380,14 @@ describe('import-controller', () => {
           language: 'TypeScript',
           stargazers_count: 50000,
           forks_count: 10000,
-          updated_at: '2023-01-02T00:00:00Z'
-        }
+          updated_at: '2023-01-02T00:00:00Z',
+        },
       ];
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockRepos),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('starred', []);
@@ -487,9 +482,12 @@ describe('import-controller', () => {
     const watch = (fullName) => ({ fullName, addedAt: '2026-01-01T00:00:00.000Z' });
     const getNames = () => (storage.local.read().watchedRepos ?? []).map(({ fullName }) => fullName);
     const showRepos = (...repos) => {
-      reposContainer.innerHTML = repos.map(({ fullName, classes = 'selected' }) => (
-        `<li class="repo-item import-variant ${classes}" data-repo='${JSON.stringify({ fullName, description: 'Test' })}'></li>`
-      )).join('');
+      reposContainer.innerHTML = repos
+        .map(
+          ({ fullName, classes = 'selected' }) =>
+            `<li class="repo-item import-variant ${classes}" data-repo='${JSON.stringify({ fullName, description: 'Test' })}'></li>`
+        )
+        .join('');
     };
 
     test('adds the selected repositories to the saved list', async () => {
@@ -500,17 +498,23 @@ describe('import-controller', () => {
       await importSelectedRepos(onReposAdded);
 
       expect(getNames()).toEqual(['octo/before', 'octo/one', 'octo/two']);
-      expect(storage.local.read().watchedRepos[1]).toEqual(expect.objectContaining({
-        description: 'Test',
-        addedAt: expect.any(String)
-      }));
+      expect(storage.local.read().watchedRepos[1]).toEqual(
+        expect.objectContaining({
+          description: 'Test',
+          addedAt: expect.any(String),
+        })
+      );
       expect(onReposAdded.mock.calls[0][0].map(({ fullName }) => fullName)).toEqual(getNames());
       expect(modal.classList.contains('show')).toBe(false);
     });
 
     test('skips repositories that were added in the meantime', async () => {
       await storage.local.set({ watchedRepos: [watch('octo/one')] });
-      showRepos({ fullName: 'Octo/One' }, { fullName: 'octo/two' }, { fullName: 'octo/old', classes: 'selected already-added' });
+      showRepos(
+        { fullName: 'Octo/One' },
+        { fullName: 'octo/two' },
+        { fullName: 'octo/old', classes: 'selected already-added' }
+      );
       await importSelectedRepos();
 
       expect(getNames()).toEqual(['octo/one', 'octo/two']);
@@ -528,7 +532,9 @@ describe('import-controller', () => {
     test('stays open and adds nothing when saving fails', async () => {
       showRepos({ fullName: 'octo/one' });
       modal.classList.add('show');
-      storage.local.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+      storage.local.onSet = () => {
+        throw new Error('QUOTA_BYTES quota exceeded');
+      };
       const onReposAdded = jest.fn();
 
       await expect(importSelectedRepos(onReposAdded)).rejects.toThrow('Storage quota exceeded');
@@ -541,7 +547,9 @@ describe('import-controller', () => {
       await storage.local.set({ watchedRepos: full });
       showRepos({ fullName: 'octo/one' }, { fullName: 'octo/two' });
 
-      await expect(importSelectedRepos()).rejects.toThrow('Import would exceed the 50 repository limit. Select 1 or fewer');
+      await expect(importSelectedRepos()).rejects.toThrow(
+        'Import would exceed the 50 repository limit. Select 1 or fewer'
+      );
       expect(getNames()).toHaveLength(49);
 
       await storage.sync.set({ allowUnlimitedRepos: true });
@@ -557,7 +565,7 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       closeBtn.focus = jest.fn();
@@ -577,14 +585,14 @@ describe('import-controller', () => {
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve([]),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('starred', []);
 
       const escapeEvent = new KeyboardEvent('keydown', {
         key: 'Escape',
-        bubbles: true
+        bubbles: true,
       });
 
       modal.dispatchEvent(escapeEvent);
@@ -601,15 +609,15 @@ describe('import-controller', () => {
           language: 'JavaScript',
           stargazers_count: 100,
           forks_count: 20,
-          updated_at: '2023-01-01T00:00:00Z'
+          updated_at: '2023-01-01T00:00:00Z',
           // No description
-        }
+        },
       ];
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockRepos),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('starred', []);
@@ -624,15 +632,15 @@ describe('import-controller', () => {
           description: 'Test',
           stargazers_count: 100,
           forks_count: 20,
-          updated_at: '2023-01-01T00:00:00Z'
+          updated_at: '2023-01-01T00:00:00Z',
           // No language
-        }
+        },
       ];
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockRepos),
-        headers: new Map()
+        headers: new Map(),
       });
 
       await openImportModal('starred', []);
@@ -650,21 +658,18 @@ describe('import-controller', () => {
           language: 'JavaScript',
           stargazers_count: 100,
           forks_count: 20,
-          updated_at: '2023-01-01T00:00:00Z'
-        }
+          updated_at: '2023-01-01T00:00:00Z',
+        },
       ];
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
         json: () => Promise.resolve(mockRepos),
-        headers: new Map()
+        headers: new Map(),
       });
 
       // Repos in object format
-      const watchedRepos = [
-        { fullName: 'owner/repo1' },
-        { fullName: 'owner/repo2' }
-      ];
+      const watchedRepos = [{ fullName: 'owner/repo1' }, { fullName: 'owner/repo2' }];
 
       await openImportModal('starred', watchedRepos);
 

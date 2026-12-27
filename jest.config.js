@@ -14,15 +14,16 @@ export default {
     'shared/*.js',
     'shared/api/*.js',
     'shared/ui/*.js',
-    '!**/*.test.js'
+    '!**/*.test.js',
   ],
   coverageThreshold: {
     global: {
-      branches: 46,
-      functions: 44,
-      lines: 47
-    }
+      branches: 78,
+      functions: 88,
+      lines: 88,
+      statements: 88,
+    },
   },
   transform: {},
-  setupFilesAfterEnv: ['<rootDir>/tests/setup.js']
+  setupFilesAfterEnv: ['<rootDir>/tests/setup.js'],
 };

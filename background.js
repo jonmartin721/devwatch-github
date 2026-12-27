@@ -5,7 +5,7 @@ import {
   hasReachedGitHub,
   isSignInRejected,
   mergeCheckpoints,
-  planCheck
+  planCheck,
 } from './shared/activity-check.js';
 import {
   getAccessToken,
@@ -21,7 +21,7 @@ import {
   showReconnectNotice,
   updateLocalItems,
   updateSyncItems,
-  withStorageLock
+  withStorageLock,
 } from './shared/storage-helpers.js';
 import { getRepoFullName } from './shared/repo-service.js';
 import { OnboardingManager } from './shared/onboarding.js';
@@ -33,7 +33,7 @@ import {
   markActivitiesAsRead,
   markActivityAsUnread,
   removeRepoFeedData,
-  upsertSnoozedRepo
+  upsertSnoozedRepo,
 } from './shared/feed-mutations.js';
 
 const ALARM_NAME = 'checkGitHub';
@@ -47,12 +47,12 @@ const KEEP_ALIVE_MS = 20 * 1000;
 const REDUCED_FEED_SIZES = [50, 25];
 const BADGE_STORAGE_KEYS = {
   local: ['activities', 'readItems'],
-  sync: ['mutedRepos', 'snoozedRepos', 'itemExpiryHours']
+  sync: ['mutedRepos', 'snoozedRepos', 'itemExpiryHours'],
 };
 // What a check goes by. A change to these makes a running check outdated.
 const CHECK_STORAGE_KEYS = {
   local: ['watchedRepos', 'githubAuthSession'],
-  sync: ['filters', 'mutedRepos', 'snoozedRepos']
+  sync: ['filters', 'mutedRepos', 'snoozedRepos'],
 };
 let alarmSetupInProgress = false; // Lock to prevent concurrent setup
 let activeCheck = null;
@@ -60,7 +60,9 @@ let activeCheck = null;
 if (typeof chrome !== 'undefined' && chrome.runtime) {
   chrome.runtime.onInstalled.addListener(async ({ reason }) => {
     if (reason === 'update') {
-      await cleanUpAfterUpdate().catch(error => console.error('[DevWatch] Cleanup after update failed:', error));
+      await cleanUpAfterUpdate().catch((error) =>
+        console.error('[DevWatch] Cleanup after update failed:', error)
+      );
     }
     await startChecking();
   });
@@ -68,11 +70,11 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
   chrome.runtime.onStartup.addListener(startChecking);
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (BADGE_STORAGE_KEYS[areaName]?.some(key => key in changes)) {
+    if (BADGE_STORAGE_KEYS[areaName]?.some((key) => key in changes)) {
       updateBadge();
     }
 
-    if (activeCheck && CHECK_STORAGE_KEYS[areaName]?.some(key => key in changes)) {
+    if (activeCheck && CHECK_STORAGE_KEYS[areaName]?.some((key) => key in changes)) {
       activeCheck.isOutdated = true;
     }
   });
@@ -95,12 +97,10 @@ async function cleanUpAfterUpdate() {
     const signIn = setup?.data?.token;
     // Setup in 1.0.x took a personal access token, and kept a readable copy
     hadAccessToken = Boolean(signIn?.validated || signIn?.token) && !signIn.authType;
-    return hadAccessToken
-      ? { [setupKey]: { ...setup, data: { ...setup.data, token: {} } } }
-      : {};
+    return hadAccessToken ? { [setupKey]: { ...setup, data: { ...setup.data, token: {} } } } : {};
   });
 
-  if (hadAccessToken && !await getAccessToken()) {
+  if (hadAccessToken && !(await getAccessToken())) {
     await showReconnectNotice();
   }
 
@@ -117,11 +117,15 @@ function setupAlarm(intervalMinutes) {
   alarmSetupInProgress = true;
 
   chrome.alarms.clear(ALARM_NAME, () => {
-    chrome.alarms.create(ALARM_NAME, {
-      periodInMinutes: intervalMinutes
-    }, () => {
-      alarmSetupInProgress = false;
-    });
+    chrome.alarms.create(
+      ALARM_NAME,
+      {
+        periodInMinutes: intervalMinutes,
+      },
+      () => {
+        alarmSetupInProgress = false;
+      }
+    );
   });
 }
 
@@ -164,7 +168,7 @@ function checkGitHubActivity() {
     isOutdated: false,
     finished: runCheck().finally(() => {
       activeCheck = null;
-    })
+    }),
   };
   return activeCheck.finished;
 }
@@ -215,9 +219,9 @@ async function findNewActivity() {
 
   if (isRateLimited(local, now)) {
     await setLocalItem('lastError', {
-      message: getCheckErrorMessage({ rateLimitExceeded: true }, token),
+      message: getCheckErrorMessage(Object.assign(new Error(), { rateLimitExceeded: true }), token),
       signInRejected: local.lastError?.signInRejected === true,
-      timestamp: now
+      timestamp: now,
     });
     return;
   }
@@ -230,18 +234,21 @@ async function findNewActivity() {
   const plans = planCheck({
     watchedRepos,
     checkpoints: local.checkpoints,
-    lastCheck: local.lastCheck ?? await moveSyncedLastCheck(),
+    lastCheck: local.lastCheck ?? (await moveSyncedLastCheck()),
     filters: filters || { prs: true, issues: true, releases: true },
-    now
+    now,
   });
 
   const requester = createRequester(token);
-  const results = await checkRepos(plans.filter(({ repo }) => !excludedRepos.has(repo)), requester.request);
+  const results = await checkRepos(
+    plans.filter(({ repo }) => !excludedRepos.has(repo)),
+    requester.request
+  );
   const newActivities = await saveCheck({
     plans,
     results,
     apiStatus: await getApiStatus(results, requester, token),
-    startedAt: now
+    startedAt: now,
   });
 
   if (newActivities.length > 0) {
@@ -263,8 +270,7 @@ async function moveSyncedLastCheck() {
 }
 
 function isRateLimited({ rateLimit, rateLimitPause }, now) {
-  return now < (rateLimitPause?.until ?? 0)
-    || (rateLimit?.remaining <= 0 && now < rateLimit.reset);
+  return now < (rateLimitPause?.until ?? 0) || (rateLimit?.remaining <= 0 && now < rateLimit.reset);
 }
 
 function getRateLimitPause(previousPause, rateLimitError) {
@@ -283,7 +289,7 @@ function getRateLimitPause(previousPause, rateLimitError) {
  * say anything about a sign-in that was changed while the check was running.
  */
 async function getApiStatus(results, requester, token) {
-  if (await getAccessToken() !== token) {
+  if ((await getAccessToken()) !== token) {
     return {};
   }
 
@@ -293,27 +299,32 @@ async function getApiStatus(results, requester, token) {
   return {
     lastError: getLastError(results, token, lastError),
     rateLimitPause: getRateLimitPause(rateLimitPause, requester.getRateLimitError()),
-    ...(rateLimit ? { rateLimit } : {})
+    ...(rateLimit ? { rateLimit } : {}),
   };
 }
 
 function getLastError(results, token, previousError) {
-  const errors = results.flatMap(result => result.errors);
+  const errors = results.flatMap((result) => result.errors);
   if (errors.length === 0) {
     return null;
   }
 
-  console.warn('[DevWatch] Check incomplete:', errors.map(({ repo, message }) => `${repo}: ${message}`).join(', '));
+  console.warn(
+    '[DevWatch] Check incomplete:',
+    errors.map(({ repo, message }) => `${repo}: ${message}`).join(', ')
+  );
 
   // These affect every repository, so they matter more than one that failed
-  const generalError = errors.find(error => error.rateLimitExceeded || error.isNetworkError || error.response?.status === 401);
+  const generalError = errors.find(
+    (error) => error.rateLimitExceeded || error.isNetworkError || error.response?.status === 401
+  );
   const error = generalError ?? errors[0];
 
   return {
     message: getCheckErrorMessage(error, token),
     ...(generalError ? {} : { repo: error.repo }),
     signInRejected: Boolean(token) && isSignInRejected(results, previousError?.signInRejected === true),
-    timestamp: Date.now()
+    timestamp: Date.now(),
   };
 }
 
@@ -329,14 +340,19 @@ function saveCheck({ plans, results, apiStatus, startedAt }) {
     const { mutedRepos, snoozedRepos } = await getFilteringSettings();
     const excludedRepos = getExcludedRepos(mutedRepos, snoozedRepos);
     const watchedNames = (stored.watchedRepos || []).map(getRepoFullName);
-    const resultsByRepo = new Map(results.map(result => [result.repo, result]));
+    const resultsByRepo = new Map(results.map((result) => [result.repo, result]));
 
     // Without a result, a repository keeps the checkpoint it started with
     const current = plans
       .filter(({ repo }) => watchedNames.includes(repo))
-      .map(({ repo, types }) => (
-        (!excludedRepos.has(repo) && resultsByRepo.get(repo)) || { repo, activities: [], checkpoints: types }
-      ));
+      .map(
+        ({ repo, types }) =>
+          (!excludedRepos.has(repo) && resultsByRepo.get(repo)) || {
+            repo,
+            activities: [],
+            checkpoints: types,
+          }
+      );
 
     if (current.length === 0) {
       return [];
@@ -347,14 +363,16 @@ function saveCheck({ plans, results, apiStatus, startedAt }) {
     const newActivities = current
       .flatMap(({ activities }) => activities)
       .filter(({ id }) => !storedIds.has(id))
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     // A muted repository has no checkpoint, so it starts from the last check when
     // it's back. The one it had goes at the first check that finds it muted.
-    const checkpointNames = watchedNames.filter(repo => !mutedRepos.includes(repo) || resultsByRepo.has(repo));
+    const checkpointNames = watchedNames.filter(
+      (repo) => !mutedRepos.includes(repo) || resultsByRepo.has(repo)
+    );
     const items = {
       ...apiStatus,
-      checkpoints: mergeCheckpoints(stored.checkpoints, current, checkpointNames)
+      checkpoints: mergeCheckpoints(stored.checkpoints, current, checkpointNames),
     };
 
     if (hasReachedGitHub(results)) {
@@ -366,14 +384,17 @@ function saveCheck({ plans, results, apiStatus, startedAt }) {
       return [];
     }
 
-    const savedActivities = await saveWithActivities(items, prepareActivitiesForStorage(storedActivities, newActivities));
+    const savedActivities = await saveWithActivities(
+      items,
+      prepareActivitiesForStorage(storedActivities, newActivities)
+    );
     const savedIds = new Set(savedActivities.map(({ id }) => id));
     return newActivities.filter(({ id }) => savedIds.has(id));
   });
 }
 
 async function saveWithActivities(items, activities) {
-  const sizes = [activities.length, ...REDUCED_FEED_SIZES.filter(size => size < activities.length)];
+  const sizes = [activities.length, ...REDUCED_FEED_SIZES.filter((size) => size < activities.length)];
 
   for (const size of sizes) {
     const activitiesToSave = activities.slice(0, size);
@@ -384,7 +405,9 @@ async function saveWithActivities(items, activities) {
       if (!error.message.includes('quota') || size === sizes.at(-1)) {
         throw error;
       }
-      console.warn(`[DevWatch] Storage is full, so only the newest ${sizes[sizes.indexOf(size) + 1]} items are kept`);
+      console.warn(
+        `[DevWatch] Storage is full, so only the newest ${sizes[sizes.indexOf(size) + 1]} items are kept`
+      );
     }
   }
 }
@@ -397,7 +420,7 @@ async function cleanExpiredSnoozes(snoozedRepos) {
   if (activeSnoozes.length !== snoozedRepos.length) {
     try {
       await updateSyncItems(['snoozedRepos'], (stored) => ({
-        snoozedRepos: (stored.snoozedRepos || []).filter(isActive)
+        snoozedRepos: (stored.snoozedRepos || []).filter(isActive),
       }));
     } catch (error) {
       console.error('[DevWatch] Failed to clean expired snoozes:', error);
@@ -416,7 +439,7 @@ async function updateBadge() {
     const unreadCount = countUnreadActivities(activities, {
       excludedRepos: getExcludedRepos(mutedRepos, snoozedRepos),
       itemExpiryHours,
-      readItems
+      readItems,
     });
 
     chrome.action.setBadgeText({ text: unreadCount > 0 ? unreadCount.toString() : '' });
@@ -431,11 +454,11 @@ function showNotifications(activities, notificationSettings = {}) {
   const settings = {
     prs: notificationSettings.prs !== false,
     issues: notificationSettings.issues !== false,
-    releases: notificationSettings.releases !== false
+    releases: notificationSettings.releases !== false,
   };
 
   // Filter activities based on notification preferences
-  const filteredActivities = activities.filter(activity => {
+  const filteredActivities = activities.filter((activity) => {
     if (activity.type === 'pr' && !settings.prs) return false;
     if (activity.type === 'issue' && !settings.issues) return false;
     if (activity.type === 'release' && !settings.releases) return false;
@@ -457,7 +480,7 @@ function showNotifications(activities, notificationSettings = {}) {
 
   Object.entries(grouped).forEach(([repo, repoActivities]) => {
     const typeCount = {};
-    repoActivities.forEach(a => {
+    repoActivities.forEach((a) => {
       typeCount[a.type] = (typeCount[a.type] || 0) + 1;
     });
 
@@ -470,14 +493,14 @@ function showNotifications(activities, notificationSettings = {}) {
       iconUrl: 'icons/icon128.png',
       title: repo,
       message: message,
-      priority: 1
+      priority: 1,
     });
   });
 }
 
 function updateReadItems(change) {
   return updateLocalItems(['activities', 'readItems'], ({ activities = [], readItems = [] }) => ({
-    readItems: change(readItems, activities)
+    readItems: change(readItems, activities),
   }));
 }
 
@@ -486,7 +509,7 @@ async function handleMarkAsRead(id) {
     throw new Error('Missing id parameter');
   }
 
-  await updateReadItems(readItems => markActivitiesAsRead(readItems, [id]));
+  await updateReadItems((readItems) => markActivitiesAsRead(readItems, [id]));
 }
 
 async function handleMarkAsUnread(id) {
@@ -494,11 +517,11 @@ async function handleMarkAsUnread(id) {
     throw new Error('Missing id parameter');
   }
 
-  await updateReadItems(readItems => markActivityAsUnread(readItems, id));
+  await updateReadItems((readItems) => markActivityAsUnread(readItems, id));
 }
 
 async function handleMarkActivitiesAsRead(ids = []) {
-  await updateReadItems(readItems => markActivitiesAsRead(readItems, ids));
+  await updateReadItems((readItems) => markActivitiesAsRead(readItems, ids));
 }
 
 async function handleMarkRepoAsRead(repo) {
@@ -506,9 +529,9 @@ async function handleMarkRepoAsRead(repo) {
     throw new Error('Missing repo parameter');
   }
 
-  await updateReadItems((readItems, activities) => (
+  await updateReadItems((readItems, activities) =>
     markActivitiesAsRead(readItems, getRepoUnreadActivityIds(activities, readItems, repo))
-  ));
+  );
 }
 
 async function handleClearArchive() {
@@ -521,10 +544,10 @@ async function handleSnoozeRepo(repo) {
   }
 
   const { snoozeHours, markReadOnSnooze } = await getSettings();
-  const expiresAt = Date.now() + (snoozeHours * 60 * MINUTE_MS);
+  const expiresAt = Date.now() + snoozeHours * 60 * MINUTE_MS;
 
   await updateSyncItems(['snoozedRepos'], ({ snoozedRepos }) => ({
-    snoozedRepos: upsertSnoozedRepo(snoozedRepos, repo, expiresAt)
+    snoozedRepos: upsertSnoozedRepo(snoozedRepos, repo, expiresAt),
   }));
 
   if (markReadOnSnooze) {
@@ -537,37 +560,37 @@ async function handleRemoveRepoData(repo) {
     throw new Error('Missing repo parameter');
   }
 
-  await updateLocalItems(['activities', 'readItems'], feed => removeRepoFeedData(feed, repo));
+  await updateLocalItems(['activities', 'readItems'], (feed) => removeRepoFeedData(feed, repo));
 }
 
 async function runRuntimeAction(request) {
   switch (request.action) {
-  case 'checkNow':
-    await checkNow();
-    return { success: true };
-  case 'markAsRead':
-    await handleMarkAsRead(request.id);
-    return { success: true };
-  case 'markAsUnread':
-    await handleMarkAsUnread(request.id);
-    return { success: true };
-  case 'markActivitiesAsRead':
-    await handleMarkActivitiesAsRead(request.ids || []);
-    return { success: true };
-  case 'markRepoAsRead':
-    await handleMarkRepoAsRead(request.repo);
-    return { success: true };
-  case 'clearArchive':
-    await handleClearArchive();
-    return { success: true };
-  case 'snoozeRepo':
-    await handleSnoozeRepo(request.repo);
-    return { success: true };
-  case 'removeRepoData':
-    await handleRemoveRepoData(request.repo);
-    return { success: true };
-  default:
-    return null;
+    case 'checkNow':
+      await checkNow();
+      return { success: true };
+    case 'markAsRead':
+      await handleMarkAsRead(request.id);
+      return { success: true };
+    case 'markAsUnread':
+      await handleMarkAsUnread(request.id);
+      return { success: true };
+    case 'markActivitiesAsRead':
+      await handleMarkActivitiesAsRead(request.ids || []);
+      return { success: true };
+    case 'markRepoAsRead':
+      await handleMarkRepoAsRead(request.repo);
+      return { success: true };
+    case 'clearArchive':
+      await handleClearArchive();
+      return { success: true };
+    case 'snoozeRepo':
+      await handleSnoozeRepo(request.repo);
+      return { success: true };
+    case 'removeRepoData':
+      await handleRemoveRepoData(request.repo);
+      return { success: true };
+    default:
+      return null;
   }
 }
 
@@ -619,7 +642,6 @@ function handleRuntimeMessage(request, sender, sendResponse) {
       sendResponse({ success: false, error: error.message });
     });
   return true;
-
 }
 
 if (typeof chrome !== 'undefined' && chrome.runtime) {
@@ -637,5 +659,5 @@ export {
   updateBadge,
   showNotifications,
   cleanExpiredSnoozes,
-  runRuntimeAction
+  runRuntimeAction,
 };

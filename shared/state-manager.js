@@ -41,7 +41,7 @@ class StateManager {
 
       // Loading/Error State
       isLoading: false,
-      error: null
+      error: null,
     };
 
     this.subscribers = new Map();
@@ -90,11 +90,14 @@ class StateManager {
           snoozeHours: settings.snoozeHours || STORAGE_DEFAULTS.snoozeHours,
           theme: settings.theme || STORAGE_DEFAULTS.theme,
           colorTheme: settings.colorTheme || STORAGE_DEFAULTS.colorTheme,
-          itemExpiryHours: settings.itemExpiryHours !== undefined ? settings.itemExpiryHours : STORAGE_DEFAULTS.itemExpiryHours,
+          itemExpiryHours:
+            settings.itemExpiryHours !== undefined
+              ? settings.itemExpiryHours
+              : STORAGE_DEFAULTS.itemExpiryHours,
           markReadOnSnooze: settings.markReadOnSnooze === true,
           allowUnlimitedRepos: settings.allowUnlimitedRepos === true,
           allActivities: activityData.activities || STORAGE_DEFAULTS.activities,
-          readItems: activityData.readItems || STORAGE_DEFAULTS.readItems
+          readItems: activityData.readItems || STORAGE_DEFAULTS.readItems,
         };
 
         this.initialized = true;
@@ -126,8 +129,8 @@ class StateManager {
   /**
    * Update what is shown
    * @param {Object|Function} updates - State updates or updater function
-   * @param {Object} options - Update options
-   * @param {boolean} options.notify - Whether to notify subscribers
+   * @param {Object} [options] - Update options
+   * @param {boolean} [options.notify] - Whether to notify subscribers
    */
   setState(updates, options = {}) {
     const { notify = true } = options;
@@ -175,7 +178,7 @@ class StateManager {
     for (const [, { callback, keys }] of this.subscribers) {
       try {
         // Check if any watched keys changed
-        const hasChanges = !keys || keys.some(key => previousState[key] !== currentState[key]);
+        const hasChanges = !keys || keys.some((key) => previousState[key] !== currentState[key]);
 
         if (hasChanges) {
           callback(currentState, previousState);
@@ -199,7 +202,7 @@ class StateManager {
       readItems,
       mutedRepos,
       snoozedRepos,
-      itemExpiryHours
+      itemExpiryHours,
     } = { ...this.state, ...overrides };
 
     const excludedRepos = getExcludedRepos(mutedRepos, snoozedRepos);
@@ -210,7 +213,7 @@ class StateManager {
       currentFilter,
       searchQuery,
       showArchive,
-      readItems
+      readItems,
     });
   }
 

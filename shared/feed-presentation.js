@@ -13,7 +13,7 @@ export function getActivityTypeLabel(type) {
     IssuesEvent: 'Issue',
     ReleaseEvent: 'Release',
     PushEvent: 'Push',
-    IssueCommentEvent: 'Comment'
+    IssueCommentEvent: 'Comment',
   };
 
   return labels[type] || type;
@@ -94,10 +94,18 @@ export function getActivityByline(activity) {
   return [activity.number ? `#${activity.number}` : '', author].filter(Boolean).join(' ');
 }
 
+const getTime = (activity) => new Date(activity?.createdAt || 0).getTime();
+
+/**
+ * Group activity by repository, pinned ones first, then the latest activity.
+ * @param {Array<Object>} [activities]
+ * @param {Array<string>} [pinnedRepos]
+ * @returns {Array<[string, Array<Object>]>} Each repository with its activity, latest first
+ */
 export function getSortedRepoGroups(activities = [], pinnedRepos = []) {
   const grouped = new Map();
 
-  activities.forEach(activity => {
+  activities.forEach((activity) => {
     if (!grouped.has(activity.repo)) {
       grouped.set(activity.repo, []);
     }
@@ -106,10 +114,13 @@ export function getSortedRepoGroups(activities = [], pinnedRepos = []) {
   });
 
   return [...grouped.entries()]
-    .map(([repo, repoActivities]) => [
-      repo,
-      [...repoActivities].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    ])
+    .map(
+      ([repo, repoActivities]) =>
+        /** @type {[string, Array<Object>]} */ ([
+          repo,
+          [...repoActivities].sort((a, b) => getTime(b) - getTime(a)),
+        ])
+    )
     .sort(([repoA, activitiesA], [repoB, activitiesB]) => {
       const repoAIsPinned = pinnedRepos.includes(repoA);
       const repoBIsPinned = pinnedRepos.includes(repoB);
@@ -122,9 +133,7 @@ export function getSortedRepoGroups(activities = [], pinnedRepos = []) {
         return 1;
       }
 
-      const latestA = new Date(activitiesA[0]?.createdAt || 0);
-      const latestB = new Date(activitiesB[0]?.createdAt || 0);
-      return latestB - latestA;
+      return getTime(activitiesB[0]) - getTime(activitiesA[0]);
     });
 }
 

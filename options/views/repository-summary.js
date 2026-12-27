@@ -30,17 +30,19 @@ export function renderRepoSummary(repo, { watchedRepoNames = [], linkName = fals
     language && language !== 'Unknown' ? escapeHtml(language) : '',
     `${createSvg(STAR_ICON, 14, 14)}${formatStarCount(stars)}`,
     latestRelease?.version ? `Latest: ${escapeHtml(latestRelease.version)}` : '',
-    updatedAt ? `Updated ${formatDateVerbose(updatedAt)}` : ''
+    updatedAt ? `Updated ${formatDateVerbose(updatedAt)}` : '',
   ].filter(Boolean);
 
   return `
     <span class="repo-tile ${getRepoColorClass(fullName, watchedRepoNames)}" aria-hidden="true">${escapeHtml(initial)}</span>
     <div class="repo-content">
-      <div class="repo-name">${linkName
-        ? `<button type="button" class="link-btn" data-repo="${escapeHtml(fullName)}" title="Open on GitHub">${nameHtml}</button>`
-        : nameHtml}</div>
+      <div class="repo-name">${
+        linkName
+          ? `<button type="button" class="link-btn" data-repo="${escapeHtml(fullName)}" title="Open on GitHub">${nameHtml}</button>`
+          : nameHtml
+      }</div>
       <div class="repo-description">${escapeHtml(description || '')}</div>
-      <div class="repo-meta">${details.map(detail => `<span class="meta-item">${detail}</span>`).join('')}</div>
+      <div class="repo-meta">${details.map((detail) => `<span class="meta-item">${detail}</span>`).join('')}</div>
     </div>
   `;
 }

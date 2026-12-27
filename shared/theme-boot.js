@@ -13,9 +13,7 @@
   }
 
   function normalizeColorTheme(colorTheme) {
-    return typeof colorTheme === 'string' && colorTheme.length > 0
-      ? colorTheme
-      : DEFAULT_COLOR_THEME;
+    return typeof colorTheme === 'string' && colorTheme.length > 0 ? colorTheme : DEFAULT_COLOR_THEME;
   }
 
   function getMediaQueryList() {
@@ -52,7 +50,7 @@
 
       return {
         theme: normalizeTheme(parsedValue.theme),
-        colorTheme: normalizeColorTheme(parsedValue.colorTheme)
+        colorTheme: normalizeColorTheme(parsedValue.colorTheme),
       };
     } catch {
       return null;
@@ -65,10 +63,13 @@
     }
 
     try {
-      localStorage.setItem(THEME_CACHE_KEY, JSON.stringify({
-        theme,
-        colorTheme
-      }));
+      localStorage.setItem(
+        THEME_CACHE_KEY,
+        JSON.stringify({
+          theme,
+          colorTheme,
+        })
+      );
     } catch {
       // Ignore localStorage write failures. The live theme still applies.
     }
@@ -139,7 +140,9 @@
 
   chrome.storage.sync.get(['theme', 'colorTheme'], (result) => {
     const theme = normalizeTheme(result?.theme ?? cachedPreferences?.theme ?? DEFAULT_THEME);
-    const colorTheme = normalizeColorTheme(result?.colorTheme ?? cachedPreferences?.colorTheme ?? DEFAULT_COLOR_THEME);
+    const colorTheme = normalizeColorTheme(
+      result?.colorTheme ?? cachedPreferences?.colorTheme ?? DEFAULT_COLOR_THEME
+    );
 
     syncThemeToDocument(theme, colorTheme);
     writeCachedPreferences(theme, colorTheme);

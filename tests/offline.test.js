@@ -3,11 +3,7 @@
  */
 
 import { jest } from '@jest/globals';
-import {
-  isOffline,
-  showOfflineStatus,
-  setupOfflineListeners
-} from '../shared/offline-manager.js';
+import { isOffline, showOfflineStatus, setupOfflineListeners } from '../shared/offline-manager.js';
 
 // Mock DOM
 document.body.innerHTML = `
@@ -22,7 +18,7 @@ document.body.innerHTML = `
 // Mock navigator
 Object.defineProperty(navigator, 'onLine', {
   writable: true,
-  value: true
+  value: true,
 });
 
 describe('Offline Manager', () => {

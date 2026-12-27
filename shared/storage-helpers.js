@@ -6,27 +6,18 @@ import {
   SETTINGS_SYNC_KEYS,
   getDefaultSettings,
   normalizeSettings,
-  pickSyncSettings
+  pickSyncSettings,
 } from './settings-schema.js';
 import { isWatchedRepoDuplicate, normalizeWatchedRepos } from './repo-service.js';
 import { STORAGE_CONFIG } from './config.js';
-import {
-  decryptAuthSession,
-  encryptAuthSession,
-  isEncryptedAuthSession
-} from './auth-encryption.js';
+import { decryptAuthSession, encryptAuthSession, isEncryptedAuthSession } from './auth-encryption.js';
 
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
 const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
 const WATCHED_REPOS_STORAGE_KEY = 'watchedRepos';
 const RECONNECT_NOTICE_KEY = 'reconnectNotice';
 const API_STATUS_KEYS = ['rateLimit', 'rateLimitPause', 'lastError'];
-const ACTIVITY_DATA_KEYS = [
-  'activities',
-  'readItems',
-  'collapsedRepos',
-  ...API_STATUS_KEYS
-];
+const ACTIVITY_DATA_KEYS = ['activities', 'readItems', 'collapsedRepos', ...API_STATUS_KEYS];
 // Every page and the service worker share this lock
 const STORAGE_LOCK = 'devwatch-storage';
 let legacyAuthStorageChecked = false;
@@ -43,7 +34,7 @@ function isChromeExtension() {
  * Run a task while nothing else can change storage. A change has to read and
  * write inside one task, or two of them can undo each other. The lock can't be
  * taken twice, so a task must not call another function that takes it.
- * @param {Function} task - Reads and writes storage
+ * @param {() => *} task - Reads and writes storage
  * @returns {Promise<*>} What the task returns
  */
 export function withStorageLock(task) {
@@ -80,7 +71,7 @@ function clearApiStatus() {
   }
 
   return new Promise((resolve) => {
-    chrome.storage.local.remove(API_STATUS_KEYS, resolve);
+    chrome.storage.local.remove(API_STATUS_KEYS, () => resolve());
   });
 }
 
@@ -102,7 +93,7 @@ function clearSessionAuthStorage() {
   }
 
   return new Promise((resolve) => {
-    chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], resolve);
+    chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], () => resolve());
   });
 }
 
@@ -196,9 +187,13 @@ function setItems(areaName, items) {
       if (!error) {
         resolve();
       } else if (/quota/i.test(error.message)) {
-        reject(new Error(areaName === 'sync'
-          ? 'Sync storage quota exceeded. Too much data to sync.'
-          : 'Storage quota exceeded. Please clear old data.'));
+        reject(
+          new Error(
+            areaName === 'sync'
+              ? 'Sync storage quota exceeded. Too much data to sync.'
+              : 'Storage quota exceeded. Please clear old data.'
+          )
+        );
       } else {
         reject(new Error(`Storage write failed: ${error.message}`));
       }
@@ -251,7 +246,7 @@ export function setLocalItem(key, value) {
 /**
  * Change synced items based on their latest saved values.
  * @param {Array<string>} keys - Storage keys the change needs
- * @param {Function} change - Gets the saved values, returns the ones to save
+ * @param {(saved: Object<string, any>) => Object<string, any>} change - Gets the saved values, returns the ones to save
  * @returns {Promise<Object>} The values that were saved
  */
 export function updateSyncItems(keys, change) {
@@ -265,7 +260,7 @@ export function updateSyncItems(keys, change) {
 /**
  * Change local items based on their latest saved values.
  * @param {Array<string>} keys - Storage keys the change needs
- * @param {Function} change - Gets the saved values, returns the ones to save
+ * @param {(saved: Object<string, any>) => Object<string, any>} change - Gets the saved values, returns the ones to save
  * @returns {Promise<Object>} The values that were saved
  */
 export function updateLocalItems(keys, change) {
@@ -294,7 +289,7 @@ async function readWatchedRepos() {
  */
 export async function getWatchedRepos() {
   const { watchedRepos, isLegacy } = await readWatchedRepos();
-  return isLegacy ? updateWatchedRepos(repos => repos) : watchedRepos;
+  return isLegacy ? updateWatchedRepos((repos) => repos) : watchedRepos;
 }
 
 /**
@@ -333,7 +328,7 @@ export async function addWatchedRepos(records) {
 
   const watchedRepos = await updateWatchedRepos((repos) => {
     const openSlots = Math.max(STORAGE_CONFIG.MAX_WATCHED_REPOS - repos.length, 0);
-    added = records.filter(record => !isWatchedRepoDuplicate(repos, record.fullName));
+    added = records.filter((record) => !isWatchedRepoDuplicate(repos, record.fullName));
 
     if (allowUnlimitedRepos !== true && added.length > openSlots) {
       const error = new Error(
@@ -354,7 +349,7 @@ export async function addWatchedRepos(records) {
  * @returns {Promise<Array>} The list that was saved
  */
 export function removeWatchedRepo(fullName) {
-  return updateWatchedRepos(repos => repos.filter(repo => repo.fullName !== fullName));
+  return updateWatchedRepos((repos) => repos.filter((repo) => repo.fullName !== fullName));
 }
 
 /**
@@ -365,14 +360,9 @@ export function removeWatchedRepo(fullName) {
  */
 export function getExcludedRepos(mutedRepos = [], snoozedRepos = []) {
   const now = Date.now();
-  const activeSnoozedRepos = snoozedRepos
-    .filter(s => s.expiresAt > now)
-    .map(s => s.repo);
+  const activeSnoozedRepos = snoozedRepos.filter((s) => s.expiresAt > now).map((s) => s.repo);
 
-  return new Set([
-    ...(mutedRepos || []),
-    ...activeSnoozedRepos
-  ]);
+  return new Set([...(mutedRepos || []), ...activeSnoozedRepos]);
 }
 
 async function readEncryptedAuthSession(encryptedSession) {
@@ -445,7 +435,7 @@ async function noteRemovedAccessToken() {
  */
 export async function showReconnectNotice() {
   await updateLocalItems([RECONNECT_NOTICE_KEY], (stored) => ({
-    [RECONNECT_NOTICE_KEY]: stored[RECONNECT_NOTICE_KEY] ?? true
+    [RECONNECT_NOTICE_KEY]: stored[RECONNECT_NOTICE_KEY] ?? true,
   }));
 }
 
@@ -461,7 +451,7 @@ export function dismissReconnectNotice() {
  * @returns {Promise<boolean>} Whether to ask people to connect GitHub again
  */
 export async function needsReconnectNotice() {
-  return await getLocalItem(RECONNECT_NOTICE_KEY, false) === true;
+  return (await getLocalItem(RECONNECT_NOTICE_KEY, false)) === true;
 }
 
 /**
@@ -488,8 +478,8 @@ export async function setAuthSession(session) {
  */
 export async function clearAuthSession() {
   if (isChromeExtension() && chrome.storage.local?.remove) {
-    await new Promise(resolve => {
-      chrome.storage.local.remove([AUTH_SESSION_CACHE_KEY], resolve);
+    await new Promise((resolve) => {
+      chrome.storage.local.remove([AUTH_SESSION_CACHE_KEY], () => resolve());
     });
   }
 
@@ -508,15 +498,18 @@ export function clearActivityData() {
     return Promise.resolve();
   }
 
-  return withStorageLock(() => new Promise((resolve, reject) => {
-    chrome.storage.local.remove(ACTIVITY_DATA_KEYS, () => {
-      if (chrome.runtime?.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-      } else {
-        resolve();
-      }
-    });
-  }));
+  return withStorageLock(
+    () =>
+      new Promise((resolve, reject) => {
+        chrome.storage.local.remove(ACTIVITY_DATA_KEYS, () => {
+          if (chrome.runtime?.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve();
+          }
+        });
+      })
+  );
 }
 
 /**
@@ -535,27 +528,10 @@ export async function getAccessToken() {
 
 // Storage configuration objects for batch operations
 export const STORAGE_KEYS = {
-  SETTINGS: [
-    ...SETTINGS_SYNC_KEYS
-  ],
-  ACTIVITY: [
-    'activities',
-    'lastCheck',
-    'readItems',
-    'collapsedRepos'
-  ],
-  FILTERING: [
-    'mutedRepos',
-    'snoozedRepos',
-    'pinnedRepos'
-  ],
-  USER_PREFERENCES: [
-    'filters',
-    'notifications',
-    'checkInterval',
-    'theme',
-    'colorTheme'
-  ]
+  SETTINGS: [...SETTINGS_SYNC_KEYS],
+  ACTIVITY: ['activities', 'lastCheck', 'readItems', 'collapsedRepos'],
+  FILTERING: ['mutedRepos', 'snoozedRepos', 'pinnedRepos'],
+  USER_PREFERENCES: ['filters', 'notifications', 'checkInterval', 'theme', 'colorTheme'],
 };
 
 // Default values for storage items
@@ -566,7 +542,7 @@ export const STORAGE_DEFAULTS = {
   activities: [],
   readItems: [],
   collapsedRepos: [],
-  itemExpiryHours: null // null means disabled, otherwise number of hours
+  itemExpiryHours: null, // null means disabled, otherwise number of hours
 };
 
 /**
@@ -580,7 +556,7 @@ export async function getSettings() {
 
   return {
     watchedRepos,
-    ...normalizedSettings
+    ...normalizedSettings,
   };
 }
 
@@ -595,7 +571,7 @@ export async function getFilteringSettings() {
   return {
     mutedRepos: normalized.mutedRepos,
     snoozedRepos: normalized.snoozedRepos,
-    pinnedRepos: normalized.pinnedRepos
+    pinnedRepos: normalized.pinnedRepos,
   };
 }
 
@@ -612,7 +588,7 @@ export async function getUserPreferences() {
     notifications: normalized.notifications,
     checkInterval: normalized.checkInterval,
     theme: normalized.theme,
-    colorTheme: normalized.colorTheme
+    colorTheme: normalized.colorTheme,
   };
 }
 
@@ -627,7 +603,7 @@ export async function getActivityData() {
     activities: result.activities || STORAGE_DEFAULTS.activities,
     lastCheck: result.lastCheck || STORAGE_DEFAULTS.lastCheck,
     readItems: result.readItems || STORAGE_DEFAULTS.readItems,
-    collapsedRepos: result.collapsedRepos || STORAGE_DEFAULTS.collapsedRepos
+    collapsedRepos: result.collapsedRepos || STORAGE_DEFAULTS.collapsedRepos,
   };
 }
 

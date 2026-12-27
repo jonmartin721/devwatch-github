@@ -1,0 +1,6 @@
+coverage/
+package-lock.json
+screenshots/
+
+# Prettier spreads the inline icons over dozens of lines
+*.html

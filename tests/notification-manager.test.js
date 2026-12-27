@@ -147,8 +147,8 @@ describe('NotificationManager', () => {
         action: {
           id: 'test-action',
           text: 'Click me',
-          handler: actionHandler
-        }
+          handler: actionHandler,
+        },
       });
 
       const toast = mockContainer.children[0];
@@ -180,8 +180,8 @@ describe('NotificationManager', () => {
         action: {
           id: 'test',
           text: '<img src=x onerror=alert(1)>',
-          handler: () => {}
-        }
+          handler: () => {},
+        },
       });
 
       const actionBtn = mockContainer.querySelector('.toast-action');

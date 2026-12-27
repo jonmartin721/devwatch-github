@@ -17,9 +17,9 @@ describe('Theme Controller', () => {
           set: jest.fn((items, callback) => {
             if (callback) callback();
             return Promise.resolve();
-          })
-        }
-      }
+          }),
+        },
+      },
     };
   });
 
@@ -32,7 +32,7 @@ describe('Theme Controller', () => {
 
     test.each([
       [true, 'light'],
-      [false, 'dark']
+      [false, 'dark'],
     ])('leaves the system theme for the opposite look (system dark: %s)', async (systemIsDark, expected) => {
       window.matchMedia = jest.fn(() => ({ matches: systemIsDark }));
       chrome.storage.sync.get = jest.fn((keys, callback) => callback({ theme: 'system' }));
@@ -47,7 +47,7 @@ describe('Theme Controller', () => {
   describe('updateDarkModeLabel', () => {
     test.each([
       ['light', 'Dark mode'],
-      ['dark', 'Light mode']
+      ['dark', 'Light mode'],
     ])('names the look it switches to (%s)', async (theme, label) => {
       chrome.storage.sync.get = jest.fn((keys, callback) => callback({ theme }));
 

@@ -9,7 +9,7 @@ import {
   validateRepository,
   validateRepositoryEnhanced,
   validateRepositories,
-  quickValidateRepo
+  quickValidateRepo,
 } from '../shared/repository-validator.js';
 
 describe('repository-validator', () => {
@@ -60,13 +60,13 @@ describe('repository-validator', () => {
         forks_count: 40000,
         updated_at: '2025-01-15T10:00:00Z',
         private: false,
-        archived: false
+        archived: false,
       };
 
       fetch.mockResolvedValueOnce({
         ok: true,
         json: async () => mockRepoData,
-        headers: new Map()
+        headers: new Map(),
       });
 
       const result = await validateRepository('facebook/react', 'test-token');
@@ -81,7 +81,7 @@ describe('repository-validator', () => {
         forks: 40000,
         updatedAt: '2025-01-15T10:00:00Z',
         private: false,
-        archived: false
+        archived: false,
       });
     });
 
@@ -97,7 +97,7 @@ describe('repository-validator', () => {
       fetch.mockResolvedValueOnce({
         ok: false,
         status: 404,
-        statusText: 'Not Found'
+        statusText: 'Not Found',
       });
 
       const result = await validateRepository('nonexistent/repo');
@@ -108,13 +108,13 @@ describe('repository-validator', () => {
 
     test.each([
       ['read:user', 'reconnect GitHub with private repositories included'],
-      ['repo, read:user', 'not found or access denied']
+      ['repo, read:user', 'not found or access denied'],
     ])('explains a 404 for a token with the scopes %s', async (scopes, message) => {
       fetch.mockResolvedValueOnce({
         ok: false,
         status: 404,
         statusText: 'Not Found',
-        headers: new Map([['X-OAuth-Scopes', scopes]])
+        headers: new Map([['X-OAuth-Scopes', scopes]]),
       });
 
       const result = await validateRepository('owner/private-repo', 'token');
@@ -129,8 +129,8 @@ describe('repository-validator', () => {
         status: 403,
         statusText: 'Forbidden',
         headers: {
-          get: (header) => header === 'X-RateLimit-Remaining' ? '0' : null
-        }
+          get: (header) => (header === 'X-RateLimit-Remaining' ? '0' : null),
+        },
       });
 
       const result = await validateRepository('test/repo');
@@ -145,8 +145,8 @@ describe('repository-validator', () => {
         status: 403,
         statusText: 'Forbidden',
         headers: {
-          get: () => null
-        }
+          get: () => null,
+        },
       });
 
       const result = await validateRepository('test/repo');
@@ -159,7 +159,7 @@ describe('repository-validator', () => {
       fetch.mockResolvedValueOnce({
         ok: false,
         status: 401,
-        statusText: 'Unauthorized'
+        statusText: 'Unauthorized',
       });
 
       const result = await validateRepository('test/repo');
@@ -172,7 +172,7 @@ describe('repository-validator', () => {
       fetch.mockResolvedValueOnce({
         ok: false,
         status: 500,
-        statusText: 'Internal Server Error'
+        statusText: 'Internal Server Error',
       });
 
       const result = await validateRepository('test/repo');
@@ -200,12 +200,12 @@ describe('repository-validator', () => {
         forks_count: 0,
         updated_at: '2025-01-15T10:00:00Z',
         private: false,
-        archived: false
+        archived: false,
       };
 
       fetch.mockResolvedValueOnce({
         ok: true,
-        json: async () => mockRepoData
+        json: async () => mockRepoData,
       });
 
       const result = await validateRepository('test/repo');
@@ -224,8 +224,8 @@ describe('repository-validator', () => {
           name: 'repo',
           stargazers_count: 0,
           private: false,
-          archived: false
-        })
+          archived: false,
+        }),
       });
 
       await validateRepository('test/repo', 'my-token');
@@ -234,8 +234,8 @@ describe('repository-validator', () => {
         expect.stringContaining('/repos/test/repo'),
         expect.objectContaining({
           headers: expect.objectContaining({
-            Authorization: expect.stringContaining('my-token')
-          })
+            Authorization: expect.stringContaining('my-token'),
+          }),
         })
       );
     });
@@ -248,8 +248,8 @@ describe('repository-validator', () => {
           name: 'repo',
           stargazers_count: 0,
           private: false,
-          archived: false
-        })
+          archived: false,
+        }),
       });
 
       await validateRepository('test/repo');
@@ -258,8 +258,8 @@ describe('repository-validator', () => {
         expect.stringContaining('/repos/test/repo'),
         expect.objectContaining({
           headers: {
-            Accept: 'application/vnd.github.v3+json'
-          }
+            Accept: 'application/vnd.github.v3+json',
+          },
         })
       );
     });
@@ -335,11 +335,23 @@ describe('repository-validator', () => {
       fetch
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ full_name: 'repo1/test', name: 'test', stargazers_count: 10, private: false, archived: false })
+          json: async () => ({
+            full_name: 'repo1/test',
+            name: 'test',
+            stargazers_count: 10,
+            private: false,
+            archived: false,
+          }),
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ full_name: 'repo2/test', name: 'test', stargazers_count: 20, private: false, archived: false })
+          json: async () => ({
+            full_name: 'repo2/test',
+            name: 'test',
+            stargazers_count: 20,
+            private: false,
+            archived: false,
+          }),
         });
 
       const results = await validateRepositories(['repo1/test', 'repo2/test']);
@@ -354,7 +366,13 @@ describe('repository-validator', () => {
 
       fetch.mockResolvedValue({
         ok: true,
-        json: async () => ({ full_name: 'test/repo', name: 'repo', stargazers_count: 0, private: false, archived: false })
+        json: async () => ({
+          full_name: 'test/repo',
+          name: 'repo',
+          stargazers_count: 0,
+          private: false,
+          archived: false,
+        }),
       });
 
       await validateRepositories(['repo1/test', 'repo2/test'], null, progressCallback);
@@ -375,11 +393,17 @@ describe('repository-validator', () => {
       fetch
         .mockResolvedValueOnce({
           ok: false,
-          status: 404
+          status: 404,
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ full_name: 'repo2/test', name: 'test', stargazers_count: 20, private: false, archived: false })
+          json: async () => ({
+            full_name: 'repo2/test',
+            name: 'test',
+            stargazers_count: 20,
+            private: false,
+            archived: false,
+          }),
         });
 
       const results = await validateRepositories(['invalid/repo', 'repo2/test']);
@@ -394,7 +418,7 @@ describe('repository-validator', () => {
     test('returns basic validation if repository is invalid', async () => {
       fetch.mockResolvedValueOnce({
         ok: false,
-        status: 404
+        status: 404,
       });
 
       const result = await validateRepositoryEnhanced('nonexistent/repo');
@@ -409,12 +433,12 @@ describe('repository-validator', () => {
         name: 'repo',
         stargazers_count: 100,
         private: false,
-        archived: false
+        archived: false,
       };
 
       const mockReleaseData = {
         tag_name: 'v1.0.0',
-        published_at: '2025-01-01T00:00:00Z'
+        published_at: '2025-01-01T00:00:00Z',
       };
 
       const mockContributors = [{ id: 1 }, { id: 2 }, { id: 3 }];
@@ -422,15 +446,15 @@ describe('repository-validator', () => {
       fetch
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => mockBasicData
+          json: async () => mockBasicData,
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => mockReleaseData
+          json: async () => mockReleaseData,
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => mockContributors
+          json: async () => mockContributors,
         });
 
       const result = await validateRepositoryEnhanced('test/repo');
@@ -438,7 +462,7 @@ describe('repository-validator', () => {
       expect(result.valid).toBe(true);
       expect(result.metadata.latestRelease).toEqual({
         tagName: 'v1.0.0',
-        publishedAt: '2025-01-01T00:00:00Z'
+        publishedAt: '2025-01-01T00:00:00Z',
       });
       expect(result.metadata.contributorCount).toBe(3);
       expect(result.metadata.addedAt).toBeDefined();
@@ -448,15 +472,21 @@ describe('repository-validator', () => {
       fetch
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ full_name: 'test/repo', name: 'repo', stargazers_count: 0, private: false, archived: false })
+          json: async () => ({
+            full_name: 'test/repo',
+            name: 'repo',
+            stargazers_count: 0,
+            private: false,
+            archived: false,
+          }),
         })
         .mockResolvedValueOnce({
           ok: false,
-          status: 404
+          status: 404,
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => []
+          json: async () => [],
         });
 
       const result = await validateRepositoryEnhanced('test/repo');
@@ -470,7 +500,13 @@ describe('repository-validator', () => {
       fetch
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ full_name: 'test/repo', name: 'repo', stargazers_count: 0, private: false, archived: false })
+          json: async () => ({
+            full_name: 'test/repo',
+            name: 'repo',
+            stargazers_count: 0,
+            private: false,
+            archived: false,
+          }),
         })
         .mockRejectedValueOnce(new Error('Network error'));
 

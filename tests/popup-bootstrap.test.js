@@ -44,40 +44,40 @@ const popupState = {
   showArchive: false,
   readItems: [],
   collapsedRepos: new Set(),
-  pinnedRepos: []
+  pinnedRepos: [],
 };
 
 jest.unstable_mockModule('../shared/utils.js', () => ({
   applyTheme: mockApplyTheme,
   applyColorTheme: mockApplyColorTheme,
-  DEFAULT_THEME: 'dark'
+  DEFAULT_THEME: 'dark',
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
   dismissReconnectNotice: mockDismissReconnectNotice,
   getSyncItem: mockGetSyncItem,
   getWatchedRepos: mockGetWatchedRepos,
-  needsReconnectNotice: mockNeedsReconnectNotice
+  needsReconnectNotice: mockNeedsReconnectNotice,
 }));
 
 jest.unstable_mockModule('../shared/error-handler.js', () => ({
-  showError: mockShowError
+  showError: mockShowError,
 }));
 
 jest.unstable_mockModule('../shared/offline-manager.js', () => ({
   showOfflineStatus: mockShowOfflineStatus,
-  setupOfflineListeners: mockSetupOfflineListeners
+  setupOfflineListeners: mockSetupOfflineListeners,
 }));
 
 jest.unstable_mockModule('../shared/state-manager.js', () => ({
   stateManager: {
     initialize: mockStateManagerInitialize,
     getFilteredActivities: jest.fn(() => []),
-    getFilterCounts: jest.fn(() => ({ all: 0, pr: 0, issue: 0, release: 0 }))
+    getFilterCounts: jest.fn(() => ({ all: 0, pr: 0, issue: 0, release: 0 })),
   },
   useState: mockUseState,
   setState: mockSetState,
-  subscribe: mockSubscribe
+  subscribe: mockSubscribe,
 }));
 
 jest.unstable_mockModule('../shared/dom-optimizer.js', () => ({
@@ -86,7 +86,7 @@ jest.unstable_mockModule('../shared/dom-optimizer.js', () => ({
       this.element = element;
       mockRendererCtor(element);
     }
-  }
+  },
 }));
 
 jest.unstable_mockModule('../shared/onboarding.js', () => ({
@@ -98,12 +98,12 @@ jest.unstable_mockModule('../shared/onboarding.js', () => ({
     async completeOnboarding() {
       return mockOnboardingComplete();
     }
-  }
+  },
 }));
 
 jest.unstable_mockModule('../popup/controllers/activity-controller.js', () => ({
   loadActivities: mockLoadActivitiesController,
-  handleRefresh: mockHandleRefreshController
+  handleRefresh: mockHandleRefreshController,
 }));
 
 jest.unstable_mockModule('../popup/controllers/repository-controller.js', () => ({
@@ -115,26 +115,26 @@ jest.unstable_mockModule('../popup/controllers/repository-controller.js', () => 
   markAsReadWithAnimation: mockMarkAsReadWithAnimation,
   markRepoAsRead: mockMarkRepoAsRead,
   handleMarkAllRead: mockHandleMarkAllReadController,
-  handleCollapseAll: mockHandleCollapseAllController
+  handleCollapseAll: mockHandleCollapseAllController,
 }));
 
 jest.unstable_mockModule('../popup/controllers/keyboard-controller.js', () => ({
   setupKeyboardNavigation: mockSetupKeyboardNavigationController,
-  updateFilterButtonAria: mockUpdateFilterButtonAria
+  updateFilterButtonAria: mockUpdateFilterButtonAria,
 }));
 
 jest.unstable_mockModule('../popup/views/activity-list-view.js', () => ({
-  renderActivities: mockRenderActivitiesView
+  renderActivities: mockRenderActivitiesView,
 }));
 
 jest.unstable_mockModule('../popup/views/onboarding-view.js', () => ({
   showOnboarding: mockShowOnboarding,
-  exitOnboarding: mockExitOnboarding
+  exitOnboarding: mockExitOnboarding,
 }));
 
 jest.unstable_mockModule('../popup/controllers/theme-controller.js', () => ({
   toggleDarkMode: mockToggleDarkMode,
-  updateDarkModeLabel: mockUpdateDarkModeLabel
+  updateDarkModeLabel: mockUpdateDarkModeLabel,
 }));
 
 function renderPopupDom() {
@@ -175,7 +175,7 @@ beforeEach(async () => {
     showArchive: false,
     readItems: [],
     collapsedRepos: new Set(),
-    pinnedRepos: []
+    pinnedRepos: [],
   });
 
   renderPopupDom();
@@ -265,7 +265,7 @@ describe('popup bootstrap integration', () => {
 
     expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
     expect(chrome.tabs.create).toHaveBeenCalledWith({
-      url: 'https://github.com/jonmartin721/devwatch-github#readme'
+      url: 'https://github.com/jonmartin721/devwatch-github#readme',
     });
     expect(mockToggleDarkMode).toHaveBeenCalled();
     expect(mockSetState).toHaveBeenCalledWith({ searchQuery: 'mixed' });
@@ -280,13 +280,13 @@ describe('popup bootstrap integration', () => {
     const previousState = {
       ...popupState,
       collapsedRepos: new Set(),
-      pinnedRepos: []
+      pinnedRepos: [],
     };
 
     subscribedCallback(
       {
         ...previousState,
-        searchQuery: 'react'
+        searchQuery: 'react',
       },
       previousState
     );
@@ -297,7 +297,7 @@ describe('popup bootstrap integration', () => {
     subscribedCallback(
       {
         ...previousState,
-        someOtherKey: 'ignored'
+        someOtherKey: 'ignored',
       },
       previousState
     );

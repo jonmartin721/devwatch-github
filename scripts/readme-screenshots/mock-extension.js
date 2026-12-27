@@ -9,7 +9,7 @@
   const minute = 60 * 1000;
   const themePreferences = {
     theme: 'dark',
-    colorTheme: 'graphite'
+    colorTheme: 'graphite',
   };
 
   const sampleRepos = [
@@ -20,7 +20,7 @@
       description: 'The official Python library for the OpenAI API.',
       language: 'Python',
       stars: 27000,
-      url: 'https://github.com/openai/openai-python'
+      url: 'https://github.com/openai/openai-python',
     },
     {
       fullName: 'vercel/next.js',
@@ -29,7 +29,7 @@
       description: 'The React framework for production.',
       language: 'TypeScript',
       stars: 131000,
-      url: 'https://github.com/vercel/next.js'
+      url: 'https://github.com/vercel/next.js',
     },
     {
       fullName: 'microsoft/vscode',
@@ -38,7 +38,7 @@
       description: 'Visual Studio Code.',
       language: 'TypeScript',
       stars: 171000,
-      url: 'https://github.com/microsoft/vscode'
+      url: 'https://github.com/microsoft/vscode',
     },
     {
       fullName: 'home-assistant/core',
@@ -47,8 +47,8 @@
       description: 'Open source home automation that puts local control and privacy first.',
       language: 'Python',
       stars: 86000,
-      url: 'https://github.com/home-assistant/core'
-    }
+      url: 'https://github.com/home-assistant/core',
+    },
   ];
 
   const popularRepos = [
@@ -58,7 +58,7 @@
       full_name: 'microsoft/vscode',
       description: 'Visual Studio Code.',
       language: 'TypeScript',
-      stargazers_count: 171000
+      stargazers_count: 171000,
     },
     {
       owner: { login: 'vercel' },
@@ -66,7 +66,7 @@
       full_name: 'vercel/next.js',
       description: 'The React framework for production.',
       language: 'TypeScript',
-      stargazers_count: 131000
+      stargazers_count: 131000,
     },
     {
       owner: { login: 'tailwindlabs' },
@@ -74,7 +74,7 @@
       full_name: 'tailwindlabs/tailwindcss',
       description: 'A utility-first CSS framework for rapid UI development.',
       language: 'TypeScript',
-      stargazers_count: 86000
+      stargazers_count: 86000,
     },
     {
       owner: { login: 'openai' },
@@ -82,8 +82,8 @@
       full_name: 'openai/openai-python',
       description: 'The official Python library for the OpenAI API.',
       language: 'Python',
-      stargazers_count: 27000
-    }
+      stargazers_count: 27000,
+    },
   ];
 
   const releasePayload = {
@@ -99,8 +99,8 @@
       '- Cleaned up the popup header layout for denser repo metadata.',
       '',
       '## Quality',
-      '- Expanded UI tests around popup bootstrap and settings interactions.'
-    ].join('\n')
+      '- Expanded UI tests around popup bootstrap and settings interactions.',
+    ].join('\n'),
   };
 
   const popupActivities = [
@@ -113,7 +113,7 @@
       author: 'Ari Lerner',
       authorAvatar: 'https://avatars.githubusercontent.com/u/833947?v=4',
       createdAt: new Date(now - 17 * minute).toISOString(),
-      url: 'https://github.com/openai/openai-python/pull/9999'
+      url: 'https://github.com/openai/openai-python/pull/9999',
     },
     {
       id: 'openai-issue-1',
@@ -124,7 +124,7 @@
       author: 'Jenny Bryan',
       authorAvatar: 'https://avatars.githubusercontent.com/u/87469?v=4',
       createdAt: new Date(now - 43 * minute).toISOString(),
-      url: 'https://github.com/openai/openai-python/issues/10001'
+      url: 'https://github.com/openai/openai-python/issues/10001',
     },
     {
       id: 'vercel-release-1',
@@ -135,7 +135,7 @@
       author: 'Timer',
       authorAvatar: 'https://avatars.githubusercontent.com/u/14985020?v=4',
       createdAt: new Date(now - 95 * minute).toISOString(),
-      url: 'https://github.com/vercel/next.js/releases/tag/v15.3.0'
+      url: 'https://github.com/vercel/next.js/releases/tag/v15.3.0',
     },
     {
       id: 'ha-pr-1',
@@ -146,7 +146,7 @@
       author: 'Paulus Schoutsen',
       authorAvatar: 'https://avatars.githubusercontent.com/u/638318?v=4',
       createdAt: new Date(now - 2.7 * hour).toISOString(),
-      url: 'https://github.com/home-assistant/core/pull/123456'
+      url: 'https://github.com/home-assistant/core/pull/123456',
     },
     {
       id: 'vscode-issue-1',
@@ -157,8 +157,8 @@
       author: 'Sandy081',
       authorAvatar: 'https://avatars.githubusercontent.com/u/10746682?v=4',
       createdAt: new Date(now - 4.1 * hour).toISOString(),
-      url: 'https://github.com/microsoft/vscode/issues/245678'
-    }
+      url: 'https://github.com/microsoft/vscode/issues/245678',
+    },
   ];
 
   function clone(value) {
@@ -177,12 +177,12 @@
       filters: {
         prs: true,
         issues: true,
-        releases: true
+        releases: true,
       },
       notifications: {
         prs: true,
         issues: true,
-        releases: true
+        releases: true,
       },
       checkInterval: 15,
       snoozeHours: 24,
@@ -191,7 +191,7 @@
       allowUnlimitedRepos: false,
       mutedRepos: [],
       snoozedRepos: [],
-      pinnedRepos: ['openai/openai-python']
+      pinnedRepos: ['openai/openai-python'],
     };
 
     if (scenario === 'popup-onboarding') {
@@ -202,16 +202,16 @@
             currentStep: 0,
             completed: false,
             skippedSteps: [],
-            data: {}
+            data: {},
           },
           watchedRepos: [],
           activities: [],
           readItems: [],
           rateLimit: null,
           collapsedRepos: [],
-          lastError: null
+          lastError: null,
         },
-        session: {}
+        session: {},
       };
     }
 
@@ -219,14 +219,14 @@
       return {
         sync: {
           ...sharedSync,
-          activeTab: 'repositories'
+          activeTab: 'repositories',
         },
         local: {
           onboarding_state: {
             currentStep: 4,
             completed: true,
             skippedSteps: [],
-            data: {}
+            data: {},
           },
           watchedRepos: clone(sampleRepos),
           activities: clone(popupActivities),
@@ -234,19 +234,19 @@
           rateLimit: {
             remaining: 4218,
             limit: 5000,
-            reset: new Date(now + 41 * minute).toISOString()
+            reset: new Date(now + 41 * minute).toISOString(),
           },
           githubAuthSession: {
             accessToken: 'mock-access-token',
             username: 'jonmartin721',
             authType: 'oauth_device',
             scopes: ['repo', 'read:user'],
-            grantedAt: new Date(now - 19 * dayMs()).toISOString()
+            grantedAt: new Date(now - 19 * dayMs()).toISOString(),
           },
           collapsedRepos: [],
-          lastError: null
+          lastError: null,
         },
-        session: {}
+        session: {},
       };
     }
 
@@ -257,7 +257,7 @@
           currentStep: 4,
           completed: true,
           skippedSteps: [],
-          data: {}
+          data: {},
         },
         watchedRepos: clone(sampleRepos),
         activities: clone(popupActivities),
@@ -265,12 +265,12 @@
         rateLimit: {
           remaining: 632,
           limit: 5000,
-          reset: new Date(now + 26 * minute).toISOString()
+          reset: new Date(now + 26 * minute).toISOString(),
         },
         collapsedRepos: [],
-        lastError: null
+        lastError: null,
       },
-      session: {}
+      session: {},
     };
   }
 
@@ -303,7 +303,9 @@
   };
 
   window.addEventListener('error', (event) => {
-    document.documentElement.dataset.mockWindowError = String(event.error?.stack || event.message || event.error || '');
+    document.documentElement.dataset.mockWindowError = String(
+      event.error?.stack || event.message || event.error || ''
+    );
   });
 
   window.addEventListener('unhandledrejection', (event) => {
@@ -321,7 +323,7 @@
         removeEventListener: function () {},
         dispatchEvent: function () {
           return false;
-        }
+        },
       };
     };
   }
@@ -347,16 +349,12 @@
     }
 
     if (typeof keys === 'string') {
-      return Object.prototype.hasOwnProperty.call(store, keys)
-        ? { [keys]: clone(store[keys]) }
-        : {};
+      return Object.prototype.hasOwnProperty.call(store, keys) ? { [keys]: clone(store[keys]) } : {};
     }
 
     if (typeof keys === 'object') {
       return Object.keys(keys).reduce((acc, key) => {
-        acc[key] = Object.prototype.hasOwnProperty.call(store, key)
-          ? clone(store[key])
-          : clone(keys[key]);
+        acc[key] = Object.prototype.hasOwnProperty.call(store, key) ? clone(store[key]) : clone(keys[key]);
         return acc;
       }, {});
     }
@@ -399,7 +397,7 @@
           store[key] = clone(value);
           changes[key] = {
             oldValue,
-            newValue: clone(value)
+            newValue: clone(value),
           };
         });
 
@@ -415,7 +413,7 @@
           if (Object.prototype.hasOwnProperty.call(store, key)) {
             changes[key] = {
               oldValue: clone(store[key]),
-              newValue: undefined
+              newValue: undefined,
             };
             delete store[key];
           }
@@ -429,7 +427,7 @@
         const changes = Object.keys(store).reduce((acc, key) => {
           acc[key] = {
             oldValue: clone(store[key]),
-            newValue: undefined
+            newValue: undefined,
           };
           return acc;
         }, {});
@@ -440,7 +438,7 @@
 
         emitStorageChanges(areaName, changes);
         return finish(undefined, callback);
-      }
+      },
     };
   }
 
@@ -457,8 +455,8 @@
       return createResponse(JSON.stringify(releasePayload), {
         status: 200,
         headers: {
-          'Content-Type': 'application/json'
-        }
+          'Content-Type': 'application/json',
+        },
       });
     }
 
@@ -468,8 +466,8 @@
         headers: {
           'Content-Type': 'application/json',
           'X-RateLimit-Remaining': '4218',
-          'X-RateLimit-Reset': String(Math.floor((now + 41 * minute) / 1000))
-        }
+          'X-RateLimit-Reset': String(Math.floor((now + 41 * minute) / 1000)),
+        },
       });
     }
 
@@ -487,8 +485,8 @@
       },
       removeListener(listener) {
         storageListeners.delete(listener);
-      }
-    }
+      },
+    },
   };
   chromeApi.runtime = {
     ...(chromeApi.runtime || {}),
@@ -506,14 +504,14 @@
       }
 
       return { ok: true };
-    }
+    },
   };
   chromeApi.tabs = {
     ...(chromeApi.tabs || {}),
     async create(details) {
       window.__mockOpenedTab = details?.url || null;
       return { id: 1, ...details };
-    }
+    },
   };
 
   window.chrome = chromeApi;
@@ -525,8 +523,8 @@
       value: {
         async writeText(text) {
           window.__mockClipboardText = text;
-        }
-      }
+        },
+      },
     });
   }
 

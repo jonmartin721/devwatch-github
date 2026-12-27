@@ -22,7 +22,7 @@ function hashRepoName(repo) {
  */
 export function getRepoColorClass(repo, watchedRepoNames = []) {
   const name = String(repo ?? '').toLowerCase();
-  const position = watchedRepoNames.findIndex(watched => watched.toLowerCase() === name);
+  const position = watchedRepoNames.findIndex((watched) => watched.toLowerCase() === name);
   const index = position === -1 ? hashRepoName(name) : position;
 
   return `repo-color-${(index % REPO_COLOR_COUNT) + 1}`;

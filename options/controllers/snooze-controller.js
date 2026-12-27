@@ -1,20 +1,23 @@
 import { escapeHtml } from '../../shared/sanitize.js';
 import { updateSyncItems } from '../../shared/storage-helpers.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
+import { findAll } from '../../shared/dom.js';
 
 const notifications = NotificationManager.getInstance();
 
 export function renderSnoozedRepos(snoozedRepos) {
   const container = document.getElementById('snoozedReposList');
   const now = Date.now();
-  const activeSnoozes = snoozedRepos.filter(snooze => snooze.expiresAt > now);
+  const activeSnoozes = snoozedRepos.filter((snooze) => snooze.expiresAt > now);
 
   if (activeSnoozes.length === 0) {
     container.innerHTML = '<p class="empty-snoozes">No snoozed repositories</p>';
     return;
   }
 
-  container.innerHTML = activeSnoozes.map(snooze => `
+  container.innerHTML = activeSnoozes
+    .map(
+      (snooze) => `
     <div class="setting-row">
       <div class="setting-text">
         <h3>${escapeHtml(snooze.repo)}</h3>
@@ -23,13 +26,14 @@ export function renderSnoozedRepos(snoozedRepos) {
       <button type="button" class="button unsnooze-btn" data-repo="${escapeHtml(snooze.repo)}"
               aria-label="Unsnooze ${escapeHtml(snooze.repo)}">Unsnooze</button>
     </div>
-  `).join('');
+  `
+    )
+    .join('');
 
-  container.querySelectorAll('.unsnooze-btn').forEach(btn => {
+  findAll('.unsnooze-btn', container).forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const repo = e.target.dataset.repo;
-      unsnoozeRepo(repo);
+      unsnoozeRepo(btn.dataset.repo);
     });
   });
 }
@@ -54,13 +58,12 @@ function formatTimeRemaining(milliseconds) {
 export async function unsnoozeRepo(repo) {
   try {
     const { snoozedRepos } = await updateSyncItems(['snoozedRepos'], (stored) => ({
-      snoozedRepos: (stored.snoozedRepos || []).filter(snooze => snooze.repo !== repo)
+      snoozedRepos: (stored.snoozedRepos || []).filter((snooze) => snooze.repo !== repo),
     }));
 
     renderSnoozedRepos(snoozedRepos);
 
     notifications.info(`Unsnoozed ${repo}`);
-
   } catch (error) {
     console.error(`Error unsnoozing ${repo}:`, error);
     notifications.error(`Failed to unsnooze ${repo}`);

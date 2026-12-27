@@ -3,13 +3,10 @@ import {
   dismissReconnectNotice,
   getSyncItem,
   getWatchedRepos,
-  needsReconnectNotice
+  needsReconnectNotice,
 } from '../shared/storage-helpers.js';
 import { showError } from '../shared/error-handler.js';
-import {
-  showOfflineStatus,
-  setupOfflineListeners
-} from '../shared/offline-manager.js';
+import { showOfflineStatus, setupOfflineListeners } from '../shared/offline-manager.js';
 import { stateManager, useState, setState, subscribe } from '../shared/state-manager.js';
 import { ActivityListRenderer } from '../shared/dom-optimizer.js';
 import { OnboardingManager } from '../shared/onboarding.js';
@@ -17,7 +14,7 @@ import { OnboardingManager } from '../shared/onboarding.js';
 // Import controllers
 import {
   loadActivities as loadActivitiesController,
-  handleRefresh as handleRefreshController
+  handleRefresh as handleRefreshController,
 } from './controllers/activity-controller.js';
 import {
   clearArchive as clearArchiveController,
@@ -28,11 +25,11 @@ import {
   markAsReadWithAnimation,
   markRepoAsRead,
   handleMarkAllRead as handleMarkAllReadController,
-  handleCollapseAll as handleCollapseAllController
+  handleCollapseAll as handleCollapseAllController,
 } from './controllers/repository-controller.js';
 import {
   setupKeyboardNavigation as setupKeyboardNavigationController,
-  updateFilterButtonAria
+  updateFilterButtonAria,
 } from './controllers/keyboard-controller.js';
 import { closeMenu, isMenuOpen, setupMenu, updateMenu } from './controllers/menu-controller.js';
 import { toggleDarkMode, updateDarkModeLabel } from './controllers/theme-controller.js';
@@ -40,6 +37,7 @@ import { toggleDarkMode, updateDarkModeLabel } from './controllers/theme-control
 // Import views
 import { renderActivities as renderActivitiesView } from './views/activity-list-view.js';
 import { showOnboarding } from './views/onboarding-view.js';
+import { findAll, getInput } from '../shared/dom.js';
 
 // Onboarding manager
 const onboardingManager = new OnboardingManager();
@@ -73,9 +71,9 @@ async function initializePopup() {
         'mutedRepos',
         'snoozedRepos',
         'collapsedRepos',
-        'pinnedRepos'
+        'pinnedRepos',
       ];
-      const hasRelevantChanges = relevantKeys.some(key => currentState[key] !== previousState[key]);
+      const hasRelevantChanges = relevantKeys.some((key) => currentState[key] !== previousState[key]);
 
       if (hasRelevantChanges) {
         renderActivities();
@@ -130,20 +128,21 @@ function setupEventListeners() {
     chrome.tabs.create({ url: 'https://github.com/jonmartin721/devwatch-github#readme' });
   });
 
-  document.getElementById('searchInput').addEventListener('input', (e) => {
-    setState({ searchQuery: e.target.value.toLowerCase() });
+  const searchInput = getInput('searchInput');
+  searchInput.addEventListener('input', () => {
+    setState({ searchQuery: searchInput.value.toLowerCase() });
   });
 
-  document.querySelectorAll('.filter-btn').forEach(btn => {
+  findAll('.filter-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      findAll('.filter-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       setState({ currentFilter: btn.dataset.type });
     });
   });
 
   // Load the theme, and save the default the first time the popup opens
-  loadAndApplyThemes().catch(error => {
+  loadAndApplyThemes().catch((error) => {
     console.error('Failed to load theme preferences:', error);
   });
 }
@@ -174,7 +173,8 @@ function updateRepoCount() {
   const repoCountEl = document.getElementById('repoCount');
   if (repoCountEl) {
     const repoLabel = count === 0 ? 'No repos' : `${count} ${count === 1 ? 'repo' : 'repos'}`;
-    const fullLabel = count === 0 ? 'Not watching any repos' : `Watching ${count} ${count === 1 ? 'repo' : 'repos'}`;
+    const fullLabel =
+      count === 0 ? 'Not watching any repos' : `Watching ${count} ${count === 1 ? 'repo' : 'repos'}`;
 
     repoCountEl.textContent = repoLabel;
     repoCountEl.title = fullLabel;
@@ -185,7 +185,7 @@ function updateRepoCount() {
 // Wrapper for loadActivities to pass callbacks and update global state
 async function loadActivities(options = {}) {
   const watchedRepos = await getWatchedRepos();
-  watchedRepoNames = watchedRepos.map(repo => repo.fullName);
+  watchedRepoNames = watchedRepos.map((repo) => repo.fullName);
   updateRepoCount();
   await updateReconnectNotice();
 
@@ -206,23 +206,27 @@ async function updateReconnectNotice() {
 function renderActivities() {
   const { collapsedRepos, pinnedRepos, readItems, showArchive } = useState();
 
-  renderActivitiesView(activityRenderer, { collapsedRepos, pinnedRepos, watchedRepoNames }, {
-    markAsReadWithAnimation: (id, item) => markAsReadWithAnimation(id, item, () => renderActivities()),
-    clearArchive: () => clearArchive(),
-    toggleArchive: () => toggleArchive(),
-    toggleRepoCollapse: (repo) => toggleRepoCollapse(repo),
-    togglePinRepo: (repo) => togglePinRepo(repo),
-    snoozeRepo: (repo) => handleSnoozeRepo(repo),
-    markRepoAsRead: (repo) => markRepoAsRead(repo, () => renderActivities())
-  });
+  renderActivitiesView(
+    activityRenderer,
+    { collapsedRepos, pinnedRepos, watchedRepoNames },
+    {
+      markAsReadWithAnimation: (id, item) => markAsReadWithAnimation(id, item, () => renderActivities()),
+      clearArchive: () => clearArchive(),
+      toggleArchive: () => toggleArchive(),
+      toggleRepoCollapse: (repo) => toggleRepoCollapse(repo),
+      togglePinRepo: (repo) => togglePinRepo(repo),
+      snoozeRepo: (repo) => handleSnoozeRepo(repo),
+      markRepoAsRead: (repo) => markRepoAsRead(repo, () => renderActivities()),
+    }
+  );
 
   const visible = stateManager.getFilteredActivities();
-  const visibleRepos = [...new Set(visible.map(activity => activity.repo))];
+  const visibleRepos = [...new Set(visible.map((activity) => activity.repo))];
   updateMenu({
-    unreadCount: visible.filter(activity => !readItems.includes(activity.id)).length,
+    unreadCount: visible.filter((activity) => !readItems.includes(activity.id)).length,
     repoCount: visibleRepos.length,
-    allCollapsed: visibleRepos.every(repo => collapsedRepos.has(repo)),
-    showArchive
+    allCollapsed: visibleRepos.every((repo) => collapsedRepos.has(repo)),
+    showArchive,
   });
 
   updateFilterCounts();
@@ -232,7 +236,7 @@ function renderActivities() {
 function updateFilterCounts() {
   const counts = stateManager.getFilterCounts();
 
-  document.querySelectorAll('.filter-btn').forEach(btn => {
+  findAll('.filter-btn').forEach((btn) => {
     const countEl = btn.querySelector?.('.filter-count');
     if (countEl) countEl.textContent = String(counts[btn.dataset.type] ?? 0);
   });
@@ -241,7 +245,7 @@ function updateFilterCounts() {
 function toggleSearch() {
   const searchBox = document.getElementById('searchBox');
   const searchBtn = document.getElementById('searchBtn');
-  const searchInput = document.getElementById('searchInput');
+  const searchInput = getInput('searchInput');
 
   if (searchBox.classList.contains('hidden')) {
     searchBox.classList.remove('hidden');
@@ -263,7 +267,6 @@ function toggleArchive() {
   // Note: renderActivities() is called automatically by the state subscription
 }
 
-
 // Wrapper for toggleRepoCollapse
 async function toggleRepoCollapse(repo) {
   await toggleRepoCollapseController(repo, useState().collapsedRepos, () => renderActivities());
@@ -271,12 +274,7 @@ async function toggleRepoCollapse(repo) {
 
 // Wrapper for togglePinRepo
 async function togglePinRepo(repo) {
-  await togglePinRepoController(
-    repo,
-    useState().pinnedRepos,
-    null,
-    () => renderActivities()
-  );
+  await togglePinRepoController(repo, useState().pinnedRepos, null, () => renderActivities());
 }
 
 // Wrapper for snoozeRepo
@@ -287,8 +285,12 @@ async function snoozeRepo(repo) {
 // Wrapper for snoozeRepoWithAnimation
 async function handleSnoozeRepo(repo) {
   // Find the DOM elements for this repo
-  const repoHeader = document.querySelector(`.repo-group-header[data-repo="${repo}"]`);
-  const repoActivities = document.querySelector(`.repo-activities[data-repo="${repo}"]`);
+  const repoHeader = /** @type {HTMLElement} */ (
+    document.querySelector(`.repo-group-header[data-repo="${repo}"]`)
+  );
+  const repoActivities = /** @type {HTMLElement} */ (
+    document.querySelector(`.repo-activities[data-repo="${repo}"]`)
+  );
 
   if (repoHeader && repoActivities) {
     await snoozeRepoWithAnimationController(repo, repoHeader, repoActivities, () => loadActivities());
@@ -343,27 +345,6 @@ function setupOfflineHandlers() {
   );
 }
 
-// Export functions for testing
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    initializePopup,
-    loadActivities,
-    renderActivities,
-    toggleRepoCollapse,
-    togglePinRepo,
-    snoozeRepo,
-    handleSnoozeRepo,
-    toggleDarkMode,
-    updateDarkModeLabel,
-    showError,
-    handleMarkAllRead,
-    handleCollapseAll,
-    clearArchive,
-    toggleSearch,
-    toggleArchive
-  };
-}
-
 // ES6 exports for tests
 export {
   initializePopup,
@@ -380,5 +361,5 @@ export {
   handleCollapseAll,
   clearArchive,
   toggleSearch,
-  toggleArchive
+  toggleArchive,
 };

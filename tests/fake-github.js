@@ -10,10 +10,10 @@ export function createResponse({ status = 200, body = [], headers = {} } = {}) {
     ok: status >= 200 && status < 300,
     status,
     statusText: '',
-    headers: { get: name => lowerCaseHeaders[name.toLowerCase()] ?? null },
+    headers: { get: (name) => lowerCaseHeaders[name.toLowerCase()] ?? null },
     json: async () => JSON.parse(JSON.stringify(body)),
     text: async () => JSON.stringify(body),
-    clone: () => response
+    clone: () => response,
   };
   return response;
 }
@@ -44,20 +44,20 @@ function createItem(number, createdAt) {
     number,
     title: `Item ${number}`,
     user: { login: 'octocat', avatar_url: '' },
-    created_at: createdAt
+    created_at: createdAt,
   };
 }
 
 export const createIssue = (repo, number, createdAt, extra = {}) => ({
   ...createItem(number, createdAt),
   html_url: `https://github.com/${repo}/issues/${number}`,
-  ...extra
+  ...extra,
 });
 
 export const createPullRequest = (repo, number, createdAt, extra = {}) => ({
   ...createItem(number, createdAt),
   html_url: `https://github.com/${repo}/pull/${number}`,
-  ...extra
+  ...extra,
 });
 
 export const createRelease = (repo, id, publishedAt, extra = {}) => ({
@@ -68,5 +68,5 @@ export const createRelease = (repo, id, publishedAt, extra = {}) => ({
   html_url: `https://github.com/${repo}/releases/tag/v${id}`,
   created_at: publishedAt,
   published_at: publishedAt,
-  ...extra
+  ...extra,
 });

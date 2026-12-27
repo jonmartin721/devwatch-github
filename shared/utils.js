@@ -29,7 +29,7 @@ function updateThemeCache(updates) {
 
   let cachedPreferences = {
     theme: DEFAULT_THEME,
-    colorTheme: DEFAULT_COLOR_THEME
+    colorTheme: DEFAULT_COLOR_THEME,
   };
 
   try {
@@ -39,7 +39,7 @@ function updateThemeCache(updates) {
       if (parsedValue && typeof parsedValue === 'object') {
         cachedPreferences = {
           ...cachedPreferences,
-          ...parsedValue
+          ...parsedValue,
         };
       }
     }
@@ -48,10 +48,13 @@ function updateThemeCache(updates) {
   }
 
   try {
-    localStorage.setItem(THEME_CACHE_KEY, JSON.stringify({
-      ...cachedPreferences,
-      ...updates
-    }));
+    localStorage.setItem(
+      THEME_CACHE_KEY,
+      JSON.stringify({
+        ...cachedPreferences,
+        ...updates,
+      })
+    );
   } catch {
     // Ignore localStorage write failures. Live theme application still succeeds.
   }
@@ -93,21 +96,17 @@ export function applyColorTheme(colorTheme) {
 /**
  * Format a date string into a human-readable relative time
  * @param {string} dateString - ISO date string
- * @param {Object} options - Formatting options
- * @param {boolean} options.compact - Use compact format (e.g., "5m ago" vs "5 minutes ago")
- * @param {boolean} options.verbose - Use verbose format (e.g., "today", "yesterday")
- * @param {boolean} options.includeMinutes - Include minutes in output
+ * @param {Object} [options] - Formatting options
+ * @param {boolean} [options.verbose] - Use verbose format (e.g., "today", "yesterday")
+ * @param {boolean} [options.includeMinutes] - Include minutes in output
  * @returns {string} Formatted date
  */
 export function formatDate(dateString, options = {}) {
-  const {
-    verbose = false,
-    includeMinutes = true
-  } = options;
+  const { verbose = false, includeMinutes = true } = options;
 
   const date = new Date(dateString);
   const now = new Date();
-  const diffMs = Math.abs(now - date);
+  const diffMs = Math.abs(now.getTime() - date.getTime());
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
@@ -142,5 +141,3 @@ export function formatDate(dateString, options = {}) {
 export function formatDateVerbose(dateString) {
   return formatDate(dateString, { verbose: true });
 }
-
-

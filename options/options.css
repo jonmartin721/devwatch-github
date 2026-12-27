@@ -260,8 +260,8 @@ h2 {
 }
 
 /* ---- Text fields ---- */
-input[type="text"],
-input[type="number"] {
+input[type='text'],
+input[type='number'] {
   height: 40px;
   padding: 0 14px;
   border: 0;
@@ -269,7 +269,7 @@ input[type="number"] {
   background: var(--secondary);
 }
 
-input[type="text"] {
+input[type='text'] {
   width: 100%;
 }
 
@@ -278,7 +278,7 @@ input::placeholder {
   opacity: 1;
 }
 
-input[type="checkbox"] {
+input[type='checkbox'] {
   accent-color: var(--accent-color);
 }
 
@@ -571,7 +571,7 @@ input[type="checkbox"] {
 }
 
 .switch-track::before {
-  content: "";
+  content: '';
   display: block;
   width: 18px;
   height: 18px;
@@ -782,7 +782,7 @@ input[type="checkbox"] {
 
 .theme-preview-block::before,
 .theme-preview-block::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 9px;
 }
@@ -856,7 +856,7 @@ input[type="checkbox"] {
 }
 
 .setup-steps > li::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 1px;
   left: 0;
@@ -867,7 +867,7 @@ input[type="checkbox"] {
 }
 
 .setup-steps > li:not(:last-child)::after {
-  content: "";
+  content: '';
   position: absolute;
   top: 23px;
   bottom: -1px;
@@ -1001,7 +1001,7 @@ input[type="checkbox"] {
 }
 
 .changelog-content li::before {
-  content: "";
+  content: '';
   position: absolute;
   top: 0.6em;
   left: 2px;
@@ -1167,11 +1167,15 @@ input[type="checkbox"] {
   overflow: hidden;
   border-radius: 11px;
   background: var(--popover);
-  box-shadow: 0 0 0 1px var(--border), 0 12px 32px rgba(0, 0, 0, 0.28);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 12px 32px rgba(0, 0, 0, 0.28);
   font-size: 14px;
   opacity: 0;
   transform: translateY(8px);
-  transition: opacity 180ms, transform 180ms;
+  transition:
+    opacity 180ms,
+    transform 180ms;
   pointer-events: auto;
 }
 

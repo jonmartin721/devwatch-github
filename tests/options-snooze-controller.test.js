@@ -21,10 +21,8 @@ describe('Snooze Controller', () => {
   });
 
   test('renderSnoozedRepos displays active snoozes', () => {
-    const futureTime = Date.now() + (2 * 60 * 60 * 1000);
-    const snoozedRepos = [
-      { repo: 'owner/repo', expiresAt: futureTime }
-    ];
+    const futureTime = Date.now() + 2 * 60 * 60 * 1000;
+    const snoozedRepos = [{ repo: 'owner/repo', expiresAt: futureTime }];
 
     renderSnoozedRepos(snoozedRepos);
 
@@ -33,10 +31,8 @@ describe('Snooze Controller', () => {
   });
 
   test('renderSnoozedRepos filters expired snoozes', () => {
-    const pastTime = Date.now() - (1 * 60 * 60 * 1000);
-    const snoozedRepos = [
-      { repo: 'owner/expired', expiresAt: pastTime }
-    ];
+    const pastTime = Date.now() - 1 * 60 * 60 * 1000;
+    const snoozedRepos = [{ repo: 'owner/expired', expiresAt: pastTime }];
 
     renderSnoozedRepos(snoozedRepos);
 
@@ -45,7 +41,10 @@ describe('Snooze Controller', () => {
   });
 
   test('unsnoozeRepo ends one snooze and keeps the others exactly', async () => {
-    const snoozedRepos = ['octo/one', 'octo/two', 'octo/three'].map((repo, index) => ({ repo, expiresAt: Date.now() + 3600000 + index }));
+    const snoozedRepos = ['octo/one', 'octo/two', 'octo/three'].map((repo, index) => ({
+      repo,
+      expiresAt: Date.now() + 3600000 + index,
+    }));
     const storage = useFakeStorage({ sync: { snoozedRepos } });
     await unsnoozeRepo('octo/two');
 
@@ -59,7 +58,9 @@ describe('Snooze Controller', () => {
     allowUnexpectedConsole('error');
     const snoozedRepos = [{ repo: 'octo/one', expiresAt: Date.now() + 3600000 }];
     const storage = useFakeStorage({ sync: { snoozedRepos } });
-    storage.sync.onSet = () => { throw new Error('disk error'); };
+    storage.sync.onSet = () => {
+      throw new Error('disk error');
+    };
     await unsnoozeRepo('octo/one');
 
     expect(storage.sync.read()).toEqual({ snoozedRepos });

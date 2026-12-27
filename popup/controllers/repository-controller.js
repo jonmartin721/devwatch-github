@@ -6,7 +6,7 @@ import {
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
   markActivityAsUnread,
-  setListedRepos
+  setListedRepos,
 } from '../../shared/feed-mutations.js';
 
 /**
@@ -26,7 +26,7 @@ async function setReposCollapsed(repos, isCollapsed) {
   setState({ collapsedRepos: new Set(collapsedRepos) });
 
   await updateLocalItems(['collapsedRepos'], (stored) => ({
-    collapsedRepos: setListedRepos(stored.collapsedRepos, repos, isCollapsed)
+    collapsedRepos: setListedRepos(stored.collapsedRepos, repos, isCollapsed),
   }));
 }
 
@@ -52,7 +52,7 @@ export async function togglePinRepo(repo, pinnedRepos, setPinnedReposCallback, r
   try {
     const isPinned = !pinnedRepos.includes(repo);
     const updated = await updateSyncItems(['pinnedRepos'], (stored) => ({
-      pinnedRepos: setListedRepos(stored.pinnedRepos, [repo], isPinned)
+      pinnedRepos: setListedRepos(stored.pinnedRepos, [repo], isPinned),
     }));
     setState(updated);
     setPinnedReposCallback?.(updated.pinnedRepos);
@@ -83,7 +83,12 @@ export async function snoozeRepo(repo, loadActivitiesCallback) {
  * @param {HTMLElement} repoActivitiesElement - The repository activities DOM element
  * @param {Function} loadActivitiesCallback - Callback to reload activities after animation
  */
-export function snoozeRepoWithAnimation(repo, repoHeaderElement, repoActivitiesElement, loadActivitiesCallback) {
+export function snoozeRepoWithAnimation(
+  repo,
+  repoHeaderElement,
+  repoActivitiesElement,
+  loadActivitiesCallback
+) {
   // Add removing animation class to both elements
   repoHeaderElement.classList.add('removing');
   repoActivitiesElement.classList.add('removing');
@@ -113,7 +118,7 @@ export async function toggleReadState(id, renderActivitiesCallback) {
     await changeSavedFeed({ action, id });
     const { readItems } = useState();
     setState({
-      readItems: isRead ? markActivityAsUnread(readItems, id) : markActivitiesAsRead(readItems, [id])
+      readItems: isRead ? markActivityAsUnread(readItems, id) : markActivitiesAsRead(readItems, [id]),
     });
     renderActivitiesCallback();
   } catch (error) {
@@ -181,8 +186,8 @@ export async function handleMarkAllRead(renderActivitiesCallback) {
  * @param {Function} renderActivitiesCallback - Callback to re-render activities
  */
 export async function handleCollapseAll(collapsedRepos, renderActivitiesCallback) {
-  const visibleRepos = [...new Set(stateManager.getFilteredActivities().map(activity => activity.repo))];
-  const allCollapsed = visibleRepos.every(repo => collapsedRepos.has(repo));
+  const visibleRepos = [...new Set(stateManager.getFilteredActivities().map((activity) => activity.repo))];
+  const allCollapsed = visibleRepos.every((repo) => collapsedRepos.has(repo));
 
   await setReposCollapsed(visibleRepos, !allCollapsed);
   renderActivitiesCallback?.();

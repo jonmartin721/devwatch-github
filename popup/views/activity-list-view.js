@@ -9,7 +9,7 @@ const EMPTY_FEED_MESSAGES = {
   all: 'No new activity',
   pr: 'No new pull requests',
   issue: 'No new issues',
-  release: 'No new releases'
+  release: 'No new releases',
 };
 
 function getArchiveBar(archivedCount) {
@@ -49,7 +49,11 @@ function getEmptyState(state, hasWatchedRepos) {
  * @param {Array} view.watchedRepoNames - Watched repository names in list order
  * @param {Object} actions - Callbacks for the feed's controls
  */
-export function renderActivities(activityRenderer, { collapsedRepos, pinnedRepos, watchedRepoNames }, actions) {
+export function renderActivities(
+  activityRenderer,
+  { collapsedRepos, pinnedRepos, watchedRepoNames },
+  actions
+) {
   const list = document.getElementById('activityList');
   const state = useState();
   const filtered = stateManager.getFilteredActivities();
@@ -77,7 +81,7 @@ export function renderActivities(activityRenderer, { collapsedRepos, pinnedRepos
     collapsedRepos,
     pinnedRepos,
     readItems: state.readItems,
-    watchedRepoNames
+    watchedRepoNames,
   });
 
   list.querySelector('.archive-bar')?.remove();
@@ -88,6 +92,9 @@ export function renderActivities(activityRenderer, { collapsedRepos, pinnedRepos
   attachEventListeners(list, actions);
 }
 
+// The listeners of the last render, by list
+const listListeners = new WeakMap();
+
 /**
  * Attaches event listeners to the activity list using event delegation.
  * Listeners from the previous render are replaced, so they never double up.
@@ -95,9 +102,10 @@ export function renderActivities(activityRenderer, { collapsedRepos, pinnedRepos
  * @param {Object} actions - Callbacks for the feed's controls
  */
 function attachEventListeners(list, actions) {
-  const existingListener = list._delegationListener;
-  if (existingListener) {
-    list.removeEventListener('click', existingListener);
+  const existing = listListeners.get(list);
+  if (existing) {
+    list.removeEventListener('click', existing.click);
+    list.removeEventListener('keydown', existing.keydown);
   }
 
   // Create unified event delegation handler
@@ -182,35 +190,22 @@ function attachEventListeners(list, actions) {
     }
   };
 
-  // Add the delegation listener to the list container
-  list.addEventListener('click', delegationHandler);
-
-  // Store reference to prevent duplicate listeners
-  list._delegationListener = delegationHandler;
-
   // Add keyboard support for activity items (role="button")
   const keydownHandler = (e) => {
-    if (e.target.classList.contains('activity-item') &&
-        (e.key === 'Enter' || e.key === ' ')) {
+    if (e.target.classList.contains('activity-item') && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
       openActivity(e.target);
     }
   };
 
-  // Remove existing keyboard listener if present
-  const existingKeydownListener = list._keydownListener;
-  if (existingKeydownListener) {
-    list.removeEventListener('keydown', existingKeydownListener);
-  }
-
-  // Add keyboard event delegation
+  list.addEventListener('click', delegationHandler);
   list.addEventListener('keydown', keydownHandler);
-  list._keydownListener = keydownHandler;
+  listListeners.set(list, { click: delegationHandler, keydown: keydownHandler });
 }
 
 function openActivity(activityItem) {
   // safelyOpenUrl rejects javascript: and data: URLs
-  safelyOpenUrl(activityItem.dataset.url).then(opened => {
+  safelyOpenUrl(activityItem.dataset.url).then((opened) => {
     if (!opened) {
       showError('errorMessage', new Error('Invalid URL detected'), null, { action: 'open link' }, 3000);
     }

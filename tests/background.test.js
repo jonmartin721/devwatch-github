@@ -1,12 +1,7 @@
 import { jest, describe, test, beforeEach, expect } from '@jest/globals';
 
 // Checks and feed changes are in background-check.test.js
-import {
-  setupAlarm,
-  handleRuntimeMessage,
-  showNotifications,
-  cleanExpiredSnoozes
-} from '../background.js';
+import { setupAlarm, handleRuntimeMessage, showNotifications, cleanExpiredSnoozes } from '../background.js';
 import { useFakeStorage } from './fake-storage.js';
 
 describe('Background Service Worker', () => {
@@ -25,7 +20,7 @@ describe('Background Service Worker', () => {
       const result = handleRuntimeMessage(null, {}, sendResponse);
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
-        error: 'Invalid request'
+        error: 'Invalid request',
       });
       expect(result).toBe(false);
     });
@@ -53,7 +48,7 @@ describe('Background Service Worker', () => {
 
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
-        error: 'Invalid interval parameter'
+        error: 'Invalid interval parameter',
       });
       expect(result).toBe(false);
     });
@@ -67,7 +62,7 @@ describe('Background Service Worker', () => {
       await Promise.resolve();
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
-        error: 'Unknown action'
+        error: 'Unknown action',
       });
     });
 
@@ -78,10 +73,10 @@ describe('Background Service Worker', () => {
       const result = handleRuntimeMessage({ action: 'markAsRead' }, {}, sendResponse);
 
       expect(result).toBe(true);
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
       expect(sendResponse).toHaveBeenCalledWith({
         success: false,
-        error: 'Missing id parameter'
+        error: 'Missing id parameter',
       });
     });
   });
@@ -93,29 +88,29 @@ describe('Background Service Worker', () => {
         type: 'pr',
         repo: 'facebook/react',
         title: 'Add feature',
-        url: 'https://github.com/facebook/react/pull/1'
+        url: 'https://github.com/facebook/react/pull/1',
       },
       {
         id: 'pr-repo1-2',
         type: 'pr',
         repo: 'facebook/react',
         title: 'Fix bug',
-        url: 'https://github.com/facebook/react/pull/2'
+        url: 'https://github.com/facebook/react/pull/2',
       },
       {
         id: 'issue-repo1-1',
         type: 'issue',
         repo: 'facebook/react',
         title: 'Bug report',
-        url: 'https://github.com/facebook/react/issues/3'
+        url: 'https://github.com/facebook/react/issues/3',
       },
       {
         id: 'release-repo2-1',
         type: 'release',
         repo: 'vuejs/vue',
         title: 'v3.0.0',
-        url: 'https://github.com/vuejs/vue/releases/tag/v3.0.0'
-      }
+        url: 'https://github.com/vuejs/vue/releases/tag/v3.0.0',
+      },
     ];
 
     test('groups activities by repository', () => {
@@ -136,7 +131,7 @@ describe('Background Service Worker', () => {
           title: 'facebook/react',
           message: '2 new prs, 1 new issue',
           iconUrl: 'icons/icon128.png',
-          priority: 1
+          priority: 1,
         })
       );
 
@@ -148,7 +143,7 @@ describe('Background Service Worker', () => {
           title: 'vuejs/vue',
           message: '1 new release',
           iconUrl: 'icons/icon128.png',
-          priority: 1
+          priority: 1,
         })
       );
     });
@@ -166,7 +161,7 @@ describe('Background Service Worker', () => {
         'https://github.com/facebook/react/issues/3',
         expect.objectContaining({
           title: 'facebook/react',
-          message: '1 new issue'
+          message: '1 new issue',
         })
       );
     });
@@ -182,7 +177,7 @@ describe('Background Service Worker', () => {
         'https://github.com/facebook/react/pull/1',
         expect.objectContaining({
           title: 'facebook/react',
-          message: '2 new prs'
+          message: '2 new prs',
         })
       );
     });
@@ -196,7 +191,7 @@ describe('Background Service Worker', () => {
       expect(chrome.notifications.create).toHaveBeenCalledWith(
         'https://github.com/facebook/react/pull/1',
         expect.objectContaining({
-          title: 'facebook/react'
+          title: 'facebook/react',
         })
       );
     });
@@ -234,14 +229,14 @@ describe('Background Service Worker', () => {
           id: 'pr-1',
           type: 'pr',
           repo: 'test/repo',
-          url: 'https://github.com/test/repo/pull/1'
+          url: 'https://github.com/test/repo/pull/1',
         },
         {
           id: 'pr-2',
           type: 'pr',
           repo: 'test/repo',
-          url: 'https://github.com/test/repo/pull/2'
-        }
+          url: 'https://github.com/test/repo/pull/2',
+        },
       ];
 
       showNotifications(activities);
@@ -260,7 +255,7 @@ describe('Background Service Worker', () => {
       expect(chrome.notifications.create).toHaveBeenCalledWith(
         expect.any(String),
         expect.objectContaining({
-          message: '1 new pr' // Singular, not plural
+          message: '1 new pr', // Singular, not plural
         })
       );
     });
@@ -271,15 +266,15 @@ describe('Background Service Worker', () => {
       const now = Date.now();
       const expiredSnooze1 = {
         repo: 'old/repo1',
-        expiresAt: now - 1000 // Expired 1 second ago
+        expiresAt: now - 1000, // Expired 1 second ago
       };
       const expiredSnooze2 = {
         repo: 'old/repo2',
-        expiresAt: now - 60000 // Expired 1 minute ago
+        expiresAt: now - 60000, // Expired 1 minute ago
       };
       const activeSnooze = {
         repo: 'active/repo',
-        expiresAt: now + 3600000 // Expires in 1 hour
+        expiresAt: now + 3600000, // Expires in 1 hour
       };
 
       const snoozedRepos = [expiredSnooze1, expiredSnooze2, activeSnooze];
@@ -296,7 +291,7 @@ describe('Background Service Worker', () => {
       const now = Date.now();
       const activeSnoozes = [
         { repo: 'repo1', expiresAt: now + 3600000 },
-        { repo: 'repo2', expiresAt: now + 7200000 }
+        { repo: 'repo2', expiresAt: now + 7200000 },
       ];
 
       const result = await cleanExpiredSnoozes(activeSnoozes);
@@ -309,7 +304,7 @@ describe('Background Service Worker', () => {
       const now = Date.now();
       const expiredSnoozes = [
         { repo: 'repo1', expiresAt: now - 1000 },
-        { repo: 'repo2', expiresAt: now - 2000 }
+        { repo: 'repo2', expiresAt: now - 2000 },
       ];
       storage = useFakeStorage({ sync: { snoozedRepos: expiredSnoozes } });
 
@@ -330,7 +325,7 @@ describe('Background Service Worker', () => {
       const now = Date.now();
       const exactlyExpired = {
         repo: 'boundary/repo',
-        expiresAt: now // Exactly at boundary
+        expiresAt: now, // Exactly at boundary
       };
       storage = useFakeStorage({ sync: { snoozedRepos: [exactlyExpired] } });
 
@@ -347,7 +342,9 @@ describe('Background Service Worker', () => {
       const activeSnooze = { repo: 'active/repo', expiresAt: now + 3600000 };
       const expiredSnooze = { repo: 'expired/repo', expiresAt: now - 1000 };
 
-      storage.sync.onSet = () => { throw new Error('Storage quota exceeded'); };
+      storage.sync.onSet = () => {
+        throw new Error('Storage quota exceeded');
+      };
 
       const result = await cleanExpiredSnoozes([expiredSnooze, activeSnooze]);
 
@@ -362,13 +359,13 @@ describe('Background Service Worker', () => {
         { repo: 'expired1', expiresAt: now - 1000 },
         { repo: 'active2', expiresAt: now + 2000 },
         { repo: 'expired2', expiresAt: now - 2000 },
-        { repo: 'active3', expiresAt: now + 3000 }
+        { repo: 'active3', expiresAt: now + 3000 },
       ];
 
       const result = await cleanExpiredSnoozes(snoozes);
 
       expect(result).toHaveLength(3);
-      expect(result.map(s => s.repo)).toEqual(['active1', 'active2', 'active3']);
+      expect(result.map((s) => s.repo)).toEqual(['active1', 'active2', 'active3']);
     });
   });
 

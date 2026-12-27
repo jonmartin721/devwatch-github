@@ -5,7 +5,7 @@ describe('getRepoColorClass', () => {
   const watched = Array.from({ length: REPO_COLOR_COUNT + 1 }, (_, index) => `owner/repo-${index}`);
 
   test('gives the first watched repositories different colors, then starts over', () => {
-    const colors = watched.map(repo => getRepoColorClass(repo, watched));
+    const colors = watched.map((repo) => getRepoColorClass(repo, watched));
 
     expect(new Set(colors.slice(0, REPO_COLOR_COUNT)).size).toBe(REPO_COLOR_COUNT);
     expect(colors[REPO_COLOR_COUNT]).toBe(colors[0]);
@@ -29,7 +29,7 @@ describe('getRepoDisplayParts', () => {
     ['owner/.github', { owner: 'owner', name: '.github', initial: 'G' }],
     ['react', { owner: '', name: 'react', initial: 'R' }],
     ['owner/---', { owner: 'owner', name: '---', initial: '?' }],
-    [undefined, { owner: '', name: '', initial: '?' }]
+    [undefined, { owner: '', name: '', initial: '?' }],
   ])('splits %s', (repo, expected) => {
     expect(getRepoDisplayParts(repo)).toEqual(expected);
   });

@@ -13,7 +13,7 @@ const toastInstance = {
   success: jest.fn(),
   error: jest.fn(),
   warning: jest.fn(),
-  show: jest.fn()
+  show: jest.fn(),
 };
 const mockSetupThemeListener = jest.fn();
 const mockApplyStoredConnection = jest.fn();
@@ -34,7 +34,7 @@ const mockRenderRepoList = jest.fn();
 jest.unstable_mockModule('../shared/utils.js', () => ({
   applyTheme: mockApplyTheme,
   applyColorTheme: mockApplyColorTheme,
-  formatDateVerbose: jest.fn((value) => value)
+  formatDateVerbose: jest.fn((value) => value),
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
@@ -49,23 +49,23 @@ jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
   updateLocalItems: jest.fn(),
   updateSettings: jest.fn(),
   updateSyncItems: jest.fn(),
-  withStorageLock: jest.fn()
+  withStorageLock: jest.fn(),
 }));
 
 jest.unstable_mockModule('../shared/repo-service.js', () => ({
-  normalizeWatchedRepos: jest.fn(repos => repos),
+  normalizeWatchedRepos: jest.fn((repos) => repos),
   resolveWatchedRepoInput: jest.fn(),
-  validateWatchedRepo: jest.fn()
+  validateWatchedRepo: jest.fn(),
 }));
 
 jest.unstable_mockModule('../shared/ui/notification-manager.js', () => ({
   NotificationManager: {
-    getInstance: () => toastInstance
-  }
+    getInstance: () => toastInstance,
+  },
 }));
 
 jest.unstable_mockModule('../options/controllers/theme-controller.js', () => ({
-  setupThemeListener: mockSetupThemeListener
+  setupThemeListener: mockSetupThemeListener,
 }));
 
 jest.unstable_mockModule('../options/controllers/token-controller.js', () => ({
@@ -74,12 +74,12 @@ jest.unstable_mockModule('../options/controllers/token-controller.js', () => ({
   clearToken: mockClearToken,
   connectGitHub: mockConnectGitHub,
   isSigningIn: jest.fn(() => false),
-  updatePrivateReposHelp: jest.fn()
+  updatePrivateReposHelp: jest.fn(),
 }));
 
 jest.unstable_mockModule('../options/controllers/repository-controller.js', () => ({
   toggleMuteRepo: mockToggleMuteRepo,
-  togglePinRepo: mockTogglePinRepo
+  togglePinRepo: mockTogglePinRepo,
 }));
 
 jest.unstable_mockModule('../options/controllers/import-controller.js', () => ({
@@ -87,28 +87,24 @@ jest.unstable_mockModule('../options/controllers/import-controller.js', () => ({
   closeImportModal: mockCloseImportModal,
   filterImportRepos: mockFilterImportRepos,
   importSelectedRepos: mockImportSelectedRepos,
-  updateSelectedCount: mockUpdateSelectedCount
+  updateSelectedCount: mockUpdateSelectedCount,
 }));
 
 jest.unstable_mockModule('../options/controllers/export-import-controller.js', () => ({
   exportSettings: mockExportSettings,
-  handleImportFile: mockHandleImportFile
+  handleImportFile: mockHandleImportFile,
 }));
 
 jest.unstable_mockModule('../options/controllers/snooze-controller.js', () => ({
-  renderSnoozedRepos: mockRenderSnoozedRepos
+  renderSnoozedRepos: mockRenderSnoozedRepos,
 }));
 
 jest.unstable_mockModule('../options/views/repository-list-view.js', () => ({
-  renderRepoList: mockRenderRepoList
+  renderRepoList: mockRenderRepoList,
 }));
 
-const {
-  loadSettings,
-  setupEventListeners,
-  setupTabNavigation,
-  state
-} = await import('../options/options.js');
+const { loadSettings, setupEventListeners, setupTabNavigation, state } =
+  await import('../options/options.js');
 
 const optionsStyles = readFileSync(new URL('../options/options.css', import.meta.url), 'utf8');
 
@@ -233,7 +229,7 @@ beforeEach(() => {
     currentPage: 1,
     reposPerPage: 10,
     searchQuery: '',
-    hidePinnedRepos: false
+    hidePinnedRepos: false,
   });
 
   mockGetSettings.mockResolvedValue({
@@ -249,7 +245,7 @@ beforeEach(() => {
     colorTheme: 'graphite',
     itemExpiryHours: 24,
     markReadOnSnooze: false,
-    allowUnlimitedRepos: false
+    allowUnlimitedRepos: false,
   });
   mockGetAuthSession.mockResolvedValue(null);
   mockGetAccessToken.mockResolvedValue('token');
@@ -260,13 +256,13 @@ beforeEach(() => {
   chrome.storage.sync.get = jest.fn().mockResolvedValue({ snoozedRepos: [] });
   chrome.storage.onChanged = {
     addListener: jest.fn(),
-    removeListener: jest.fn()
+    removeListener: jest.fn(),
   };
   fetch.mockImplementation(async (url) => {
     if (url === 'CHANGELOG.md') {
       return {
         ok: true,
-        text: async () => '# Changelog\n\n- Added tests'
+        text: async () => '# Changelog\n\n- Added tests',
       };
     }
 
@@ -278,15 +274,15 @@ beforeEach(() => {
           name: 'v1.2.3',
           body: '## Highlights\n- Added tests',
           published_at: '2026-04-20T00:00:00Z',
-          html_url: 'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3'
-        })
+          html_url: 'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3',
+        }),
       };
     }
 
     return {
       ok: true,
       json: async () => ({}),
-      text: async () => ''
+      text: async () => '',
     };
   });
 });
@@ -306,13 +302,16 @@ describe('options interactions', () => {
   });
 
   test.each([
-    ['https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3', 'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3'],
+    [
+      'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3',
+      'https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.3',
+    ],
     ['javascript:alert(1)', 'https://github.com/jonmartin721/devwatch-github/releases'],
-    ['https://github.com.example.com/', 'https://github.com/jonmartin721/devwatch-github/releases']
+    ['https://github.com.example.com/', 'https://github.com/jonmartin721/devwatch-github/releases'],
   ])('release notes given the link %s open %s', async (htmlUrl, expectedUrl) => {
     fetch.mockImplementation(async () => ({
       ok: true,
-      json: async () => ({ tag_name: 'v1.2.3', body: '- Added tests', html_url: htmlUrl })
+      json: async () => ({ tag_name: 'v1.2.3', body: '- Added tests', html_url: htmlUrl }),
     }));
 
     await fireOptionsLoad();
@@ -327,7 +326,9 @@ describe('options interactions', () => {
     mockGetAuthSession.mockResolvedValue({ accessToken: 'token', username: 'octocat', scopes: ['repo'] });
 
     const changes = { githubAuthSession: { newValue: { iv: 'aXY=', data: 'ZGF0YQ==' } } };
-    await Promise.all(chrome.storage.onChanged.addListener.mock.calls.map(([listener]) => listener(changes, 'local')));
+    await Promise.all(
+      chrome.storage.onChanged.addListener.mock.calls.map(([listener]) => listener(changes, 'local'))
+    );
 
     expect(document.getElementById('sidebarAuthAccount').textContent).toBe('@octocat');
   });
@@ -350,7 +351,9 @@ describe('options interactions', () => {
     setupTabNavigation();
 
     expect(localStorage.getItem('activeTab')).toBe('repositories');
-    expect(document.querySelector('.tab-button[data-tab="repositories"]').classList.contains('active')).toBe(true);
+    expect(document.querySelector('.tab-button[data-tab="repositories"]').classList.contains('active')).toBe(
+      true
+    );
     expect(document.querySelector('.tab-panel[data-tab="repositories"]').hidden).toBe(false);
     expect(document.querySelector('.tab-panel[data-tab="setup"]').hidden).toBe(true);
   });
@@ -362,7 +365,9 @@ describe('options interactions', () => {
     preferencesLink.click();
 
     expect(localStorage.getItem('activeTab')).toBe('preferences');
-    expect(document.querySelector('.tab-button[data-tab="preferences"]').classList.contains('active')).toBe(true);
+    expect(document.querySelector('.tab-button[data-tab="preferences"]').classList.contains('active')).toBe(
+      true
+    );
     expect(document.querySelector('.tab-panel[data-tab="preferences"]').hidden).toBe(false);
   });
 
@@ -411,12 +416,12 @@ describe('options interactions', () => {
       username: 'octocat',
       authType: 'oauth_device',
       scopes: ['repo', 'read:user'],
-      grantedAt: '2026-04-21T14:20:00.000Z'
+      grantedAt: '2026-04-21T14:20:00.000Z',
     });
     mockGetLocalItem.mockResolvedValue({
       remaining: 1234,
       limit: 5000,
-      reset: Date.UTC(2026, 3, 21, 20, 0, 0)
+      reset: Date.UTC(2026, 3, 21, 20, 0, 0),
     });
 
     await loadSettings();
@@ -439,7 +444,7 @@ describe('options interactions', () => {
   test.each([
     [{ accessToken: 'token', scopes: ['repo', 'read:user'] }, 'Private repositories included'],
     [{ accessToken: 'token', scopes: ['read:user'] }, 'Public repositories only'],
-    [null, '']
+    [null, ''],
   ])('sidebar shows the repository access of %j', async (session, message) => {
     mockGetAuthSession.mockResolvedValue(session);
 
@@ -479,21 +484,22 @@ describe('options interactions', () => {
                 name: 'react',
                 description: 'A JavaScript library for building user interfaces',
                 language: 'JavaScript',
-                stargazers_count: 200000
-              }
-            ]
-          })
+                stargazers_count: 200000,
+              },
+            ],
+          }),
         };
       }
 
       return {
         ok: true,
         json: async () => ({}),
-        text: async () => ''
+        text: async () => '',
       };
     });
 
-    const searchCalls = () => fetch.mock.calls.filter(([url]) => String(url).includes('/search/repositories'));
+    const searchCalls = () =>
+      fetch.mock.calls.filter(([url]) => String(url).includes('/search/repositories'));
 
     await loadSettings();
     expect(searchCalls()).toHaveLength(0);

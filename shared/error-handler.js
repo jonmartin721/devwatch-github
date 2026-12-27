@@ -16,7 +16,7 @@ const ERROR_TYPES = {
   PERMISSION: 'permission',
   STORAGE: 'storage',
   VALIDATION: 'validation',
-  UNKNOWN: 'unknown'
+  UNKNOWN: 'unknown',
 };
 
 /**
@@ -26,43 +26,44 @@ const ERROR_MESSAGES = {
   [ERROR_TYPES.NETWORK]: {
     title: 'Network Error',
     message: 'Unable to connect to GitHub. Please check your internet connection and try again.',
-    action: 'Try Again'
+    action: 'Try Again',
   },
   [ERROR_TYPES.AUTHENTICATION]: {
     title: 'GitHub Sign-In Needed',
-    message: 'Your GitHub sign-in expired or was revoked. Reconnect GitHub in settings to keep monitoring repositories.',
-    action: 'Open Settings'
+    message:
+      'Your GitHub sign-in expired or was revoked. Reconnect GitHub in settings to keep monitoring repositories.',
+    action: 'Open Settings',
   },
   [ERROR_TYPES.RATE_LIMIT]: {
     title: 'Rate Limit Exceeded',
     message: 'GitHub API rate limit exceeded. Please wait a few minutes before trying again.',
-    action: 'Try Again Later'
+    action: 'Try Again Later',
   },
   [ERROR_TYPES.NOT_FOUND]: {
     title: 'Not Found',
     message: 'The requested repository or resource could not be found on GitHub.',
-    action: 'Check Repository Name'
+    action: 'Check Repository Name',
   },
   [ERROR_TYPES.PERMISSION]: {
     title: 'Permission Error',
-    message: 'You don\'t have permission to access this repository or resource.',
-    action: 'Check Permissions'
+    message: "You don't have permission to access this repository or resource.",
+    action: 'Check Permissions',
   },
   [ERROR_TYPES.STORAGE]: {
     title: 'Storage Error',
     message: 'Unable to save data locally. This might be due to storage quota being exceeded.',
-    action: 'Clear Cache'
+    action: 'Clear Cache',
   },
   [ERROR_TYPES.VALIDATION]: {
     title: 'Invalid Input',
     message: 'Please check your input and try again.',
-    action: 'Correct Input'
+    action: 'Correct Input',
   },
   [ERROR_TYPES.UNKNOWN]: {
     title: 'Unexpected Error',
     message: 'Something went wrong. Please try again or contact support if the problem persists.',
-    action: 'Try Again'
-  }
+    action: 'Try Again',
+  },
 };
 
 /**
@@ -91,7 +92,7 @@ export function classifyError(error, response = null) {
     }
   }
 
-  const errorMessage = error?.message || error || '';
+  const errorMessage = String((typeof error === 'string' ? error : error?.message) || '');
 
   if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
     return ERROR_TYPES.NETWORK;
@@ -100,12 +101,12 @@ export function classifyError(error, response = null) {
     return ERROR_TYPES.RATE_LIMIT;
   }
   if (
-    errorMessage.includes('token')
-    || errorMessage.includes('auth')
-    || errorMessage.includes('sign-in')
-    || errorMessage.includes('revoked')
-    || errorMessage.includes('unauthorized')
-    || errorMessage.includes('expired')
+    errorMessage.includes('token') ||
+    errorMessage.includes('auth') ||
+    errorMessage.includes('sign-in') ||
+    errorMessage.includes('revoked') ||
+    errorMessage.includes('unauthorized') ||
+    errorMessage.includes('expired')
   ) {
     return ERROR_TYPES.AUTHENTICATION;
   }
@@ -151,7 +152,7 @@ export function getUserFriendlyError(error, response = null, context = {}) {
     const resetTime = response.headers.get('X-RateLimit-Reset');
     if (resetTime) {
       const resetDate = new Date(parseInt(resetTime) * 1000);
-      const timeRemaining = Math.ceil((resetDate - new Date()) / 1000 / 60);
+      const timeRemaining = Math.ceil((resetDate.getTime() - Date.now()) / 1000 / 60);
       if (timeRemaining > 0) {
         message += ` Rate limit resets in approximately ${timeRemaining} minutes.`;
       }
@@ -177,7 +178,7 @@ export function getUserFriendlyError(error, response = null, context = {}) {
     title: baseMessage.title,
     message,
     action: baseMessage.action,
-    technical
+    technical,
   };
 }
 
@@ -200,7 +201,9 @@ export function showError(elementId, error, response = null, context = {}, durat
   const title = String(userError.title || 'Error');
   const message = String(userError.message || 'An unexpected error occurred');
   const technical = userError.technical
-    ? (typeof userError.technical === 'object' ? JSON.stringify(userError.technical) : String(userError.technical))
+    ? typeof userError.technical === 'object'
+      ? JSON.stringify(userError.technical)
+      : String(userError.technical)
     : '';
 
   // Sanitize all user-provided content to prevent XSS
@@ -233,8 +236,8 @@ export function showError(elementId, error, response = null, context = {}, durat
   element.classList.add('toast-notification');
 
   // Add event listeners (CSP-compliant)
-  const summary = element.querySelector('.error-summary');
-  const dismissBtn = element.querySelector('.error-dismiss');
+  const summary = /** @type {HTMLElement} */ (element.querySelector('.error-summary'));
+  const dismissBtn = /** @type {HTMLElement} */ (element.querySelector('.error-dismiss'));
 
   if (summary) {
     summary.addEventListener('click', () => {
@@ -353,7 +356,7 @@ export async function handleApiResponse(response, context = 'API request') {
       errorMessage = 'Unknown error';
     }
 
-    const error = new Error(errorMessage);
+    const error = /** @type {DevWatchError} */ (new Error(errorMessage));
     error.response = response;
     error.context = context;
     throw error;

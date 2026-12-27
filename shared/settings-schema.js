@@ -9,7 +9,7 @@ export const CATEGORY_SETTINGS = Object.freeze([
     optionsTrackId: 'filterPrs',
     optionsNotifyId: 'notifyPrs',
     onboardingTrackId: 'pullRequests',
-    onboardingNotifyId: 'pullRequestsNotifications'
+    onboardingNotifyId: 'pullRequestsNotifications',
   },
   {
     key: 'issues',
@@ -17,7 +17,7 @@ export const CATEGORY_SETTINGS = Object.freeze([
     optionsTrackId: 'filterIssues',
     optionsNotifyId: 'notifyIssues',
     onboardingTrackId: 'issues',
-    onboardingNotifyId: 'issuesNotifications'
+    onboardingNotifyId: 'issuesNotifications',
   },
   {
     key: 'releases',
@@ -25,8 +25,8 @@ export const CATEGORY_SETTINGS = Object.freeze([
     optionsTrackId: 'filterReleases',
     optionsNotifyId: 'notifyReleases',
     onboardingTrackId: 'releases',
-    onboardingNotifyId: 'releasesNotifications'
-  }
+    onboardingNotifyId: 'releasesNotifications',
+  },
 ]);
 
 // The values the settings page offers
@@ -34,7 +34,7 @@ const ALLOWED_VALUES = Object.freeze({
   checkInterval: [5, 15, 30, 60],
   snoozeHours: [1, 2, 4, 8, 24],
   theme: ['light', 'dark', 'system'],
-  colorTheme: ['polar', 'graphite', 'nightfall', 'obsidian', 'sand', 'terminal-ledger']
+  colorTheme: ['polar', 'graphite', 'nightfall', 'obsidian', 'sand', 'terminal-ledger'],
 });
 const MAX_ITEM_EXPIRY_HOURS = 168;
 
@@ -42,7 +42,7 @@ function createDefaultFilters() {
   return {
     prs: true,
     issues: true,
-    releases: true
+    releases: true,
   };
 }
 
@@ -50,7 +50,7 @@ function createDefaultNotifications() {
   return {
     prs: true,
     issues: true,
-    releases: true
+    releases: true,
   };
 }
 
@@ -66,7 +66,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
   colorTheme: { defaultValue: 'polar' },
   itemExpiryHours: { defaultValue: null },
   markReadOnSnooze: { defaultValue: false },
-  allowUnlimitedRepos: { defaultValue: false }
+  allowUnlimitedRepos: { defaultValue: false },
 });
 
 export const SETTINGS_SYNC_KEYS = Object.freeze(Object.keys(SETTINGS_SCHEMA));
@@ -84,7 +84,7 @@ export function getDefaultSettings() {
     colorTheme: 'polar',
     itemExpiryHours: null,
     markReadOnSnooze: false,
-    allowUnlimitedRepos: false
+    allowUnlimitedRepos: false,
   };
 }
 
@@ -95,7 +95,7 @@ function normalizeCategoryValues(value, defaults) {
     return normalized;
   }
 
-  CATEGORY_SETTINGS.forEach(category => {
+  CATEGORY_SETTINGS.forEach((category) => {
     if (value[category.key] !== undefined) {
       normalized[category.key] = value[category.key] !== false;
     }
@@ -105,12 +105,12 @@ function normalizeCategoryValues(value, defaults) {
 }
 
 function normalizeRepoNames(value) {
-  return Array.isArray(value) ? value.filter(repo => typeof repo === 'string') : [];
+  return Array.isArray(value) ? value.filter((repo) => typeof repo === 'string') : [];
 }
 
 function normalizeSnoozedRepos(value) {
   return Array.isArray(value)
-    ? value.filter(entry => typeof entry?.repo === 'string' && Number.isFinite(entry.expiresAt))
+    ? value.filter((entry) => typeof entry?.repo === 'string' && Number.isFinite(entry.expiresAt))
     : [];
 }
 
@@ -139,7 +139,7 @@ export function normalizeSettings(rawSettings = {}) {
     colorTheme: normalizeChoice('colorTheme', rawSettings.colorTheme, defaults.colorTheme),
     itemExpiryHours: normalizeItemExpiryHours(rawSettings.itemExpiryHours),
     markReadOnSnooze: rawSettings.markReadOnSnooze === true,
-    allowUnlimitedRepos: rawSettings.allowUnlimitedRepos === true
+    allowUnlimitedRepos: rawSettings.allowUnlimitedRepos === true,
   };
 }
 
@@ -147,7 +147,7 @@ export function pickSyncSettings(rawSettings = {}) {
   const normalized = normalizeSettings(rawSettings);
   const syncSettings = {};
 
-  SETTINGS_SYNC_KEYS.forEach(key => {
+  SETTINGS_SYNC_KEYS.forEach((key) => {
     if (key in rawSettings) {
       syncSettings[key] = normalized[key];
     }
@@ -159,6 +159,6 @@ export function pickSyncSettings(rawSettings = {}) {
 export function createCategorySettings(filters = {}, notifications = {}) {
   return {
     filters: normalizeCategoryValues(filters, createDefaultFilters()),
-    notifications: normalizeCategoryValues(notifications, createDefaultNotifications())
+    notifications: normalizeCategoryValues(notifications, createDefaultNotifications()),
   };
 }

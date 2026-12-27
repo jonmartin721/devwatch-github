@@ -1,8 +1,17 @@
 import { beforeEach, describe, expect, test } from '@jest/globals';
-import { closeMenu, isMenuOpen, openMenu, setupMenu, updateMenu } from '../popup/controllers/menu-controller.js';
+import {
+  closeMenu,
+  isMenuOpen,
+  openMenu,
+  setupMenu,
+  updateMenu,
+} from '../popup/controllers/menu-controller.js';
 
-const byId = id => document.getElementById(id);
-const press = key => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+const byId = (id) => document.getElementById(id);
+const press = (key) =>
+  document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  );
 
 describe('Menu Controller', () => {
   beforeEach(() => {

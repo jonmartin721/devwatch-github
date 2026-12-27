@@ -56,11 +56,10 @@ async function getOrCreateKey() {
     return savedKey;
   }
 
-  const newKey = await crypto.subtle.generateKey(
-    { name: ALGORITHM, length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
+  const newKey = await crypto.subtle.generateKey({ name: ALGORITHM, length: 256 }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
   return getSavedKey(newKey);
 }
 
@@ -69,7 +68,7 @@ function toBase64(bytes) {
 }
 
 function fromBase64(text) {
-  return Uint8Array.from(atob(text), character => character.charCodeAt(0));
+  return Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
 }
 
 /**

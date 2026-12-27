@@ -9,13 +9,18 @@ import {
   markActivityAsUnread,
   removeRepoFeedData,
   setListedRepos,
-  upsertSnoozedRepo
+  upsertSnoozedRepo,
 } from '../shared/feed-mutations.js';
 
 describe('feed-mutations', () => {
   test('puts repositories on a list once, and takes them off', () => {
-    expect(setListedRepos(['facebook/react'], ['vuejs/core', 'facebook/react'], true)).toEqual(['facebook/react', 'vuejs/core']);
-    expect(setListedRepos(['facebook/react', 'vuejs/core'], ['facebook/react'], false)).toEqual(['vuejs/core']);
+    expect(setListedRepos(['facebook/react'], ['vuejs/core', 'facebook/react'], true)).toEqual([
+      'facebook/react',
+      'vuejs/core',
+    ]);
+    expect(setListedRepos(['facebook/react', 'vuejs/core'], ['facebook/react'], false)).toEqual([
+      'vuejs/core',
+    ]);
     expect(setListedRepos(undefined, ['facebook/react'], true)).toEqual(['facebook/react']);
   });
 
@@ -25,7 +30,7 @@ describe('feed-mutations', () => {
     expect(next).toEqual([{ repo: 'facebook/react', expiresAt: 2 }]);
     expect(upsertSnoozedRepo(next, 'vuejs/core', 3)).toEqual([
       { repo: 'facebook/react', expiresAt: 2 },
-      { repo: 'vuejs/core', expiresAt: 3 }
+      { repo: 'vuejs/core', expiresAt: 3 },
     ]);
   });
 
@@ -34,7 +39,7 @@ describe('feed-mutations', () => {
       { id: '1', repo: 'facebook/react' },
       { id: null, repo: 'facebook/react' },
       { id: '2', repo: 'facebook/react' },
-      { id: '3', repo: 'vuejs/core' }
+      { id: '3', repo: 'vuejs/core' },
     ];
 
     expect(getAllActivityIds(activities)).toEqual(['1', '2', '3']);
@@ -51,18 +56,21 @@ describe('feed-mutations', () => {
   });
 
   test('removes repo feed data and matching read items', () => {
-    const result = removeRepoFeedData({
-      activities: [
-        { id: '1', repo: 'facebook/react' },
-        { id: '2', repo: 'vuejs/core' },
-        { id: '3', repo: 'facebook/react' }
-      ],
-      readItems: ['1', '2', '3']
-    }, 'facebook/react');
+    const result = removeRepoFeedData(
+      {
+        activities: [
+          { id: '1', repo: 'facebook/react' },
+          { id: '2', repo: 'vuejs/core' },
+          { id: '3', repo: 'facebook/react' },
+        ],
+        readItems: ['1', '2', '3'],
+      },
+      'facebook/react'
+    );
 
     expect(result).toEqual({
       activities: [{ id: '2', repo: 'vuejs/core' }],
-      readItems: ['2']
+      readItems: ['2'],
     });
   });
 
@@ -70,29 +78,26 @@ describe('feed-mutations', () => {
     const result = clearArchivedFeedData({
       activities: [
         { id: '1', repo: 'facebook/react' },
-        { id: '2', repo: 'vuejs/core' }
+        { id: '2', repo: 'vuejs/core' },
       ],
-      readItems: ['1']
+      readItems: ['1'],
     });
 
     expect(result).toEqual({
       activities: [{ id: '2', repo: 'vuejs/core' }],
-      readItems: []
+      readItems: [],
     });
   });
 
   test('keeps malformed activities when clearing archive data', () => {
     const result = clearArchivedFeedData({
-      activities: [
-        { id: '1', repo: 'facebook/react' },
-        { repo: 'missing/id' }
-      ],
-      readItems: ['1']
+      activities: [{ id: '1', repo: 'facebook/react' }, { repo: 'missing/id' }],
+      readItems: ['1'],
     });
 
     expect(result).toEqual({
       activities: [{ repo: 'missing/id' }],
-      readItems: []
+      readItems: [],
     });
   });
 });

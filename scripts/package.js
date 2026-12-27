@@ -20,7 +20,7 @@ const packagedPaths = [
   'shared',
   'LICENSE',
   'README.md',
-  'CHANGELOG.md'
+  'CHANGELOG.md',
 ];
 
 execFileSync(

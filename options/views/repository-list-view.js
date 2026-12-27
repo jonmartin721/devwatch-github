@@ -2,6 +2,7 @@ import { TRASH_ICON, createSvg, getMuteIcon, getPinIcon } from '../../shared/ico
 import { escapeHtml } from '../../shared/sanitize.js';
 import { safelyOpenUrl } from '../../shared/security.js';
 import { renderRepoSummary } from './repository-summary.js';
+import { findAll, getButton } from '../../shared/dom.js';
 
 export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
   const list = document.getElementById('repoList');
@@ -52,24 +53,25 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
 
   if (filteredRepos.length > state.reposPerPage) {
     paginationControls.classList.remove('hidden');
-    document.getElementById('prevPage').disabled = state.currentPage === 1;
-    document.getElementById('nextPage').disabled = state.currentPage === totalPages;
+    getButton('prevPage').disabled = state.currentPage === 1;
+    getButton('nextPage').disabled = state.currentPage === totalPages;
     document.getElementById('pageInfo').textContent = `Page ${state.currentPage} of ${totalPages}`;
   } else {
     paginationControls.classList.add('hidden');
   }
 
-  const watchedRepoNames = state.watchedRepos.map(repo => repo.fullName);
+  const watchedRepoNames = state.watchedRepos.map((repo) => repo.fullName);
 
-  list.innerHTML = reposToDisplay.map(repo => {
-    const fullName = repo.fullName || 'Unknown';
-    const isMuted = state.mutedRepos.includes(fullName);
-    const isPinned = state.pinnedRepos.includes(fullName);
-    const repoAttribute = `data-repo="${escapeHtml(fullName)}"`;
-    const pinLabel = isPinned ? 'Unpin' : 'Pin to top';
-    const muteLabel = isMuted ? 'Unmute' : 'Mute and hide from feed';
+  list.innerHTML = reposToDisplay
+    .map((repo) => {
+      const fullName = repo.fullName || 'Unknown';
+      const isMuted = state.mutedRepos.includes(fullName);
+      const isPinned = state.pinnedRepos.includes(fullName);
+      const repoAttribute = `data-repo="${escapeHtml(fullName)}"`;
+      const pinLabel = isPinned ? 'Unpin' : 'Pin to top';
+      const muteLabel = isMuted ? 'Unmute' : 'Mute and hide from feed';
 
-    return `
+      return `
       <li class="repo-item ${isMuted ? 'muted' : ''} ${isPinned ? 'pinned' : ''}">
         ${renderRepoSummary({ ...repo, fullName }, { watchedRepoNames, linkName: true })}
         <div class="repo-actions">
@@ -85,9 +87,10 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
         </div>
       </li>
     `;
-  }).join('');
+    })
+    .join('');
 
-  list.querySelectorAll('.pin-btn').forEach(btn => {
+  findAll('.pin-btn', list).forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const repo = btn.dataset.repo;
@@ -96,7 +99,7 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
     });
   });
 
-  list.querySelectorAll('.mute-btn').forEach(btn => {
+  findAll('.mute-btn', list).forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const repo = btn.dataset.repo;
@@ -105,13 +108,13 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
     });
   });
 
-  list.querySelectorAll('.remove-btn').forEach(btn => {
+  findAll('.remove-btn', list).forEach((btn) => {
     btn.addEventListener('click', () => {
       if (onRemove) onRemove(btn.dataset.repo);
     });
   });
 
-  list.querySelectorAll('.link-btn').forEach(btn => {
+  findAll('.link-btn', list).forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const repo = btn.dataset.repo;
@@ -125,15 +128,17 @@ function getFilteredRepos(state) {
 
   if (state.searchQuery) {
     const query = state.searchQuery.toLowerCase();
-    repos = repos.filter(repo => {
-      return repo.fullName.toLowerCase().includes(query) ||
-             (repo.description && repo.description.toLowerCase().includes(query)) ||
-             (repo.language && repo.language.toLowerCase().includes(query));
+    repos = repos.filter((repo) => {
+      return (
+        repo.fullName.toLowerCase().includes(query) ||
+        (repo.description && repo.description.toLowerCase().includes(query)) ||
+        (repo.language && repo.language.toLowerCase().includes(query))
+      );
     });
   }
 
   if (state.hidePinnedRepos) {
-    repos = repos.filter(repo => {
+    repos = repos.filter((repo) => {
       return !state.pinnedRepos.includes(repo.fullName);
     });
   }

@@ -22,11 +22,13 @@ beforeEach(() => openPages());
 
 describe('changes from two pages at the same time', () => {
   test('to local items are both kept', async () => {
-    const add = (id) => ({ readItems = [] }) => ({ readItems: [...readItems, id] });
+    const add =
+      (id) =>
+      ({ readItems = [] }) => ({ readItems: [...readItems, id] });
     await Promise.all([
       popup.updateLocalItems(['readItems'], add('a')),
       settings.updateLocalItems(['readItems'], add('b')),
-      popup.updateLocalItems(['readItems'], add('c'))
+      popup.updateLocalItems(['readItems'], add('c')),
     ]);
 
     expect(storage.local.read()).toEqual({ readItems: ['a', 'b', 'c'] });
@@ -34,8 +36,12 @@ describe('changes from two pages at the same time', () => {
 
   test('to synced items are both kept', async () => {
     await Promise.all([
-      popup.updateSyncItems(['pinnedRepos'], ({ pinnedRepos = [] }) => ({ pinnedRepos: [...pinnedRepos, 'octo/one'] })),
-      settings.updateSyncItems(['pinnedRepos'], ({ pinnedRepos = [] }) => ({ pinnedRepos: [...pinnedRepos, 'octo/two'] }))
+      popup.updateSyncItems(['pinnedRepos'], ({ pinnedRepos = [] }) => ({
+        pinnedRepos: [...pinnedRepos, 'octo/one'],
+      })),
+      settings.updateSyncItems(['pinnedRepos'], ({ pinnedRepos = [] }) => ({
+        pinnedRepos: [...pinnedRepos, 'octo/two'],
+      })),
     ]);
 
     expect(storage.sync.read()).toEqual({ pinnedRepos: ['octo/one', 'octo/two'] });
@@ -46,14 +52,16 @@ describe('changes from two pages at the same time', () => {
     await Promise.all([
       popup.addWatchedRepos([watch('octo/three')]),
       settings.removeWatchedRepo('octo/one'),
-      popup.addWatchedRepos([watch('octo/four')])
+      popup.addWatchedRepos([watch('octo/four')]),
     ]);
 
     expect(names(storage.local.read().watchedRepos)).toEqual(['octo/two', 'octo/three', 'octo/four']);
   });
 
   test('continue after one of them fails', async () => {
-    const failing = popup.updateLocalItems([], () => { throw new Error('bad change'); });
+    const failing = popup.updateLocalItems([], () => {
+      throw new Error('bad change');
+    });
     const working = settings.updateLocalItems([], () => ({ readItems: ['a'] }));
 
     await expect(failing).rejects.toThrow('bad change');
@@ -67,14 +75,19 @@ describe('saving', () => {
     await popup.updateLocalItems([], () => ({ activities: [], readItems: [] }));
     expect(storage.local.set).toHaveBeenCalledTimes(1);
 
-    storage.local.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
-    await expect(popup.updateLocalItems([], () => ({ activities: [1], readItems: [2] })))
-      .rejects.toThrow('Storage quota exceeded. Please clear old data.');
+    storage.local.onSet = () => {
+      throw new Error('QUOTA_BYTES quota exceeded');
+    };
+    await expect(popup.updateLocalItems([], () => ({ activities: [1], readItems: [2] }))).rejects.toThrow(
+      'Storage quota exceeded. Please clear old data.'
+    );
     expect(storage.local.read()).toEqual({ activities: [], readItems: [] });
   });
 
   test('gives back what was saved', async () => {
-    await expect(popup.updateSyncItems(['theme'], () => ({ theme: 'light' }))).resolves.toEqual({ theme: 'light' });
+    await expect(popup.updateSyncItems(['theme'], () => ({ theme: 'light' }))).resolves.toEqual({
+      theme: 'light',
+    });
   });
 });
 
@@ -91,8 +104,10 @@ describe('watch list', () => {
     const full = Array.from({ length: 49 }, (_, index) => watch(`octo/repo${index}`));
     await openPages({ local: { watchedRepos: full } });
 
-    await expect(popup.addWatchedRepos([watch('octo/one'), watch('octo/two')]))
-      .rejects.toMatchObject({ code: 'repo_limit', openSlots: 1 });
+    await expect(popup.addWatchedRepos([watch('octo/one'), watch('octo/two')])).rejects.toMatchObject({
+      code: 'repo_limit',
+      openSlots: 1,
+    });
     expect(storage.local.read().watchedRepos).toHaveLength(49);
 
     await storage.sync.set({ allowUnlimitedRepos: true });
@@ -107,7 +122,7 @@ describe('watch list', () => {
       { metadata: { fullName: 'octo/nested', description: 'Nested' }, addedAt: '2025-01-02T00:00:00.000Z' },
       { fullName: 'Octo/Text' },
       null,
-      { name: 'broken' }
+      { name: 'broken' },
     ];
 
     test('moves here, and stays synced for computers that did not update yet', async () => {
@@ -117,7 +132,9 @@ describe('watch list', () => {
       expect(names(repos)).toEqual(['octo/text', 'octo/flat', 'octo/nested']);
       expect(names(storage.local.read().watchedRepos)).toEqual(['octo/text', 'octo/flat', 'octo/nested']);
       expect(repos[1].addedAt).toBe('2025-01-01T00:00:00.000Z');
-      expect(repos[2]).toEqual(expect.objectContaining({ description: 'Nested', addedAt: '2025-01-02T00:00:00.000Z' }));
+      expect(repos[2]).toEqual(
+        expect.objectContaining({ description: 'Nested', addedAt: '2025-01-02T00:00:00.000Z' })
+      );
       expect(storage.sync.read().watchedRepos).toEqual(legacy);
     });
 
@@ -137,7 +154,12 @@ describe('watch list', () => {
       await openPages({ sync: { watchedRepos: legacy } });
       await popup.addWatchedRepos([watch('octo/new')]);
 
-      expect(names(storage.local.read().watchedRepos)).toEqual(['octo/text', 'octo/flat', 'octo/nested', 'octo/new']);
+      expect(names(storage.local.read().watchedRepos)).toEqual([
+        'octo/text',
+        'octo/flat',
+        'octo/nested',
+        'octo/new',
+      ]);
     });
   });
 });
@@ -183,10 +205,15 @@ describe('reconnect notice', () => {
 describe('signing in or out', () => {
   test.each([
     ['a new sign-in', () => popup.setAuthSession({ accessToken: 'gho_new' })],
-    ['a disconnect', () => popup.clearAuthSession()]
+    ['a disconnect', () => popup.clearAuthSession()],
   ])('%s forgets limits and errors of the old one', async (_name, change) => {
     await openPages({
-      local: { rateLimit: { remaining: 0 }, rateLimitPause: { until: 1 }, lastError: { signInRejected: true }, readItems: ['a'] }
+      local: {
+        rateLimit: { remaining: 0 },
+        rateLimitPause: { until: 1 },
+        lastError: { signInRejected: true },
+        readItems: ['a'],
+      },
     });
     await change();
 

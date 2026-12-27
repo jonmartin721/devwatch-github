@@ -7,7 +7,7 @@ const notifications = NotificationManager.getInstance();
 export async function toggleMuteRepo(repoFullName, mute, state, renderCallback) {
   try {
     const { mutedRepos } = await updateSyncItems(['mutedRepos'], (stored) => ({
-      mutedRepos: setListedRepos(stored.mutedRepos, [repoFullName], mute)
+      mutedRepos: setListedRepos(stored.mutedRepos, [repoFullName], mute),
     }));
     state.mutedRepos = mutedRepos;
   } catch (error) {
@@ -17,15 +17,13 @@ export async function toggleMuteRepo(repoFullName, mute, state, renderCallback) 
   }
 
   renderCallback?.();
-  notifications.info(mute
-    ? `Muted ${repoFullName}. It won't show in your feed.`
-    : `Unmuted ${repoFullName}`);
+  notifications.info(mute ? `Muted ${repoFullName}. It won't show in your feed.` : `Unmuted ${repoFullName}`);
 }
 
 export async function togglePinRepo(repoFullName, pin, state, renderCallback) {
   try {
     const { pinnedRepos } = await updateSyncItems(['pinnedRepos'], (stored) => ({
-      pinnedRepos: setListedRepos(stored.pinnedRepos, [repoFullName], pin)
+      pinnedRepos: setListedRepos(stored.pinnedRepos, [repoFullName], pin),
     }));
     state.pinnedRepos = pinnedRepos;
   } catch (error) {

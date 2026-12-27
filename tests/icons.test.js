@@ -12,7 +12,7 @@ const {
   LINK_ICON,
   createSvg,
   getMuteIcon,
-  getPinIcon
+  getPinIcon,
 } = await import('../shared/icons.js');
 
 describe('Icons', () => {
