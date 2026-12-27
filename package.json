@@ -26,14 +26,14 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^8.0.0",
-    "@types/chrome": "^0.1.42",
+    "@types/chrome": "^0.3.10",
     "@vitest/coverage-v8": "^5.1.2",
-    "axe-core": "^4.11.4",
-    "eslint": "^10.3.0",
+    "axe-core": "4.14",
+    "eslint": "10.17",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "prettier": "^3.8.3",
-    "typescript": "^6.0.3",
+    "prettier": "3.10",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

@@ -47,6 +47,7 @@ function createOAuthError(message, code, details = {}) {
   return error;
 }
 
+/** @returns {Promise<void>} */
 function waitFor(ms, signal) {
   return new Promise((resolve, reject) => {
     const timeoutId = setTimeout(() => {

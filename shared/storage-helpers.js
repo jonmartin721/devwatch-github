@@ -41,6 +41,13 @@ export function withStorageLock(task) {
   return navigator.locks.request(STORAGE_LOCK, task);
 }
 
+/** @returns {Promise<void>} */
+function removeItems(areaName, keys) {
+  return new Promise((resolve) => {
+    chrome.storage[areaName].remove(keys, () => resolve());
+  });
+}
+
 async function clearLegacyAuthStorage(force = false) {
   if (!isChromeExtension()) {
     return;
@@ -55,12 +62,8 @@ async function clearLegacyAuthStorage(force = false) {
     return;
   }
 
-  await new Promise((resolve) => {
-    chrome.storage.local.remove(LEGACY_AUTH_STORAGE_KEYS, () => {
-      legacyAuthStorageChecked = true;
-      resolve();
-    });
-  });
+  await removeItems('local', LEGACY_AUTH_STORAGE_KEYS);
+  legacyAuthStorageChecked = true;
 }
 
 // GitHub counts signed-in and anonymous requests separately, so a stored
@@ -70,9 +73,7 @@ function clearApiStatus() {
     return Promise.resolve();
   }
 
-  return new Promise((resolve) => {
-    chrome.storage.local.remove(API_STATUS_KEYS, () => resolve());
-  });
+  return removeItems('local', API_STATUS_KEYS);
 }
 
 function getSessionAuthStorageItem() {
@@ -92,9 +93,7 @@ function clearSessionAuthStorage() {
     return Promise.resolve();
   }
 
-  return new Promise((resolve) => {
-    chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], () => resolve());
-  });
+  return removeItems('session', [AUTH_SESSION_CACHE_KEY]);
 }
 
 /**
@@ -175,6 +174,7 @@ export function getLocalItems(keys) {
   });
 }
 
+/** @returns {Promise<void>} */
 function setItems(areaName, items) {
   if (!isChromeExtension()) {
     return Promise.resolve();
@@ -478,9 +478,7 @@ export async function setAuthSession(session) {
  */
 export async function clearAuthSession() {
   if (isChromeExtension() && chrome.storage.local?.remove) {
-    await new Promise((resolve) => {
-      chrome.storage.local.remove([AUTH_SESSION_CACHE_KEY], () => resolve());
-    });
+    await removeItems('local', [AUTH_SESSION_CACHE_KEY]);
   }
 
   await clearApiStatus();
@@ -499,7 +497,7 @@ export function clearActivityData() {
   }
 
   return withStorageLock(
-    () =>
+    /** @returns {Promise<void>} */ () =>
       new Promise((resolve, reject) => {
         chrome.storage.local.remove(ACTIVITY_DATA_KEYS, () => {
           if (chrome.runtime?.lastError) {
