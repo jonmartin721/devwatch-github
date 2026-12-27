@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-27
+
+### Changed
+- If you used a personal access token before 1.1.0, the popup tells you to reconnect GitHub. DevWatch deletes the old token when it updates
+- Settings says when your GitHub sign-in expired or was revoked. It used to keep saying "Connected"
+- The privacy policy says how to remove access to private repositories on GitHub's side too
+
+### Fixed
+- Activity from while you were offline, or while GitHub was down or limiting requests, shows up at the next check that works
+- When only pull requests, issues or releases fail to load, the other types still come in and the failed one is tried again
+- DevWatch finds everything after a long break. It used to find 30 of each type at most
+- Using DevWatch on two computers no longer makes one of them skip activity
+- Muting or snoozing a repository hides its activity without deleting it. It comes back when you unmute it or the snooze ends
+- Muting a repository by mistake and unmuting it right away keeps the activity that came in before
+- Activity isn't skipped or repeated when your computer's clock was wrong
+- Changes made in the popup, in settings and by a background check at the same time are all kept
+- Clearing the archive keeps activity that arrived while the popup was open
+- You no longer get the same notification twice when two checks start together
+- Importing a settings file with no repository list keeps the repositories you have. If an import fails, your settings go back to how they were
+- Repositories added in settings before 1.1.0 are no longer lost in the update
+- The number on the icon stays when a check finds nothing new and after Chrome restarts
+- Setup starts from the activity and notifications you already chose
+- Disconnecting GitHub, resetting DevWatch or continuing without GitHub cancels a sign-in that's still waiting for approval
+- The feed loads again when your connection comes back while the popup is open
+- Resetting DevWatch also sets the check interval back right away
+- The import window stays on screen when you have a lot of repositories
+- A settings page that's already open shows the activity and notifications you choose in setup
+- Activity and notification switches are visible in high contrast mode
+
 ## [1.3.0] - 2026-12-26
 
 The first Chrome Web Store update since 1.0.0. If you're updating from 1.0.2 or earlier, connect GitHub again in settings. Sign-in through GitHub replaces personal access tokens. Chrome will also ask you to approve access to github.com, which sign-in needs.
@@ -268,7 +297,9 @@ Features planned for upcoming versions:
 
 ---
 
-[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.1
+[1.3.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.0
 [1.2.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.1.0
 [1.0.3]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.0.3

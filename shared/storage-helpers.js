@@ -8,7 +8,8 @@ import {
   normalizeSettings,
   pickSyncSettings
 } from './settings-schema.js';
-import { normalizeWatchedRepos } from './repo-service.js';
+import { isWatchedRepoDuplicate, normalizeWatchedRepos } from './repo-service.js';
+import { STORAGE_CONFIG } from './config.js';
 import {
   decryptAuthSession,
   encryptAuthSession,
@@ -18,15 +19,16 @@ import {
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
 const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
 const WATCHED_REPOS_STORAGE_KEY = 'watchedRepos';
+const RECONNECT_NOTICE_KEY = 'reconnectNotice';
+const API_STATUS_KEYS = ['rateLimit', 'rateLimitPause', 'lastError'];
 const ACTIVITY_DATA_KEYS = [
   'activities',
   'readItems',
   'collapsedRepos',
-  'rateLimit',
-  'lastError',
-  'activities_cache',
-  'readItems_cache'
+  ...API_STATUS_KEYS
 ];
+// Every page and the service worker share this lock
+const STORAGE_LOCK = 'devwatch-storage';
 let legacyAuthStorageChecked = false;
 
 /**
@@ -37,21 +39,32 @@ function isChromeExtension() {
   return typeof chrome !== 'undefined' && chrome.storage !== undefined;
 }
 
-function clearLegacyAuthStorage(force = false) {
+/**
+ * Run a task while nothing else can change storage. A change has to read and
+ * write inside one task, or two of them can undo each other. The lock can't be
+ * taken twice, so a task must not call another function that takes it.
+ * @param {Function} task - Reads and writes storage
+ * @returns {Promise<*>} What the task returns
+ */
+export function withStorageLock(task) {
+  return navigator.locks.request(STORAGE_LOCK, task);
+}
+
+async function clearLegacyAuthStorage(force = false) {
   if (!isChromeExtension()) {
-    return Promise.resolve();
+    return;
   }
 
   if (legacyAuthStorageChecked && !force) {
-    return Promise.resolve();
+    return;
   }
 
   if (!chrome.storage.local?.remove) {
     legacyAuthStorageChecked = true;
-    return Promise.resolve();
+    return;
   }
 
-  return new Promise((resolve) => {
+  await new Promise((resolve) => {
     chrome.storage.local.remove(LEGACY_AUTH_STORAGE_KEYS, () => {
       legacyAuthStorageChecked = true;
       resolve();
@@ -67,7 +80,7 @@ function clearApiStatus() {
   }
 
   return new Promise((resolve) => {
-    chrome.storage.local.remove(['rateLimit', 'lastError'], resolve);
+    chrome.storage.local.remove(API_STATUS_KEYS, resolve);
   });
 }
 
@@ -171,72 +184,108 @@ export function getLocalItems(keys) {
   });
 }
 
+function setItems(areaName, items) {
+  if (!isChromeExtension()) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    chrome.storage[areaName].set(items, () => {
+      const error = chrome.runtime?.lastError;
+
+      if (!error) {
+        resolve();
+      } else if (/quota/i.test(error.message)) {
+        reject(new Error(areaName === 'sync'
+          ? 'Sync storage quota exceeded. Too much data to sync.'
+          : 'Storage quota exceeded. Please clear old data.'));
+      } else {
+        reject(new Error(`Storage write failed: ${error.message}`));
+      }
+    });
+  });
+}
+
+/**
+ * Save several items to chrome.storage.sync. Chrome saves all of them or none.
+ * @param {Object} items - Values by storage key
+ * @returns {Promise<void>}
+ * @throws {Error} If storage quota exceeded or write fails
+ */
+export function setSyncItems(items) {
+  return setItems('sync', items);
+}
+
+/**
+ * Save several items to chrome.storage.local. Chrome saves all of them or none.
+ * @param {Object} items - Values by storage key
+ * @returns {Promise<void>}
+ * @throws {Error} If storage quota exceeded or write fails
+ */
+export function setLocalItems(items) {
+  return setItems('local', items);
+}
+
 /**
  * Set an item in chrome.storage.sync with Promise API
- * Includes quota checking and error handling
  * @param {string} key - Storage key
  * @param {*} value - Value to store
  * @returns {Promise<void>}
  * @throws {Error} If storage quota exceeded or write fails
  */
 export function setSyncItem(key, value) {
-  if (!isChromeExtension()) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve, reject) => {
-    chrome.storage.sync.set({ [key]: value }, () => {
-      if (chrome.runtime && chrome.runtime.lastError) {
-        const error = chrome.runtime.lastError;
-        if (error.message && error.message.includes('QUOTA_EXCEEDED')) {
-          reject(new Error('Sync storage quota exceeded. Too much data to sync.'));
-        } else {
-          reject(new Error(`Storage write failed: ${error.message}`));
-        }
-      } else {
-        resolve();
-      }
-    });
-  });
+  return setSyncItems({ [key]: value });
 }
 
 /**
  * Set an item in chrome.storage.local with Promise API
- * Includes quota checking and error handling
  * @param {string} key - Storage key
  * @param {*} value - Value to store
  * @returns {Promise<void>}
  * @throws {Error} If storage quota exceeded or write fails
  */
 export function setLocalItem(key, value) {
-  if (!isChromeExtension()) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.set({ [key]: value }, () => {
-      if (chrome.runtime && chrome.runtime.lastError) {
-        const error = chrome.runtime.lastError;
-        if (error.message && error.message.includes('QUOTA_EXCEEDED')) {
-          reject(new Error('Storage quota exceeded. Please clear old data.'));
-        } else {
-          reject(new Error(`Storage write failed: ${error.message}`));
-        }
-      } else {
-        resolve();
-      }
-    });
+  return setLocalItems({ [key]: value });
+}
+
+/**
+ * Change synced items based on their latest saved values.
+ * @param {Array<string>} keys - Storage keys the change needs
+ * @param {Function} change - Gets the saved values, returns the ones to save
+ * @returns {Promise<Object>} The values that were saved
+ */
+export function updateSyncItems(keys, change) {
+  return withStorageLock(async () => {
+    const updates = change(await getSyncItems(keys));
+    await setSyncItems(updates);
+    return updates;
   });
 }
 
-function clearLegacySyncWatchedRepos() {
-  if (!isChromeExtension()) {
-    return Promise.resolve();
+/**
+ * Change local items based on their latest saved values.
+ * @param {Array<string>} keys - Storage keys the change needs
+ * @param {Function} change - Gets the saved values, returns the ones to save
+ * @returns {Promise<Object>} The values that were saved
+ */
+export function updateLocalItems(keys, change) {
+  return withStorageLock(async () => {
+    const updates = change(await getLocalItems(keys));
+    await setLocalItems(updates);
+    return updates;
+  });
+}
+
+// Versions before 1.1.0 synced the watch list. The old copy stays, because
+// another computer that hasn't updated yet still needs it to move its own list.
+async function readWatchedRepos() {
+  const localRepos = await getLocalItem(WATCHED_REPOS_STORAGE_KEY, null);
+  if (Array.isArray(localRepos)) {
+    return { watchedRepos: normalizeWatchedRepos(localRepos), isLegacy: false };
   }
 
-  return new Promise((resolve) => {
-    chrome.storage.sync.remove([WATCHED_REPOS_STORAGE_KEY], () => {
-      resolve();
-    });
-  });
+  const legacyRepos = normalizeWatchedRepos(await getSyncItem(WATCHED_REPOS_STORAGE_KEY, []));
+  return { watchedRepos: legacyRepos, isLegacy: legacyRepos.length > 0 };
 }
 
 /**
@@ -244,32 +293,68 @@ function clearLegacySyncWatchedRepos() {
  * @returns {Promise<Array>} Watched repository records
  */
 export async function getWatchedRepos() {
-  const localRepos = await getLocalItem(WATCHED_REPOS_STORAGE_KEY, null);
-  if (Array.isArray(localRepos)) {
-    return normalizeWatchedRepos(localRepos);
-  }
-
-  const legacyRepos = await getSyncItem(WATCHED_REPOS_STORAGE_KEY, STORAGE_DEFAULTS.watchedRepos);
-
-  if (Array.isArray(legacyRepos) && legacyRepos.length > 0) {
-    const normalizedLegacyRepos = normalizeWatchedRepos(legacyRepos);
-    await setLocalItem(WATCHED_REPOS_STORAGE_KEY, normalizedLegacyRepos);
-    await clearLegacySyncWatchedRepos();
-    return normalizedLegacyRepos;
-  }
-
-  return STORAGE_DEFAULTS.watchedRepos;
+  const { watchedRepos, isLegacy } = await readWatchedRepos();
+  return isLegacy ? updateWatchedRepos(repos => repos) : watchedRepos;
 }
 
 /**
- * Persist watched repositories in local storage so larger repo lists do not hit sync item quotas.
- * @param {Array} watchedRepos - Repository records to store
- * @returns {Promise<void>}
+ * Change the watch list based on what is saved now.
+ * @param {Function} change - Gets the saved repository records, returns the new list
+ * @returns {Promise<Array>} The list that was saved
  */
-export async function setWatchedRepos(watchedRepos = []) {
-  const normalizedRepos = normalizeWatchedRepos(watchedRepos);
-  await setLocalItem(WATCHED_REPOS_STORAGE_KEY, normalizedRepos);
-  await clearLegacySyncWatchedRepos();
+export function updateWatchedRepos(change) {
+  return withStorageLock(async () => {
+    const { watchedRepos } = await readWatchedRepos();
+    const updatedRepos = normalizeWatchedRepos(change(watchedRepos));
+    await setLocalItem(WATCHED_REPOS_STORAGE_KEY, updatedRepos);
+    return updatedRepos;
+  });
+}
+
+/**
+ * Replace the whole watch list. Use addWatchedRepos or removeWatchedRepo to
+ * change part of it.
+ * @param {Array} watchedRepos - Repository records to store
+ * @returns {Promise<Array>} The list that was saved
+ */
+export function setWatchedRepos(watchedRepos = []) {
+  return updateWatchedRepos(() => watchedRepos);
+}
+
+/**
+ * Add repositories to the watch list, skipping the ones already in it.
+ * @param {Array} records - Repository records to add
+ * @returns {Promise<{watchedRepos: Array, added: Array}>} The saved list and what was new in it
+ * @throws {Error} With code 'repo_limit' when the list would get too long
+ */
+export async function addWatchedRepos(records) {
+  const allowUnlimitedRepos = await getSyncItem('allowUnlimitedRepos', false);
+  let added = [];
+
+  const watchedRepos = await updateWatchedRepos((repos) => {
+    const openSlots = Math.max(STORAGE_CONFIG.MAX_WATCHED_REPOS - repos.length, 0);
+    added = records.filter(record => !isWatchedRepoDuplicate(repos, record.fullName));
+
+    if (allowUnlimitedRepos !== true && added.length > openSlots) {
+      const error = new Error(
+        `Maximum of ${STORAGE_CONFIG.MAX_WATCHED_REPOS} repositories allowed. Enable "Unlimited Repositories" in Advanced settings to watch more.`
+      );
+      throw Object.assign(error, { code: 'repo_limit', openSlots });
+    }
+
+    return [...repos, ...added];
+  });
+
+  return { watchedRepos, added };
+}
+
+/**
+ * Remove a repository from the watch list
+ * @param {string} fullName - Repository name (owner/repo)
+ * @returns {Promise<Array>} The list that was saved
+ */
+export function removeWatchedRepo(fullName) {
+  return updateWatchedRepos(repos => repos.filter(repo => repo.fullName !== fullName));
 }
 
 /**
@@ -336,8 +421,47 @@ export async function getAuthSession() {
     return sessionSession;
   }
 
+  await noteRemovedAccessToken();
   await clearLegacyAuthStorage();
   return null;
+}
+
+// Versions before 1.1.0 signed in with a personal access token. It can't be
+// used anymore, and without a notice private repositories would just go quiet.
+async function noteRemovedAccessToken() {
+  if (legacyAuthStorageChecked) {
+    return;
+  }
+
+  const { encryptedGithubToken, encryptedGithubAuthSession } = await getLocalItems(LEGACY_AUTH_STORAGE_KEYS);
+  if (encryptedGithubToken || encryptedGithubAuthSession) {
+    await showReconnectNotice();
+  }
+}
+
+/**
+ * Ask people to connect GitHub again, unless they already answered.
+ * @returns {Promise<void>}
+ */
+export async function showReconnectNotice() {
+  await updateLocalItems([RECONNECT_NOTICE_KEY], (stored) => ({
+    [RECONNECT_NOTICE_KEY]: stored[RECONNECT_NOTICE_KEY] ?? true
+  }));
+}
+
+/**
+ * Stop asking people to connect GitHub again
+ * @returns {Promise<void>}
+ */
+export function dismissReconnectNotice() {
+  return setLocalItem(RECONNECT_NOTICE_KEY, false);
+}
+
+/**
+ * @returns {Promise<boolean>} Whether to ask people to connect GitHub again
+ */
+export async function needsReconnectNotice() {
+  return await getLocalItem(RECONNECT_NOTICE_KEY, false) === true;
 }
 
 /**
@@ -352,6 +476,7 @@ export async function setAuthSession(session) {
   }
 
   await setLocalItem(AUTH_SESSION_CACHE_KEY, await encryptAuthSession(session));
+  await dismissReconnectNotice();
   await clearApiStatus();
   await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);
@@ -383,7 +508,7 @@ export function clearActivityData() {
     return Promise.resolve();
   }
 
-  return new Promise((resolve, reject) => {
+  return withStorageLock(() => new Promise((resolve, reject) => {
     chrome.storage.local.remove(ACTIVITY_DATA_KEYS, () => {
       if (chrome.runtime?.lastError) {
         reject(new Error(chrome.runtime.lastError.message));
@@ -391,7 +516,7 @@ export function clearActivityData() {
         resolve();
       }
     });
-  });
+  }));
 }
 
 /**
@@ -411,8 +536,6 @@ export async function getAccessToken() {
 // Storage configuration objects for batch operations
 export const STORAGE_KEYS = {
   SETTINGS: [
-    'watchedRepos',
-    'lastCheck',
     ...SETTINGS_SYNC_KEYS
   ],
   ACTIVITY: [
@@ -457,7 +580,6 @@ export async function getSettings() {
 
   return {
     watchedRepos,
-    lastCheck: result.lastCheck || STORAGE_DEFAULTS.lastCheck,
     ...normalizedSettings
   };
 }
@@ -519,14 +641,9 @@ export async function updateSettings(updates) {
     await setWatchedRepos(updates.watchedRepos);
   }
 
-  if ('lastCheck' in updates) {
-    await setSyncItem('lastCheck', updates.lastCheck);
-  }
-
   const syncSettings = pickSyncSettings(updates);
-  const syncKeys = Object.keys(syncSettings);
 
-  for (const key of syncKeys) {
-    await setSyncItem(key, syncSettings[key]);
+  if (Object.keys(syncSettings).length > 0) {
+    await setSyncItems(syncSettings);
   }
 }

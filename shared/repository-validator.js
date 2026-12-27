@@ -4,7 +4,7 @@
  */
 
 import { API_CONFIG, VALIDATION_PATTERNS, ERROR_MESSAGES } from './config.js';
-import { createHeaders, isPublicOnlyToken, isRateLimitResponse } from './github-api.js';
+import { createHeaders, getRateLimitDelay, isPublicOnlyToken } from './github-api.js';
 
 /**
  * Validate repository format (owner/repo)
@@ -76,7 +76,7 @@ export async function validateRepository(repo, token = null) {
             : `Repository "${repo}" not found or access denied.`
         };
       case 403:
-        if (isRateLimitResponse(response)) {
+        if (await getRateLimitDelay(response) !== null) {
           return {
             valid: false,
             error: 'GitHub rate limit exceeded. Please try again later.'

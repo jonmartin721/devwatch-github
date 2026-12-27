@@ -55,6 +55,14 @@
       <!-- Dynamic content will be inserted here -->
     </div>
 
+    <div id="reconnectNotice" class="reconnect-notice hidden" role="status">
+      <p>Personal access tokens no longer work in DevWatch. Reconnect GitHub to keep checking your private repositories.</p>
+      <div class="reconnect-actions">
+        <button id="reconnectBtn" class="reconnect-btn" type="button">Reconnect GitHub</button>
+        <button id="dismissReconnectBtn" class="text-btn" type="button">Dismiss</button>
+      </div>
+    </div>
+
     <div id="activityList" class="activity-list hidden" role="main" aria-label="GitHub activities" aria-live="polite">
     </div>
 

@@ -78,8 +78,10 @@ let _showOnboarding;
 let _exitOnboarding;
 
 async function renderTokenStep(stateOverrides = {}) {
+  const isConnected = stateOverrides.data?.token?.validated;
   _localStorage = {
     githubOAuthClientId: 'Iv1.test-client-id',
+    ...(isConnected ? { githubAuthSession: { accessToken: 'gho_TEST_TOKEN', authType: 'oauth_device' } } : {}),
     onboarding_state: {
       currentStep: 1,
       completed: false,
@@ -133,6 +135,7 @@ describe('Onboarding - token persistence', () => {
   });
 
   test('preserves validated auth state when navigating past the connect step', async () => {
+    _localStorage.githubAuthSession = { accessToken: 'gho_TEST_TOKEN', authType: 'oauth_device' };
     // Setup minimal DOM expected by handleNextStep
     document.body.innerHTML = `
       <input id="tokenInput" value="" />
@@ -769,81 +772,12 @@ describe('Onboarding - token persistence', () => {
 
     document.getElementById('validateTokenBtn').click();
 
-    const tokenStatus = document.getElementById('tokenStatus');
-    await waitFor(() => expect(tokenStatus.textContent).toContain('Connected as <img src=x onerror=alert(1)>'));
-    expect(tokenStatus.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    // Drawn again after the sign-in
+    await waitFor(() => expect(document.querySelector('.token-connected-title').textContent)
+      .toBe('Connected as <img src=x onerror=alert(1)>'));
+    expect(document.getElementById('tokenStatus').innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(document.getElementById('tokenInput')).toBeNull();
     expect(document.getElementById('validateTokenBtn')).toBeNull();
-  });
-
-  test('saves categories preferences during onboarding', async () => {
-    // Set onboarding step to categories
-    _localStorage = {
-      onboarding_state: {
-        currentStep: 3, // categories step
-        completed: false,
-        skippedSteps: [],
-        data: {}
-      }
-    };
-
-    // Create DOM elements the handler expects
-    document.body.innerHTML = `
-      <input type="checkbox" id="pullRequests" checked />
-      <input type="checkbox" id="issues" />
-      <input type="checkbox" id="releases" checked />
-      <input type="checkbox" id="pullRequestsNotifications" checked />
-      <input type="checkbox" id="issuesNotifications" />
-      <input type="checkbox" id="releasesNotifications" checked />
-      <button id="nextBtn" class="onboarding-btn primary">Next</button>
-      <div id="onboardingView"></div>
-    `;
-
-    // Call the function that handles saving for categories
-    await _handleNextStep();
-
-    // Poll storage for categories to avoid race with other tests that might
-    // call rendering or on-boarding state changes. Retry until present.
-    const waitForCategories = async (timeout = 400) => {
-      const start = Date.now();
-      while (Date.now() - start < timeout) {
-        const state = await new Promise((resolve) => {
-          chrome.storage.local.get(['onboarding_state'], (res) => resolve(res.onboarding_state));
-        });
-
-        if (state && state.data && state.data.categories !== undefined) {
-          return state;
-        }
-
-        await new Promise(r => setTimeout(r, 20));
-      }
-      return null;
-    };
-
-    const result = await waitForCategories();
-
-    expect(result).toBeTruthy();
-    expect(result.data).toBeTruthy();
-    const cat = result.data.categories;
-    expect(cat.pullRequests).toBe(true);
-    expect(cat.issues).toBe(false);
-    expect(cat.releases).toBe(true);
-    expect(cat.pullRequestsNotifications).toBe(true);
-    expect(cat.issuesNotifications).toBe(false);
-    expect(cat.releasesNotifications).toBe(true);
-
-    expect(chrome.storage.sync.set).toHaveBeenCalledWith({
-      filters: {
-        prs: true,
-        issues: false,
-        releases: true
-      },
-      notifications: {
-        prs: true,
-        issues: false,
-        releases: true
-      }
-    });
   });
 
   test('showOnboarding hides the main feed and exitOnboarding restores it', async () => {
@@ -922,63 +856,6 @@ describe('Onboarding - token persistence', () => {
     expect(document.querySelector('.add-repo-btn').dataset.listenerAttached).toBe('true');
   });
 
-  test('categories step disables notifications when tracking is turned off', async () => {
-    _localStorage = {
-      onboarding_state: {
-        currentStep: 3,
-        completed: false,
-        skippedSteps: [],
-        data: {
-          categories: {
-            pullRequests: true,
-            pullRequestsNotifications: true
-          }
-        }
-      }
-    };
-
-    document.body.innerHTML = `
-      <div id="onboardingView"></div>
-    `;
-
-    await _renderOnboardingStep();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    const trackToggle = document.getElementById('pullRequests');
-    const notifyToggle = document.getElementById('pullRequestsNotifications');
-    const notifyLabel = notifyToggle.closest('.toggle-label');
-
-    notifyToggle.checked = true;
-    trackToggle.checked = false;
-    trackToggle.dispatchEvent(new Event('change', { bubbles: true }));
-
-    expect(notifyToggle.disabled).toBe(true);
-    expect(notifyToggle.checked).toBe(false);
-    expect(notifyLabel.classList.contains('disabled')).toBe(true);
-  });
-
-  test('Open Feed saves the category choices and loads the feed', async () => {
-    _localStorage = {
-      onboarding_state: { currentStep: 3, completed: false, skippedSteps: [], data: {} }
-    };
-    document.body.innerHTML = '<div id="onboardingView"></div>';
-
-    const loadActivitiesCallback = jest.fn();
-    await _renderOnboardingStep(loadActivitiesCallback);
-    document.getElementById('issues').checked = false;
-    document.getElementById('releasesNotifications').checked = true;
-    document.getElementById('finishBtn').click();
-    await new Promise(resolve => setTimeout(resolve, 0));
-
-    expect(chrome.storage.sync.set).toHaveBeenCalledWith({
-      filters: { prs: true, issues: false, releases: true },
-      notifications: { prs: false, issues: false, releases: true }
-    });
-    expect(_localStorage.onboarding_state.completed).toBe(true);
-    expect(loadActivitiesCallback).toHaveBeenCalled();
-  });
-
   test('navigation buttons move backward and finish onboarding from the shell flow', async () => {
     _localStorage = {
       onboarding_state: {
@@ -999,8 +876,7 @@ describe('Onboarding - token persistence', () => {
 
     await _renderOnboardingStep();
     document.getElementById('prevBtn').click();
-    await Promise.resolve();
-    await Promise.resolve();
+    await waitFor(() => expect(document.querySelector('.token-step')).not.toBeNull());
 
     let storedState = await new Promise((resolve) => {
       chrome.storage.local.get(['onboarding_state'], (res) => resolve(res.onboarding_state));

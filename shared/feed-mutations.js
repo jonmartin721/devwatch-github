@@ -2,26 +2,17 @@
  * Shared feed mutation helpers used by popup, options, and background.
  */
 
-export function toggleCollapsedRepo(collapsedRepos, repo) {
-  const updated = new Set(collapsedRepos instanceof Set ? collapsedRepos : collapsedRepos || []);
-
-  if (updated.has(repo)) {
-    updated.delete(repo);
-  } else {
-    updated.add(repo);
-  }
-
-  return updated;
-}
-
-export function togglePinnedRepoList(pinnedRepos = [], repo) {
-  const normalized = Array.isArray(pinnedRepos) ? [...pinnedRepos] : [];
-
-  if (normalized.includes(repo)) {
-    return normalized.filter(item => item !== repo);
-  }
-
-  return [...normalized, repo];
+/**
+ * Put repositories on a list of names, or take them off it.
+ * @param {Array<string>} list - For example pinned or muted repositories
+ * @param {Array<string>} repos - Repository names to change
+ * @param {boolean} isListed - Whether they should be on the list
+ * @returns {Array<string>} The changed list
+ */
+export function setListedRepos(list, repos, isListed) {
+  const updated = new Set(Array.isArray(list) ? list : []);
+  repos.forEach(repo => (isListed ? updated.add(repo) : updated.delete(repo)));
+  return [...updated];
 }
 
 export function upsertSnoozedRepo(snoozedRepos = [], repo, expiresAt) {

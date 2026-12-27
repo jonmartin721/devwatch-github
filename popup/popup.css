@@ -595,6 +595,36 @@ header {
 }
 
 /* ---- Messages ---- */
+.reconnect-notice {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.reconnect-notice p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.reconnect-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.reconnect-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.reconnect-btn:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--card));
+}
+
 .error-message {
   flex: none;
   padding: 10px 16px;
@@ -1177,6 +1207,26 @@ header {
 .toggle-checkbox:focus-visible + .toggle-switch {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* High contrast mode drops the colors that show a switch and its state */
+@media (forced-colors: active) {
+  .toggle-switch {
+    padding: 2px;
+    border: 1px solid ButtonText;
+  }
+
+  .toggle-switch::before {
+    background: ButtonText;
+  }
+
+  .toggle-checkbox:checked + .toggle-switch {
+    background: Highlight;
+  }
+
+  .toggle-checkbox:checked + .toggle-switch::before {
+    background: HighlightText;
+  }
 }
 
 /* Setup buttons */

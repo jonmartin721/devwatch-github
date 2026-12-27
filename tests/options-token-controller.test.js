@@ -5,10 +5,11 @@ const mockClearAuthSession = jest.fn(() => Promise.resolve());
 const mockGetAuthSession = jest.fn(() => Promise.resolve(null));
 const mockSetAuthSession = jest.fn(() => Promise.resolve());
 
-const { hasPrivateRepoAccess } = await import('../shared/auth.js');
+const { createSignInRunner, hasPrivateRepoAccess } = await import('../shared/auth.js');
 
 jest.unstable_mockModule('../shared/auth.js', () => ({
   completeGitHubDeviceAuth: mockCompleteGitHubDeviceAuth,
+  createSignInRunner,
   hasPrivateRepoAccess
 }));
 

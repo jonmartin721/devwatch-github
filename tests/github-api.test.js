@@ -6,10 +6,10 @@ import {
   createHeaders,
   handleApiResponse,
   isPublicOnlyToken,
-  isRateLimitResponse,
-  mapActivity,
-  filterActivitiesByDate
+  getRateLimitDelay,
+  mapActivity
 } from '../shared/github-api.js';
+import { createResponse } from './fake-github.js';
 
 describe('GitHub API Helpers', () => {
   describe('createHeaders', () => {
@@ -56,17 +56,38 @@ describe('GitHub API Helpers', () => {
     });
   });
 
-  describe('isRateLimitResponse', () => {
-    it.each([
-      [429, {}, true],
-      [403, { 'X-RateLimit-Remaining': '0' }, true],
-      [403, { 'X-RateLimit-Remaining': '4000', 'Retry-After': '60' }, true],
-      [403, { 'X-RateLimit-Remaining': '4000' }, false],
-      [404, { 'X-RateLimit-Remaining': '0' }, false]
-    ])('treats %i with %j as %s', (status, headers, expected) => {
-      const response = { status, headers: { get: (name) => headers[name] ?? null } };
+  describe('getRateLimitDelay', () => {
+    const inTenMinutes = Math.ceil(Date.now() / 1000) + 600;
 
-      expect(isRateLimitResponse(response)).toBe(expected);
+    it.each([
+      [429, {}, {}, 0],
+      [429, { 'Retry-After': '60' }, {}, 60000],
+      [403, { 'X-RateLimit-Remaining': '4000', 'Retry-After': '60' }, {}, 60000],
+      [403, { 'X-RateLimit-Remaining': '0' }, {}, 0],
+      [403, { 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1000' }, {}, 0],
+      [403, { 'X-RateLimit-Remaining': '4000' }, { message: 'You have exceeded a secondary rate limit.' }, 0],
+      [403, { 'X-RateLimit-Remaining': '4000' }, { message: 'Resource not accessible' }, null],
+      [404, { 'X-RateLimit-Remaining': '0' }, {}, null],
+      [200, { 'X-RateLimit-Remaining': '0' }, {}, null]
+    ])('reads %i with %j and %j as %s', async (status, headers, body, expected) => {
+      expect(await getRateLimitDelay(createResponse({ status, headers, body }))).toBe(expected);
+    });
+
+    it('waits until the limit resets', async () => {
+      const delay = await getRateLimitDelay(createResponse({
+        status: 403,
+        headers: { 'X-RateLimit-Remaining': 0, 'X-RateLimit-Reset': inTenMinutes }
+      }));
+
+      expect(delay).toBeGreaterThan(595000);
+      expect(delay).toBeLessThanOrEqual(601000);
+    });
+
+    it('treats an answer it cannot read as missing permission', async () => {
+      const response = createResponse({ status: 403 });
+      response.json = async () => { throw new SyntaxError('Not JSON'); };
+
+      expect(await getRateLimitDelay(response)).toBeNull();
     });
   });
 
@@ -327,67 +348,6 @@ describe('GitHub API Helpers', () => {
         expect(result.author).toBe('Unknown');
         expect(result.authorAvatar).toBe('');
       });
-    });
-  });
-
-  describe('filterActivitiesByDate', () => {
-    const mockItems = [
-      { id: 1, created_at: '2024-01-20T10:00:00Z', title: 'Old item' },
-      { id: 2, created_at: '2024-01-25T12:00:00Z', title: 'Recent item' },
-      { id: 3, created_at: '2024-01-26T14:00:00Z', title: 'Newest item' },
-      { id: 4, created_at: '2024-01-15T08:00:00Z', title: 'Very old item' }
-    ];
-
-    it('should filter items after given date', () => {
-      const since = new Date('2024-01-24T00:00:00Z');
-      const filtered = filterActivitiesByDate(mockItems, since);
-
-      expect(filtered).toHaveLength(2);
-      expect(filtered[0].id).toBe(2);
-      expect(filtered[1].id).toBe(3);
-    });
-
-    it('should return all items if all are after the date', () => {
-      const since = new Date('2024-01-10T00:00:00Z');
-      const filtered = filterActivitiesByDate(mockItems, since);
-
-      expect(filtered).toHaveLength(4);
-    });
-
-    it('should return empty array if all items are before the date', () => {
-      const since = new Date('2024-02-01T00:00:00Z');
-      const filtered = filterActivitiesByDate(mockItems, since);
-
-      expect(filtered).toHaveLength(0);
-    });
-
-    it('should filter using custom date field', () => {
-      const itemsWithPublished = [
-        { id: 1, published_at: '2024-01-20T10:00:00Z' },
-        { id: 2, published_at: '2024-01-26T12:00:00Z' }
-      ];
-
-      const since = new Date('2024-01-24T00:00:00Z');
-      const filtered = filterActivitiesByDate(itemsWithPublished, since, 'published_at');
-
-      expect(filtered).toHaveLength(1);
-      expect(filtered[0].id).toBe(2);
-    });
-
-    it('should handle empty array', () => {
-      const since = new Date('2024-01-20T00:00:00Z');
-      const filtered = filterActivitiesByDate([], since);
-
-      expect(filtered).toEqual([]);
-    });
-
-    it('should handle date exactly at boundary', () => {
-      const since = new Date('2024-01-25T12:00:00Z');
-      const filtered = filterActivitiesByDate(mockItems, since);
-
-      // Should only include items strictly after the date
-      expect(filtered).toHaveLength(1);
-      expect(filtered[0].id).toBe(3);
     });
   });
 });

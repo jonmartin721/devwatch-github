@@ -1,4 +1,4 @@
-import { completeGitHubDeviceAuth, hasPrivateRepoAccess } from '../../shared/auth.js';
+import { completeGitHubDeviceAuth, createSignInRunner, hasPrivateRepoAccess } from '../../shared/auth.js';
 import {
   clearAuthSession,
   getAuthSession,
@@ -8,6 +8,22 @@ import { OAUTH_CONFIG } from '../../shared/config.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 
 const notifications = NotificationManager.getInstance();
+const signInRunner = createSignInRunner();
+
+/**
+ * Stop waiting for GitHub to approve a sign-in
+ * @returns {Promise<void>}
+ */
+export function cancelSignIn() {
+  return signInRunner.cancel();
+}
+
+/**
+ * @returns {boolean} Whether a sign-in is waiting for GitHub
+ */
+export function isSigningIn() {
+  return signInRunner.isRunning();
+}
 
 function setRepoAccessState(isConnected) {
   const repoHelpText = document.getElementById('repoHelpText');
@@ -74,7 +90,7 @@ function setStatusRowVisible(isVisible) {
   statusRow.classList.toggle('hidden', !isVisible);
 }
 
-function getHelpText({ isConnected = false, isWaiting = false } = {}) {
+function getHelpText({ isConnected = false, isRejected = false, isWaiting = false } = {}) {
   if (isWaiting) {
     return 'Approve access in the GitHub tab, then come back here.';
   }
@@ -83,16 +99,16 @@ function getHelpText({ isConnected = false, isWaiting = false } = {}) {
     return 'Reconnect GitHub to change access to private repositories.';
   }
 
-  if (isConnected) {
+  if (isConnected && !isRejected) {
     return 'Your GitHub sign-in stays in this Chrome profile until you disconnect it.';
   }
 
   return 'GitHub opens in a new tab and your code is copied. Paste it if GitHub asks, then approve access.';
 }
 
-export async function updatePrivateReposHelp() {
+export async function updatePrivateReposHelp({ isRejected = false } = {}) {
   const authSession = await getAuthSession();
-  setHelpText(getHelpText({ isConnected: Boolean(authSession?.accessToken) }));
+  setHelpText(getHelpText({ isConnected: Boolean(authSession?.accessToken), isRejected }));
 }
 
 function setStatus(message = '', statusClass = '') {
@@ -118,6 +134,7 @@ export function applyStoredConnection(authSession, options = {}) {
   setDeviceCode(options.userCode || '');
   setHelpText(options.helpText || getHelpText({
     isConnected,
+    isRejected: options.isRejected,
     isWaiting: options.statusClass === 'checking'
   }));
 
@@ -136,7 +153,10 @@ export function applyStoredConnection(authSession, options = {}) {
     return;
   }
 
-  if (isConnected) {
+  if (isConnected && options.isRejected) {
+    setStatus('GitHub sign-in expired or was revoked. Reconnect GitHub.', 'invalid');
+    setStatusRowVisible(true);
+  } else if (isConnected) {
     setStatus(
       username ? `Connected as ${username}` : 'GitHub is connected',
       'valid'
@@ -153,6 +173,7 @@ export async function clearToken() {
     return false;
   }
 
+  await cancelSignIn();
   await clearAuthSession();
 
   applyStoredConnection(null);
@@ -168,14 +189,16 @@ function getErrorMessage(error) {
       return 'GitHub sign-in was cancelled before access was granted.';
     case 'expired_token':
       return 'The GitHub sign-in code expired. Start again to reconnect.';
-    case 'aborted':
-      return 'GitHub sign-in was cancelled.';
     default:
       return 'GitHub sign-in failed. Try again in a moment.';
   }
 }
 
-export async function connectGitHub(_toastManager) {
+export function connectGitHub() {
+  return signInRunner.run(signIn);
+}
+
+async function signIn(signal) {
   const previousSession = await getAuthSession();
   const connectBtn = document.getElementById('connectGitHubBtn');
   const privateReposCheckbox = getPrivateReposCheckbox();
@@ -199,11 +222,15 @@ export async function connectGitHub(_toastManager) {
   try {
     const result = await completeGitHubDeviceAuth({
       includePrivate,
+      signal,
       onCode: async ({ userCode }) => {
         setDeviceCode(userCode || '');
         const copied = navigator.clipboard?.writeText
           ? await navigator.clipboard.writeText(userCode).then(() => true).catch(() => false)
           : false;
+        if (signal.aborted) {
+          return;
+        }
         setStatus(
           copied
             ? 'Waiting for GitHub. Your code is copied.'
@@ -214,6 +241,7 @@ export async function connectGitHub(_toastManager) {
       }
     });
 
+    signal.throwIfAborted();
     await setAuthSession(result.authSession);
 
     const keptPrivateAccess = !includePrivate && hasPrivateRepoAccess(result.authSession);
@@ -226,6 +254,11 @@ export async function connectGitHub(_toastManager) {
     notifications.success(`Connected to GitHub as ${result.user.login}`);
     return { isValid: true, user: result.user.login, authSession: result.authSession };
   } catch (error) {
+    if (signal.aborted) {
+      nextButtonLabel = 'Connect GitHub';
+      return { isValid: false, reason: 'aborted' };
+    }
+
     applyStoredConnection(previousSession, {
       includePrivate,
       statusMessage: getErrorMessage(error),

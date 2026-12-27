@@ -16,7 +16,6 @@ const {
   setLocalItem,
   getExcludedRepos,
   getAuthSession,
-  getWatchedRepos,
   getSettings,
   setAuthSession,
   clearActivityData,
@@ -325,24 +324,6 @@ describe('Storage Helpers', () => {
   });
 
   describe('watched repository helpers', () => {
-    it('migrates watched repositories from sync storage into local storage', async () => {
-      mockSyncStorage.watchedRepos = ['facebook/react'];
-
-      const repos = await getWatchedRepos();
-
-      expect(repos).toEqual([
-        expect.objectContaining({
-          fullName: 'facebook/react'
-        })
-      ]);
-      expect(mockLocalStorage.watchedRepos).toEqual([
-        expect.objectContaining({
-          fullName: 'facebook/react'
-        })
-      ]);
-      expect(chrome.storage.sync.remove).toHaveBeenCalledWith(['watchedRepos'], expect.any(Function));
-    });
-
     it('merges watched repositories into getSettings results', async () => {
       mockLocalStorage.watchedRepos = [{ fullName: 'vuejs/core' }];
       mockSyncStorage.filters = { prs: false, issues: true, releases: true };
@@ -578,9 +559,7 @@ describe('Storage Helpers', () => {
         readItems: ['pr-1'],
         collapsedRepos: ['owner/repo'],
         rateLimit: { remaining: 0 },
-        lastError: { message: 'old error' },
-        activities_cache: { data: [] },
-        readItems_cache: { data: [] }
+        lastError: { message: 'old error' }
       });
 
       await clearActivityData();
@@ -607,20 +586,11 @@ describe('Storage Helpers', () => {
   });
 
   describe('updateSettings', () => {
-    it('fans out watched repos, lastCheck, and sync settings to the correct storage backends', async () => {
-      await updateSettings({
-        watchedRepos: ['facebook/react'],
-        lastCheck: '2026-04-13T00:00:00.000Z',
-        theme: 'dark',
-        colorTheme: 'graphite'
-      });
+    it('saves the watch list locally and syncs the settings', async () => {
+      await updateSettings({ watchedRepos: ['facebook/react'], theme: 'dark', unknown: true });
 
-      expect(mockLocalStorage.watchedRepos).toEqual([
-        expect.objectContaining({ fullName: 'facebook/react' })
-      ]);
-      expect(mockSyncStorage.lastCheck).toBe('2026-04-13T00:00:00.000Z');
-      expect(mockSyncStorage.theme).toBe('dark');
-      expect(mockSyncStorage.colorTheme).toBe('graphite');
+      expect(mockLocalStorage).toEqual({ watchedRepos: [expect.objectContaining({ fullName: 'facebook/react' })] });
+      expect(mockSyncStorage).toEqual({ theme: 'dark' });
     });
 
     it('preserves unrelated stored settings when applying a partial update', async () => {

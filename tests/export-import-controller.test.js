@@ -1,659 +1,212 @@
-import { jest, describe, test, beforeEach, expect } from '@jest/globals';
+import { jest, describe, test, beforeEach, afterEach, expect } from '@jest/globals';
 
-// Mock NotificationManager
-const mockNotifications = {
-  success: jest.fn(),
-  error: jest.fn(),
-  info: jest.fn(),
-  warning: jest.fn()
-};
+import { exportSettings, handleImportFile } from '../options/controllers/export-import-controller.js';
+import { NotificationManager } from '../shared/ui/notification-manager.js';
+import { useFakeStorage } from './fake-storage.js';
 
-jest.unstable_mockModule('../shared/ui/notification-manager.js', () => ({
-  NotificationManager: {
-    getInstance: jest.fn(() => mockNotifications)
-  }
-}));
+const notifications = NotificationManager.getInstance();
+const watch = (fullName) => ({ fullName, addedAt: '2026-01-01T00:00:00.000Z' });
+const names = (repos) => repos.map(({ fullName }) => fullName);
 
-jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
-  getSettings: jest.fn(() => Promise.resolve({
-    watchedRepos: [],
-    mutedRepos: [],
-    pinnedRepos: [],
-    filters: { prs: true, issues: true, releases: true },
-    notifications: { prs: true, issues: true, releases: true },
-    theme: 'system',
-    colorTheme: 'polar',
-    checkInterval: 15,
-    snoozeHours: 1,
-    snoozedRepos: [],
-    itemExpiryHours: null,
-    markReadOnSnooze: false,
-    allowUnlimitedRepos: false
-  })),
-  setWatchedRepos: jest.fn(() => Promise.resolve()),
-  updateSettings: jest.fn(() => Promise.resolve())
-}));
+let storage;
 
-const { getSettings, setWatchedRepos, updateSettings } = await import('../shared/storage-helpers.js');
-const { exportSettings, handleImportFile } = await import('../options/controllers/export-import-controller.js');
+const local = () => ({ watchedRepos: [watch('octo/one'), watch('octo/two')] });
+const sync = () => ({ theme: 'light', checkInterval: 60, mutedRepos: ['octo/two'], filters: { prs: true, issues: false, releases: true } });
 
-describe('export-import-controller', () => {
+async function importFile(content, callback) {
+  const text = typeof content === 'string' ? content : JSON.stringify(content);
+  const event = { target: { files: [{ text: async () => text }], value: 'settings.json' } };
+  await handleImportFile(event, callback);
+  return event;
+}
+
+function expectNothingChanged() {
+  expect(names(storage.local.read().watchedRepos)).toEqual(['octo/one', 'octo/two']);
+  expect(storage.sync.read()).toEqual(sync());
+}
+
+beforeEach(() => {
+  // The page reloads 1.5 seconds after an import
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+  storage = useFakeStorage({ local: local(), sync: sync() });
+  ['success', 'error', 'info', 'warning'].forEach(type => jest.spyOn(notifications, type).mockImplementation(() => {}));
+  global.confirm = jest.fn(() => true);
+});
+
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
+describe('exporting settings', () => {
+  let exported;
+  let link;
+
   beforeEach(() => {
-    // Clear mocks individually instead of using jest.clearAllMocks()
-    mockNotifications.success.mockClear();
-    mockNotifications.error.mockClear();
-    mockNotifications.info.mockClear();
-    mockNotifications.warning.mockClear();
-    getSettings.mockClear();
-    setWatchedRepos.mockClear();
-    updateSettings.mockClear();
+    exported = [];
+    global.Blob = jest.fn(([content]) => { exported.push(JSON.parse(content)); });
+    URL.createObjectURL = jest.fn(() => 'blob:settings');
+    URL.revokeObjectURL = jest.fn();
+    jest.spyOn(window.HTMLAnchorElement.prototype, 'click').mockImplementation(function click() { link = this; });
+  });
 
-    // Mock chrome.storage
-    global.chrome = {
-      storage: {
-        sync: {
-          get: jest.fn(),
-          set: jest.fn(() => Promise.resolve())
-        }
-      },
-      runtime: {
-        sendMessage: jest.fn()
-      }
+  test('saves the repositories and settings to a dated file', async () => {
+    await exportSettings();
+
+    expect(exported[0].settings).toEqual(expect.objectContaining({ ...sync(), snoozeHours: 1 }));
+    expect(names(exported[0].settings.watchedRepos)).toEqual(['octo/one', 'octo/two']);
+    expect(link.download).toBe(`github-devwatch-settings-${new Date().toISOString().slice(0, 10)}.json`);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:settings');
+    expect(notifications.success).toHaveBeenCalledWith('Settings exported successfully');
+  });
+
+  test('never puts the GitHub sign-in in the file', async () => {
+    await storage.local.set({ githubAuthSession: { accessToken: 'gho_secret' } });
+    await exportSettings();
+
+    expect(JSON.stringify(exported)).not.toContain('gho_secret');
+  });
+
+  test('a file can be imported again', async () => {
+    await exportSettings();
+    storage = useFakeStorage();
+    await importFile(exported[0]);
+
+    expect(names(storage.local.read().watchedRepos)).toEqual(['octo/one', 'octo/two']);
+    expect(storage.sync.read()).toEqual(expect.objectContaining(sync()));
+  });
+
+  test('says so when it fails', async () => {
+    allowUnexpectedConsole('error');
+    storage.sync.get.mockImplementation(() => { throw new Error('disk error'); });
+    await exportSettings();
+
+    expect(notifications.error).toHaveBeenCalledWith('Failed to export settings');
+  });
+});
+
+describe('importing settings', () => {
+  test('replaces what is in the file', async () => {
+    const settings = {
+      watchedRepos: ['octo/three', { fullName: 'octo/four' }],
+      mutedRepos: ['octo/three'],
+      pinnedRepos: ['octo/four'],
+      filters: { prs: false, issues: true, releases: false },
+      notifications: { prs: false, issues: false, releases: false },
+      theme: 'dark',
+      checkInterval: 30,
+      snoozeHours: 4,
+      snoozedRepos: [{ repo: 'octo/four', expiresAt: 1800000000000 }]
     };
+    const event = await importFile({ settings });
 
-    // Mock URL.createObjectURL and revokeObjectURL
-    global.URL.createObjectURL = jest.fn(() => 'blob:mock-url');
-    global.URL.revokeObjectURL = jest.fn();
-
-    // Mock Blob
-    global.Blob = jest.fn((content, options) => ({
-      content,
-      type: options.type
-    }));
-
-    // Reset document.body
-    document.body.innerHTML = '';
-  });
-  describe('exportSettings', () => {
-    test('exports all settings with default values', async () => {
-      getSettings.mockResolvedValueOnce({
-        watchedRepos: [],
-        mutedRepos: [],
-        pinnedRepos: [],
-        filters: { prs: true, issues: true, releases: true },
-        notifications: { prs: true, issues: true, releases: true },
-        theme: 'system',
-        colorTheme: 'polar',
-        checkInterval: 15,
-        snoozeHours: 1,
-        snoozedRepos: [],
-        itemExpiryHours: null,
-        markReadOnSnooze: false,
-        allowUnlimitedRepos: false
-      });
-
-      await exportSettings();
-
-      // Check that a blob was created
-      expect(global.Blob).toHaveBeenCalled();
-      expect(URL.createObjectURL).toHaveBeenCalled();
-      expect(mockNotifications.success).toHaveBeenCalledWith('Settings exported successfully');
-    });
-
-    test('creates blob with correct content structure', async () => {
-      const mockData = {
-        watchedRepos: ['owner/repo1', 'owner/repo2'],
-        mutedRepos: ['owner/muted'],
-        pinnedRepos: ['owner/pinned'],
-        filters: { prs: true, issues: false, releases: true },
-        notifications: { prs: false, issues: true, releases: true },
-        theme: 'dark',
-        colorTheme: 'graphite',
-        checkInterval: 30,
-        snoozeHours: 2,
-        snoozedRepos: ['owner/snoozed'],
-        itemExpiryHours: 24,
-        markReadOnSnooze: true,
-        allowUnlimitedRepos: true
-      };
-
-      getSettings.mockResolvedValueOnce(mockData);
-
-      await exportSettings();
-
-      const blobCall = global.Blob.mock.calls[0];
-      const jsonString = blobCall[0][0];
-      const exportData = JSON.parse(jsonString);
-
-      expect(exportData.version).toBe('1.0.0');
-      expect(exportData.exportedAt).toBeDefined();
-      expect(exportData.settings.watchedRepos).toEqual(['owner/repo1', 'owner/repo2']);
-      expect(exportData.settings.theme).toBe('dark');
-      expect(exportData.settings.checkInterval).toBe(30);
-    });
-
-    test('uses default values for missing settings', async () => {
-      getSettings.mockResolvedValueOnce({
-        watchedRepos: ['owner/repo1'],
-        mutedRepos: [],
-        pinnedRepos: [],
-        filters: { prs: true, issues: true, releases: true },
-        notifications: { prs: true, issues: true, releases: true },
-        theme: 'system',
-        colorTheme: 'polar',
-        checkInterval: 15,
-        snoozeHours: 1,
-        snoozedRepos: [],
-        itemExpiryHours: null,
-        markReadOnSnooze: false,
-        allowUnlimitedRepos: false
-      });
-
-      await exportSettings();
-
-      const blobCall = global.Blob.mock.calls[0];
-      const jsonString = blobCall[0][0];
-      const exportData = JSON.parse(jsonString);
-
-      expect(exportData.settings.watchedRepos).toEqual(['owner/repo1']);
-      expect(exportData.settings.mutedRepos).toEqual([]);
-      expect(exportData.settings.filters).toEqual({ prs: true, issues: true, releases: true });
-      expect(exportData.settings.theme).toBe('system');
-      expect(exportData.settings.checkInterval).toBe(15);
-      expect(exportData.settings.snoozeHours).toBe(1);
-    });
-
-    test('creates download link with current date', async () => {
-      getSettings.mockResolvedValueOnce({
-        watchedRepos: [],
-        mutedRepos: [],
-        pinnedRepos: [],
-        filters: { prs: true, issues: true, releases: true },
-        notifications: { prs: true, issues: true, releases: true },
-        theme: 'system',
-        colorTheme: 'polar',
-        checkInterval: 15,
-        snoozeHours: 1,
-        snoozedRepos: [],
-        itemExpiryHours: null,
-        markReadOnSnooze: false,
-        allowUnlimitedRepos: false
-      });
-
-      const originalCreateElement = document.createElement.bind(document);
-      let capturedLink;
-
-      jest.spyOn(document, 'createElement').mockImplementation((tag) => {
-        const element = originalCreateElement(tag);
-        if (tag === 'a') {
-          capturedLink = element;
-        }
-        return element;
-      });
-
-      const dateSpy = jest.spyOn(Date.prototype, 'toISOString')
-        .mockReturnValue('2023-12-25T10:30:00.000Z');
-
-      await exportSettings();
-
-      expect(capturedLink.download).toContain('2023-12-25');
-
-      dateSpy.mockRestore();
-      document.createElement.mockRestore();
-    });
-
-    test('triggers download and cleans up', async () => {
-      getSettings.mockResolvedValueOnce({
-        watchedRepos: [],
-        mutedRepos: [],
-        pinnedRepos: [],
-        filters: { prs: true, issues: true, releases: true },
-        notifications: { prs: true, issues: true, releases: true },
-        theme: 'system',
-        colorTheme: 'polar',
-        checkInterval: 15,
-        snoozeHours: 1,
-        snoozedRepos: [],
-        itemExpiryHours: null,
-        markReadOnSnooze: false,
-        allowUnlimitedRepos: false
-      });
-
-      const originalCreateElement = document.createElement.bind(document);
-      let capturedLink;
-
-      jest.spyOn(document, 'createElement').mockImplementation((tag) => {
-        const element = originalCreateElement(tag);
-        if (tag === 'a') {
-          capturedLink = element;
-          element.click = jest.fn();
-        }
-        return element;
-      });
-
-      await exportSettings();
-
-      expect(capturedLink.click).toHaveBeenCalled();
-      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
-
-      document.createElement.mockRestore();
-    });
-
-    test('shows success notification', async () => {
-      getSettings.mockResolvedValueOnce({
-        watchedRepos: [],
-        mutedRepos: [],
-        pinnedRepos: [],
-        filters: { prs: true, issues: true, releases: true },
-        notifications: { prs: true, issues: true, releases: true },
-        theme: 'system',
-        colorTheme: 'polar',
-        checkInterval: 15,
-        snoozeHours: 1,
-        snoozedRepos: [],
-        itemExpiryHours: null,
-        markReadOnSnooze: false,
-        allowUnlimitedRepos: false
-      });
-
-      await exportSettings();
-
-      expect(mockNotifications.success).toHaveBeenCalledWith('Settings exported successfully');
-    });
-
-    test('handles export errors', async () => {
-      allowUnexpectedConsole('error');
-      getSettings.mockRejectedValueOnce(new Error('Storage error'));
-
-      await exportSettings();
-
-      expect(mockNotifications.error).toHaveBeenCalledWith('Failed to export settings');
-    });
-
-    test('handles JSON stringification errors', async () => {
-      allowUnexpectedConsole('error');
-      // Create a circular reference that JSON.stringify will fail on
-      const circular = { a: 1 };
-      circular.self = circular;
-
-      getSettings.mockResolvedValueOnce({
-        watchedRepos: [circular]
-      });
-
-      await exportSettings();
-
-      expect(mockNotifications.error).toHaveBeenCalledWith('Failed to export settings');
-    });
+    const { watchedRepos, ...syncSettings } = settings;
+    expect(watchedRepos).toHaveLength(2);
+    expect(names(storage.local.read().watchedRepos)).toEqual(['octo/three', 'octo/four']);
+    expect(storage.sync.read()).toEqual(syncSettings);
+    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'updateInterval', interval: 30 });
+    expect(notifications.success).toHaveBeenCalledWith('Settings imported successfully - reloading page...');
+    expect(event.target.value).toBe('');
   });
 
-  describe('handleImportFile', () => {
-    let mockEvent;
-    let mockFile;
-
-    beforeEach(() => {
-      mockFile = {
-        text: jest.fn()
-      };
-
-      mockEvent = {
-        target: {
-          files: [mockFile],
-          value: 'fake-file-path'
-        }
-      };
-
-      global.confirm = jest.fn(() => true);
-    });
-
-    test('does nothing if no file selected', async () => {
-      mockEvent.target.files = [];
-
-      await handleImportFile(mockEvent);
-
-      expect(mockFile.text).not.toHaveBeenCalled();
-      expect(updateSettings).not.toHaveBeenCalled();
-      expect(setWatchedRepos).not.toHaveBeenCalled();
-    });
-
-    test('imports valid settings file', async () => {
-      const importData = {
-        version: '1.0.0',
-        exportedAt: '2023-12-25T10:00:00Z',
-        settings: {
-          watchedRepos: ['owner/repo1'],
-          mutedRepos: ['owner/muted'],
-          filters: { prs: true, issues: false, releases: true },
-          theme: 'dark',
-          checkInterval: 30
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith(['owner/repo1']);
-      expect(updateSettings).toHaveBeenCalledWith(
-        expect.objectContaining({
-          mutedRepos: ['owner/muted'],
-          theme: 'dark',
-          checkInterval: 30
-        })
-      );
-    });
-
-    test('shows confirmation dialog before importing', async () => {
-      const importData = {
-        settings: {
-          watchedRepos: ['owner/repo1']
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(confirm).toHaveBeenCalledWith(
-        expect.stringContaining('This will replace your current settings')
-      );
-    });
-
-    test('cancels import if user declines confirmation', async () => {
-      global.confirm = jest.fn(() => false);
-
-      const importData = {
-        settings: {
-          watchedRepos: ['owner/repo1']
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(updateSettings).not.toHaveBeenCalled();
-      expect(setWatchedRepos).not.toHaveBeenCalled();
-      expect(mockNotifications.info).toHaveBeenCalledWith('Import cancelled');
-      expect(mockEvent.target.value).toBe('');
-    });
-
-    test('uses default values for missing settings', async () => {
-      const importData = {
-        settings: {
-          watchedRepos: ['owner/repo1']
-          // Other settings missing
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith(['owner/repo1']);
-      const setCall = updateSettings.mock.calls[0][0];
-      expect(setCall.mutedRepos).toEqual([]);
-      expect(setCall.pinnedRepos).toEqual([]);
-      expect(setCall.filters).toEqual({ prs: true, issues: true, releases: true });
-      expect(setCall.theme).toBe('dark');
-      expect(setCall.checkInterval).toBe(15);
-    });
-
-    test('skips invalid repository names and replaces invalid settings', async () => {
-      mockFile.text.mockResolvedValueOnce(JSON.stringify({
-        settings: {
-          watchedRepos: ['owner/repo1', { fullName: 'owner/repo2' }, '../user', 'owner/..', 'owner/repo?x=1', null],
-          checkInterval: 0.0001,
-          theme: 'neon'
-        }
-      }));
-
-      await handleImportFile(mockEvent);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith(['owner/repo1', { fullName: 'owner/repo2' }]);
-      expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({ checkInterval: 15, theme: 'dark' }));
-      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ action: 'updateInterval', interval: 15 });
-      expect(mockNotifications.warning).toHaveBeenCalledWith('Settings imported. Skipped 4 invalid repository names.');
-    });
-
-    test('sends message to update check interval', async () => {
-      const importData = {
-        settings: {
-          watchedRepos: [],
-          checkInterval: 60
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
-        action: 'updateInterval',
-        interval: 60
-      });
-    });
-
-    test('calls loadSettingsCallback if provided', async () => {
-      const loadSettingsCallback = jest.fn(() => Promise.resolve());
-
-      const importData = {
-        settings: {
-          watchedRepos: []
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent, loadSettingsCallback);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith([]);
-      expect(loadSettingsCallback).toHaveBeenCalled();
-    });
-
-    test('shows success notification and schedules page reload', async () => {
-      allowUnexpectedConsole('error');
-      jest.useFakeTimers();
-
-      const importData = {
-        settings: {
-          watchedRepos: []
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(mockNotifications.success).toHaveBeenCalledWith(
-        expect.stringContaining('Settings imported successfully')
-      );
-
-      // Verify the reload timer fires without throwing
-      await jest.advanceTimersByTimeAsync(1500);
-
-      jest.useRealTimers();
-    });
-
-    test('handles invalid JSON', async () => {
-      allowUnexpectedConsole('error');
-      mockFile.text.mockResolvedValueOnce('invalid json');
-
-      await handleImportFile(mockEvent);
-
-      expect(mockNotifications.error).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to import settings')
-      );
-      expect(mockEvent.target.value).toBe('');
-    });
-
-    test('handles missing settings property', async () => {
-      allowUnexpectedConsole('error');
-      const importData = {
-        version: '1.0.0'
-        // Missing settings property
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(mockNotifications.error).toHaveBeenCalledWith(
-        expect.stringContaining('Invalid settings file format')
-      );
-    });
-
-    test('handles file read errors', async () => {
-      allowUnexpectedConsole('error');
-      mockFile.text.mockRejectedValueOnce(new Error('File read error'));
-
-      await handleImportFile(mockEvent);
-
-      expect(mockNotifications.error).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to import settings')
-      );
-      expect(mockEvent.target.value).toBe('');
-    });
-
-    test('handles storage errors', async () => {
-      allowUnexpectedConsole('error');
-      const importData = {
-        settings: {
-          watchedRepos: []
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-      updateSettings.mockRejectedValueOnce(new Error('Storage error'));
-
-      await handleImportFile(mockEvent);
-
-      expect(mockNotifications.error).toHaveBeenCalled();
-      expect(mockEvent.target.value).toBe('');
-    });
-
-    test('clears file input value after successful import', async () => {
-      const importData = {
-        settings: {
-          watchedRepos: []
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith([]);
-      expect(mockEvent.target.value).toBe('');
-    });
-
-    test('clears file input value even after errors', async () => {
-      allowUnexpectedConsole('error');
-      mockFile.text.mockRejectedValueOnce(new Error('Test error'));
-
-      await handleImportFile(mockEvent);
-
-      expect(mockEvent.target.value).toBe('');
-    });
-
-    test('handles callback errors gracefully', async () => {
-      allowUnexpectedConsole('error');
-      const failingCallback = jest.fn(() => Promise.reject(new Error('Callback error')));
-
-      const importData = {
-        settings: {
-          watchedRepos: []
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent, failingCallback);
-
-      expect(mockNotifications.error).toHaveBeenCalled();
-    });
-
-    test('imports all settings properties correctly', async () => {
-      const importData = {
-        settings: {
-          watchedRepos: ['owner/repo1', 'owner/repo2'],
-          mutedRepos: ['owner/muted1'],
-          pinnedRepos: ['owner/pinned1'],
-          filters: { prs: false, issues: true, releases: false },
-          notifications: { prs: true, issues: false, releases: true },
-          theme: 'light',
-          checkInterval: 30,
-          snoozeHours: 4,
-          snoozedRepos: [{ repo: 'owner/snoozed1', expiresAt: 1800000000000 }]
-        }
-      };
-
-      mockFile.text.mockResolvedValueOnce(JSON.stringify(importData));
-
-      await handleImportFile(mockEvent);
-
-      expect(setWatchedRepos).toHaveBeenCalledWith(['owner/repo1', 'owner/repo2']);
-      expect(updateSettings).toHaveBeenCalledWith(expect.objectContaining({
-        mutedRepos: ['owner/muted1'],
-        pinnedRepos: ['owner/pinned1'],
-        filters: { prs: false, issues: true, releases: false },
-        notifications: { prs: true, issues: false, releases: true },
-        theme: 'light',
-        checkInterval: 30,
-        snoozeHours: 4,
-        snoozedRepos: [{ repo: 'owner/snoozed1', expiresAt: 1800000000000 }]
-      }));
-    });
+  test('leaves everything the file does not have as it is', async () => {
+    await importFile({ settings: { snoozeHours: 4 } });
+
+    expect(names(storage.local.read().watchedRepos)).toEqual(['octo/one', 'octo/two']);
+    expect(storage.sync.read()).toEqual({ ...sync(), snoozeHours: 4 });
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
   });
 
-  describe('integration scenarios', () => {
-    test('exported settings can be reimported', async () => {
-      // First, export settings
-      const originalSettings = {
-        watchedRepos: ['owner/repo1'],
-        mutedRepos: ['owner/muted'],
-        filters: { prs: true, issues: false, releases: true },
-        theme: 'dark',
-        colorTheme: 'polar',
-        notifications: { prs: true, issues: true, releases: true },
-        checkInterval: 30,
-        snoozeHours: 1,
-        snoozedRepos: [],
-        pinnedRepos: [],
-        itemExpiryHours: null,
-        markReadOnSnooze: false,
-        allowUnlimitedRepos: false
-      };
+  test('empties the list only when the file has an empty list', async () => {
+    await importFile({ settings: { watchedRepos: [] } });
 
-      getSettings.mockResolvedValueOnce(originalSettings);
+    expect(storage.local.read().watchedRepos).toEqual([]);
+    expect(storage.sync.read()).toEqual(sync());
+  });
 
-      await exportSettings();
-
-      // Get the exported JSON
-      const blobCall = global.Blob.mock.calls[0];
-      const exportedJson = blobCall[0][0];
-
-      // Now import it back
-      const mockFile = {
-        text: jest.fn(() => Promise.resolve(exportedJson))
-      };
-
-      const mockEvent = {
-        target: {
-          files: [mockFile],
-          value: 'fake-path'
-        }
-      };
-
-      global.confirm = jest.fn(() => true);
-
-      await handleImportFile(mockEvent);
-
-      // Verify the imported settings match the original
-      const importedSettings = updateSettings.mock.calls[0][0];
-      expect(setWatchedRepos).toHaveBeenCalledWith(originalSettings.watchedRepos);
-      expect(importedSettings.mutedRepos).toEqual(originalSettings.mutedRepos);
-      expect(importedSettings.theme).toBe(originalSettings.theme);
-      expect(importedSettings.checkInterval).toBe(originalSettings.checkInterval);
+  test('says how many repositories it replaces before it does', async () => {
+    confirm.mockImplementation(() => {
+      expectNothingChanged();
+      return false;
     });
+    const event = await importFile({ settings: { watchedRepos: ['octo/three'], theme: 'dark' } });
+
+    expect(confirm.mock.calls[0][0]).toContain('Your 2 watched repositories will be replaced with the 1 in this file.');
+    expectNothingChanged();
+    expect(notifications.info).toHaveBeenCalledWith('Import cancelled');
+    expect(event.target.value).toBe('');
+  });
+
+  test('says that repositories stay when the file has none', async () => {
+    await importFile({ settings: { theme: 'dark' } });
+
+    expect(confirm.mock.calls[0][0]).toContain('Your watched repositories stay the same');
+  });
+
+  test('skips invalid names and replaces invalid settings', async () => {
+    await importFile({
+      settings: {
+        watchedRepos: ['octo/three', { fullName: 'octo/four' }, '../user', 'octo/..', 'octo/repo?x=1', null],
+        checkInterval: 0.0001,
+        theme: 'neon'
+      }
+    });
+
+    expect(names(storage.local.read().watchedRepos)).toEqual(['octo/three', 'octo/four']);
+    expect(storage.sync.read()).toEqual({ ...sync(), checkInterval: 15, theme: 'dark' });
+    expect(notifications.warning).toHaveBeenCalledWith('Settings imported. Skipped 4 invalid repository names.');
+  });
+
+  test.each([
+    ['text that is not JSON', 'not json'],
+    ['another JSON file', { name: 'package', version: '1.0.0' }],
+    ['null', null],
+    ['a list', []],
+    ['no settings', { settings: {} }],
+    ['settings of another app', { settings: { fontSize: 12 } }],
+    ['settings as text', { settings: 'dark' }],
+    ['only invalid names', { settings: { watchedRepos: ['../user', 'nope'], theme: 'dark' } }]
+  ])('rejects %s without asking or changing anything', async (_name, content) => {
+    allowUnexpectedConsole('error');
+    const event = await importFile(content);
+
+    expect(confirm).not.toHaveBeenCalled();
+    expectNothingChanged();
+    expect(notifications.error).toHaveBeenCalledWith(expect.stringContaining('Failed to import settings'));
+    expect(event.target.value).toBe('');
+  });
+
+  test('puts the settings back when the repositories cannot be saved', async () => {
+    allowUnexpectedConsole('error');
+    storage.local.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+    await importFile({ settings: { watchedRepos: ['octo/three'], theme: 'dark', checkInterval: 5 } });
+
+    expect(names(storage.local.read().watchedRepos)).toEqual(['octo/one', 'octo/two']);
+    expect(storage.sync.read()).toEqual(expect.objectContaining(sync()));
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
+    expect(notifications.error).toHaveBeenCalledWith(expect.stringContaining('Storage quota exceeded'));
+  });
+
+  test('changes nothing when the settings cannot be saved', async () => {
+    allowUnexpectedConsole('error');
+    storage.sync.onSet = () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+    await importFile({ settings: { watchedRepos: ['octo/three'], theme: 'dark' } });
+
+    expectNothingChanged();
+    expect(notifications.error).toHaveBeenCalled();
+  });
+
+  test('does nothing without a file', async () => {
+    await handleImportFile({ target: { files: [] } });
+
+    expect(confirm).not.toHaveBeenCalled();
+    expectNothingChanged();
+  });
+
+  test('loads the new settings into the page', async () => {
+    const callback = jest.fn(async () => expect(storage.sync.read().theme).toBe('dark'));
+    await importFile({ settings: { theme: 'dark' } }, callback);
+
+    expect(callback).toHaveBeenCalled();
   });
 });

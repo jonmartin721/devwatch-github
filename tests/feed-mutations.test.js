@@ -8,23 +8,15 @@ import {
   markActivitiesAsRead,
   markActivityAsUnread,
   removeRepoFeedData,
-  toggleCollapsedRepo,
-  togglePinnedRepoList,
+  setListedRepos,
   upsertSnoozedRepo
 } from '../shared/feed-mutations.js';
 
 describe('feed-mutations', () => {
-  test('toggles collapsed repos with set semantics', () => {
-    const collapsed = toggleCollapsedRepo(new Set(['facebook/react']), 'vuejs/core');
-
-    expect(collapsed).toEqual(new Set(['facebook/react', 'vuejs/core']));
-    expect(toggleCollapsedRepo(collapsed, 'facebook/react')).toEqual(new Set(['vuejs/core']));
-  });
-
-  test('toggles pinned repos without duplicates', () => {
-    expect(togglePinnedRepoList(['facebook/react'], 'vuejs/core')).toEqual(['facebook/react', 'vuejs/core']);
-    expect(togglePinnedRepoList(['facebook/react'], 'facebook/react')).toEqual([]);
-    expect(togglePinnedRepoList(null, 'solidjs/solid')).toEqual(['solidjs/solid']);
+  test('puts repositories on a list once, and takes them off', () => {
+    expect(setListedRepos(['facebook/react'], ['vuejs/core', 'facebook/react'], true)).toEqual(['facebook/react', 'vuejs/core']);
+    expect(setListedRepos(['facebook/react', 'vuejs/core'], ['facebook/react'], false)).toEqual(['vuejs/core']);
+    expect(setListedRepos(undefined, ['facebook/react'], true)).toEqual(['facebook/react']);
   });
 
   test('upserts snoozed repos in place', () => {
@@ -56,11 +48,6 @@ describe('feed-mutations', () => {
     expect(readItems.sort()).toEqual(['1', '2', '3']);
     expect(markActivityAsUnread(readItems, '2').sort()).toEqual(['1', '3']);
     expect(markActivityAsUnread(null, '2')).toEqual([]);
-  });
-
-  test('handles collapsed repos when the existing collection is missing or array-backed', () => {
-    expect(toggleCollapsedRepo(null, 'facebook/react')).toEqual(new Set(['facebook/react']));
-    expect(toggleCollapsedRepo(['facebook/react'], 'vuejs/core')).toEqual(new Set(['facebook/react', 'vuejs/core']));
   });
 
   test('removes repo feed data and matching read items', () => {

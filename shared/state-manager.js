@@ -1,15 +1,15 @@
 /**
- * Centralized state management for GitHub DevWatch extension
- * Provides consistent state handling across popup, options, and background scripts
+ * What the popup is showing. This is a copy that can be older than what is
+ * saved, so it is never written back. Changes are saved through storage-helpers
+ * or the service worker.
  */
 
-import { getActivityData, getSettings, setWatchedRepos, getExcludedRepos } from './storage-helpers.js';
+import { getActivityData, getSettings, getExcludedRepos } from './storage-helpers.js';
 import { STORAGE_DEFAULTS } from './storage-helpers.js';
-import { STORAGE_CONFIG } from './config.js';
-import { prepareActivitiesForStorage, filterVisibleActivities, countUnreadActivities } from './feed-policy.js';
+import { filterVisibleActivities } from './feed-policy.js';
 
 /**
- * Centralized state manager with reactive updates
+ * State manager with reactive updates
  */
 class StateManager {
   constructor() {
@@ -124,15 +124,13 @@ class StateManager {
   }
 
   /**
-   * Update state and persist to storage if needed
+   * Update what is shown
    * @param {Object|Function} updates - State updates or updater function
    * @param {Object} options - Update options
-   * @param {boolean} options.persist - Whether to persist to storage
    * @param {boolean} options.notify - Whether to notify subscribers
-   * @returns {Promise<void>}
    */
-  async setState(updates, options = {}) {
-    const { persist = true, notify = true } = options;
+  setState(updates, options = {}) {
+    const { notify = true } = options;
 
     if (!this.initialized) {
       return;
@@ -145,11 +143,6 @@ class StateManager {
       this.state = updates(this.state);
     } else {
       this.state = { ...this.state, ...updates };
-    }
-
-    // Persist to storage if needed
-    if (persist) {
-      await this.persistState(updates);
     }
 
     // Notify subscribers of changes
@@ -194,174 +187,6 @@ class StateManager {
   }
 
   /**
-   * Persist state changes to Chrome storage
-   * @param {Object} updates - Updates to persist
-   * @returns {Promise<void>}
-   */
-  async persistState(updates) {
-    const updatesObj = typeof updates === 'function' ? updates(this.state) : updates;
-    const persistPromises = [];
-
-    // Persist settings that go to sync storage
-    if ('watchedRepos' in updatesObj) {
-      persistPromises.push(setWatchedRepos(updatesObj.watchedRepos));
-    }
-
-    const syncKeys = [
-      'mutedRepos',
-      'snoozedRepos',
-      'filters',
-      'notifications',
-      'checkInterval',
-      'snoozeHours',
-      'theme',
-      'colorTheme',
-      'itemExpiryHours',
-      'markReadOnSnooze',
-      'allowUnlimitedRepos'
-    ];
-    const syncUpdates = {};
-
-    syncKeys.forEach(key => {
-      if (key in updatesObj) {
-        syncUpdates[key] = updatesObj[key];
-      }
-    });
-
-    if ('pinnedRepos' in updatesObj) {
-      syncUpdates.pinnedRepos = updatesObj.pinnedRepos;
-    }
-
-    // Batch all sync updates into a single write operation to avoid quota issues
-    if (Object.keys(syncUpdates).length > 0) {
-      if (typeof chrome !== 'undefined' && chrome.storage) {
-        persistPromises.push(
-          new Promise((resolve, reject) => {
-            chrome.storage.sync.set(syncUpdates, () => {
-              if (chrome.runtime && chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-              } else {
-                resolve();
-              }
-            });
-          })
-        );
-      }
-    }
-
-    // Persist activity data that goes to local storage
-    const localKeys = ['allActivities', 'readItems'];
-    const localUpdates = {};
-
-    localKeys.forEach(key => {
-      if (key in updatesObj) {
-        localUpdates[key === 'allActivities' ? 'activities' : key] = updatesObj[key];
-      }
-    });
-
-    if ('collapsedRepos' in updatesObj) {
-      const collapsedRepos = updatesObj.collapsedRepos;
-      localUpdates.collapsedRepos = Array.from(collapsedRepos instanceof Set ? collapsedRepos : collapsedRepos || []);
-    }
-
-    // Batch all local updates into a single write operation to avoid quota issues
-    if (Object.keys(localUpdates).length > 0) {
-      if (typeof chrome !== 'undefined' && chrome.storage) {
-        persistPromises.push(
-          new Promise((resolve, reject) => {
-            chrome.storage.local.set(localUpdates, () => {
-              if (chrome.runtime && chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-              } else {
-                resolve();
-              }
-            });
-          })
-        );
-      }
-    }
-
-    await Promise.all(persistPromises);
-  }
-
-  /**
-   * Reset state to defaults
-   * @param {Array<string>} [keys] - Optional keys to reset (if not provided, resets all)
-   * @returns {Promise<void>}
-   */
-  async reset(keys = null) {
-    const updates = {};
-
-    if (keys) {
-      // Reset specific keys
-      keys.forEach(key => {
-        if (key in STORAGE_DEFAULTS) {
-          updates[key] = key === 'collapsedRepos'
-            ? new Set(STORAGE_DEFAULTS.collapsedRepos)
-            : STORAGE_DEFAULTS[key];
-        }
-      });
-    } else {
-      // Reset all to defaults
-      Object.assign(updates, STORAGE_DEFAULTS);
-      updates.collapsedRepos = new Set(STORAGE_DEFAULTS.collapsedRepos);
-    }
-
-    await this.setState(updates);
-  }
-
-  /**
-   * Add activity to the state
-   * @param {Array<Object>} activities - Activities to add
-   * @returns {Promise<void>}
-   */
-  async addActivities(activities) {
-    const currentActivities = this.getState('allActivities');
-    const excludedRepos = getExcludedRepos(this.getState('mutedRepos'), this.getState('snoozedRepos'));
-    const trimmedActivities = prepareActivitiesForStorage(currentActivities, activities, {
-      excludedRepos,
-      maxStored: STORAGE_CONFIG.MAX_ACTIVITIES_STORED
-    });
-
-    await this.setState({ allActivities: trimmedActivities });
-  }
-
-  /**
-   * Mark activities as read
-   * @param {Array<string>} activityIds - Activity IDs to mark as read
-   * @returns {Promise<void>}
-   */
-  async markAsRead(activityIds) {
-    const readItems = new Set(this.getState('readItems'));
-    activityIds.forEach(id => readItems.add(id));
-
-    await this.setState({ readItems: Array.from(readItems) });
-  }
-
-  /**
-   * Add repository to watched list
-   * @param {string} repo - Repository to add
-   * @returns {Promise<void>}
-   */
-  async addWatchedRepo(repo) {
-    const watchedRepos = [...this.getState('watchedRepos')];
-    if (!watchedRepos.includes(repo)) {
-      watchedRepos.push(repo);
-      await this.setState({ watchedRepos });
-    }
-  }
-
-  /**
-   * Remove repository from watched list
-   * @param {string} repo - Repository to remove
-   * @returns {Promise<void>}
-   */
-  async removeWatchedRepo(repo) {
-    const watchedRepos = this.getState('watchedRepos').filter(r => r !== repo);
-    await this.setState({ watchedRepos });
-  }
-
-  /**
    * Get filtered activities based on current filters
    * @returns {Array<Object>} Filtered activities
    */
@@ -403,27 +228,6 @@ class StateManager {
 
     return counts;
   }
-
-  /**
-   * Get state statistics
-   * @returns {Object} State statistics
-   */
-  getStats() {
-    const { allActivities, readItems, watchedRepos, mutedRepos, snoozedRepos, itemExpiryHours } = this.state;
-    const excludedRepos = getExcludedRepos(mutedRepos, snoozedRepos);
-
-    return {
-      totalActivities: allActivities.length,
-      readActivities: readItems.length,
-      unreadActivities: countUnreadActivities(allActivities, {
-        excludedRepos,
-        itemExpiryHours,
-        readItems
-      }),
-      watchedRepositories: watchedRepos.length,
-      lastActivity: allActivities[0]?.createdAt || null
-    };
-  }
 }
 
 // Create singleton instance
@@ -433,9 +237,4 @@ export const stateManager = new StateManager();
 export const useState = () => stateManager.getState();
 export const setState = (updates, options) => stateManager.setState(updates, options);
 export const subscribe = (callback, keys) => stateManager.subscribe(callback, keys);
-export const addActivities = (activities) => stateManager.addActivities(activities);
-export const markAsRead = (activityIds) => stateManager.markAsRead(activityIds);
-export const addWatchedRepo = (repo) => stateManager.addWatchedRepo(repo);
-export const removeWatchedRepo = (repo) => stateManager.removeWatchedRepo(repo);
 export const getFilteredActivities = () => stateManager.getFilteredActivities();
-export const getStats = () => stateManager.getStats();

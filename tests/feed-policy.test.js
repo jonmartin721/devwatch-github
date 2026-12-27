@@ -19,21 +19,19 @@ describe('feed-policy', () => {
         { id: 'incoming-2', repo: 'owner/repo', createdAt: '2025-01-02T02:00:00Z' }
       ];
 
-      const result = prepareActivitiesForStorage(existing, incoming, { maxStored: 3 });
+      const result = prepareActivitiesForStorage(existing, incoming, 3);
 
       expect(result.map(activity => activity.id)).toEqual(['incoming-1', 'incoming-2', 'existing-1']);
     });
 
-    test('filters excluded repositories before storing', () => {
+    test('keeps one of an item that arrives twice, and its neighbors', () => {
       const result = prepareActivitiesForStorage([], [
-        { id: 'muted-1', repo: 'muted/repo' },
-        { id: 'visible-1', repo: 'active/repo' }
-      ], {
-        excludedRepos: new Set(['muted/repo'])
-      });
+        { id: 'new-1', repo: 'owner/repo' },
+        { id: 'new-1', repo: 'owner/repo' },
+        { id: 'new-2', repo: 'owner/repo' }
+      ]);
 
-      expect(result).toHaveLength(1);
-      expect(result[0].repo).toBe('active/repo');
+      expect(result.map(activity => activity.id)).toEqual(['new-1', 'new-2']);
     });
   });
 

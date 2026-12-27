@@ -1,14 +1,34 @@
 import { showError } from '../../shared/error-handler.js';
 import { stateManager, useState, setState } from '../../shared/state-manager.js';
+import { getLocalItems, updateLocalItems, updateSyncItems } from '../../shared/storage-helpers.js';
 import {
-  clearArchivedFeedData,
   getAllActivityIds,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
   markActivityAsUnread,
-  toggleCollapsedRepo,
-  togglePinnedRepoList
+  setListedRepos
 } from '../../shared/feed-mutations.js';
+
+/**
+ * Have the service worker change the saved feed
+ * @param {Object} message - Action for the service worker
+ * @throws {Error} If the change wasn't saved
+ */
+async function changeSavedFeed(message) {
+  const response = await chrome.runtime.sendMessage(message);
+  if (response?.success === false) {
+    throw new Error(response.error);
+  }
+}
+
+async function setReposCollapsed(repos, isCollapsed) {
+  const collapsedRepos = setListedRepos([...useState().collapsedRepos], repos, isCollapsed);
+  setState({ collapsedRepos: new Set(collapsedRepos) });
+
+  await updateLocalItems(['collapsedRepos'], (stored) => ({
+    collapsedRepos: setListedRepos(stored.collapsedRepos, repos, isCollapsed)
+  }));
+}
 
 /**
  * Toggles the collapsed state of a repository group
@@ -17,9 +37,7 @@ import {
  * @param {Function} renderActivitiesCallback - Callback to re-render activities
  */
 export async function toggleRepoCollapse(repo, collapsedRepos, renderActivitiesCallback) {
-  const updatedCollapsedRepos = toggleCollapsedRepo(collapsedRepos, repo);
-  await setState({ collapsedRepos: updatedCollapsedRepos });
-
+  await setReposCollapsed([repo], !collapsedRepos.has(repo));
   renderActivitiesCallback?.();
 }
 
@@ -32,9 +50,12 @@ export async function toggleRepoCollapse(repo, collapsedRepos, renderActivitiesC
  */
 export async function togglePinRepo(repo, pinnedRepos, setPinnedReposCallback, renderActivitiesCallback) {
   try {
-    const updatedPinnedRepos = togglePinnedRepoList(pinnedRepos, repo);
-    await setState({ pinnedRepos: updatedPinnedRepos });
-    setPinnedReposCallback?.(updatedPinnedRepos);
+    const isPinned = !pinnedRepos.includes(repo);
+    const updated = await updateSyncItems(['pinnedRepos'], (stored) => ({
+      pinnedRepos: setListedRepos(stored.pinnedRepos, [repo], isPinned)
+    }));
+    setState(updated);
+    setPinnedReposCallback?.(updated.pinnedRepos);
     renderActivitiesCallback?.();
   } catch (error) {
     showError('errorMessage', error, null, { action: 'toggle pin repository', repo }, 3000);
@@ -48,7 +69,7 @@ export async function togglePinRepo(repo, pinnedRepos, setPinnedReposCallback, r
  */
 export async function snoozeRepo(repo, loadActivitiesCallback) {
   try {
-    await chrome.runtime.sendMessage({ action: 'snoozeRepo', repo });
+    await changeSavedFeed({ action: 'snoozeRepo', repo });
     await loadActivitiesCallback();
   } catch (error) {
     showError('errorMessage', error, null, { action: 'snooze repository', repo }, 3000);
@@ -85,17 +106,15 @@ export function snoozeRepoWithAnimation(repo, repoHeaderElement, repoActivitiesE
  * @param {Function} renderActivitiesCallback - Callback to re-render activities
  */
 export async function toggleReadState(id, renderActivitiesCallback) {
-  const state = useState();
-  const isRead = state.readItems.includes(id);
+  const isRead = useState().readItems.includes(id);
   const action = isRead ? 'markAsUnread' : 'markAsRead';
 
   try {
-    await chrome.runtime.sendMessage({ action, id });
-    if (isRead) {
-      await setState({ readItems: markActivityAsUnread(state.readItems, id) });
-    } else {
-      await setState({ readItems: markActivitiesAsRead(state.readItems, [id]) });
-    }
+    await changeSavedFeed({ action, id });
+    const { readItems } = useState();
+    setState({
+      readItems: isRead ? markActivityAsUnread(readItems, id) : markActivitiesAsRead(readItems, [id])
+    });
     renderActivitiesCallback();
   } catch (error) {
     showError('errorMessage', error, null, { action: 'toggle read state' }, 3000);
@@ -111,8 +130,8 @@ export async function markAsRead(id) {
   if (state.readItems.includes(id)) return;
 
   try {
-    await chrome.runtime.sendMessage({ action: 'markAsRead', id });
-    await setState({ readItems: markActivitiesAsRead(state.readItems, [id]) });
+    await changeSavedFeed({ action: 'markAsRead', id });
+    setState({ readItems: markActivitiesAsRead(useState().readItems, [id]) });
   } catch (error) {
     showError('errorMessage', error, null, { action: 'mark as read' }, 3000);
   }
@@ -147,10 +166,9 @@ export function markAsReadWithAnimation(id, itemElement, renderActivitiesCallbac
  */
 export async function handleMarkAllRead(renderActivitiesCallback) {
   try {
-    const state = useState();
     const visibleActivityIds = getAllActivityIds(stateManager.getFilteredActivities());
-    await chrome.runtime.sendMessage({ action: 'markActivitiesAsRead', ids: visibleActivityIds });
-    await setState({ readItems: markActivitiesAsRead(state.readItems, visibleActivityIds) });
+    await changeSavedFeed({ action: 'markActivitiesAsRead', ids: visibleActivityIds });
+    setState({ readItems: markActivitiesAsRead(useState().readItems, visibleActivityIds) });
     renderActivitiesCallback();
   } catch (error) {
     showError('errorMessage', error, null, { action: 'mark all as read' }, 3000);
@@ -164,18 +182,9 @@ export async function handleMarkAllRead(renderActivitiesCallback) {
  */
 export async function handleCollapseAll(collapsedRepos, renderActivitiesCallback) {
   const visibleRepos = [...new Set(stateManager.getFilteredActivities().map(activity => activity.repo))];
-  const updatedCollapsedRepos = new Set(collapsedRepos);
-  const allCollapsed = visibleRepos.every(repo => updatedCollapsedRepos.has(repo));
+  const allCollapsed = visibleRepos.every(repo => collapsedRepos.has(repo));
 
-  visibleRepos.forEach(repo => {
-    if (allCollapsed) {
-      updatedCollapsedRepos.delete(repo);
-    } else {
-      updatedCollapsedRepos.add(repo);
-    }
-  });
-
-  await setState({ collapsedRepos: updatedCollapsedRepos });
+  await setReposCollapsed(visibleRepos, !allCollapsed);
   renderActivitiesCallback?.();
 }
 
@@ -193,8 +202,8 @@ export async function markRepoAsRead(repo, renderActivitiesCallback) {
       return; // Nothing to mark as read
     }
 
-    await chrome.runtime.sendMessage({ action: 'markRepoAsRead', repo });
-    await setState({ readItems: markActivitiesAsRead(state.readItems, unreadItems) });
+    await changeSavedFeed({ action: 'markRepoAsRead', repo });
+    setState({ readItems: markActivitiesAsRead(useState().readItems, unreadItems) });
     renderActivitiesCallback();
   } catch (error) {
     console.error('[markRepoAsRead] Error:', error);
@@ -203,21 +212,15 @@ export async function markRepoAsRead(repo, renderActivitiesCallback) {
 }
 
 /**
- * Clears archived items from storage and local UI state.
+ * Clears archived items, then shows what is saved now. A check can have added
+ * new items since the popup opened.
  * @param {Function} renderActivitiesCallback - Callback to re-render activities
  */
 export async function clearArchive(renderActivitiesCallback) {
   try {
-    await chrome.runtime.sendMessage({ action: 'clearArchive' });
-    const state = useState();
-    const clearedState = clearArchivedFeedData({
-      activities: state.allActivities,
-      readItems: state.readItems
-    });
-    await setState({
-      allActivities: clearedState.activities,
-      readItems: clearedState.readItems
-    });
+    await changeSavedFeed({ action: 'clearArchive' });
+    const { activities = [], readItems = [] } = await getLocalItems(['activities', 'readItems']);
+    setState({ allActivities: activities, readItems });
     renderActivitiesCallback?.();
   } catch (error) {
     showError('errorMessage', error, null, { action: 'clear archive' }, 3000);

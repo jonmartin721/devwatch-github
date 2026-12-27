@@ -47,7 +47,7 @@ Each check uses one request per repository for each activity type you track. Wit
 
 Connecting covers public repositories. Tick **Include private repositories** to add yours. That asks for GitHub's `repo` permission, which also allows changes, because GitHub has no read-only version. DevWatch only reads activity.
 
-To remove private access later, untick the box under **Setup** in settings and reconnect GitHub.
+To remove private access later, untick the box under **Setup** in settings and reconnect GitHub. GitHub may keep listing the permission for DevWatch. To remove it there too, revoke DevWatch in your [authorized apps on GitHub](https://github.com/settings/applications), then connect again.
 
 ## Settings
 

@@ -29,16 +29,39 @@ export function isPublicOnlyToken(response) {
     && !scopes.split(/[,\s]+/).includes(OAUTH_CONFIG.PRIVATE_REPO_SCOPE);
 }
 
+async function mentionsRateLimit(response) {
+  try {
+    const { message } = await response.clone().json();
+    return /rate limit/i.test(message);
+  } catch (_error) {
+    return false;
+  }
+}
+
 /**
- * Whether GitHub refused a request because of a rate limit. Its secondary
- * limits answer 403 with requests still remaining.
+ * How long GitHub wants us to wait, if it refused a request because of a rate
+ * limit. Its secondary limits answer 403 with requests still remaining, and
+ * sometimes only the message tells them apart from missing permission.
  * @param {Response} response - Fetch response object
- * @returns {boolean} True if the request can work again later
+ * @returns {Promise<number|null>} Milliseconds to wait, 0 when GitHub doesn't
+ *   say how long, or null if this isn't a rate limit
  */
-export function isRateLimitResponse(response) {
-  return response.status === 429
-    || (response.status === 403
-      && (response.headers.get('X-RateLimit-Remaining') === '0' || Boolean(response.headers.get('Retry-After'))));
+export async function getRateLimitDelay(response) {
+  if (response.status !== 403 && response.status !== 429) {
+    return null;
+  }
+
+  const retryAfter = parseInt(response.headers.get('Retry-After'), 10);
+  if (Number.isFinite(retryAfter)) {
+    return retryAfter * 1000;
+  }
+
+  if (response.headers.get('X-RateLimit-Remaining') === '0') {
+    const reset = parseInt(response.headers.get('X-RateLimit-Reset'), 10) * 1000;
+    return Number.isFinite(reset) ? Math.max(reset - Date.now(), 0) : 0;
+  }
+
+  return response.status === 429 || await mentionsRateLimit(response) ? 0 : null;
 }
 
 /**
@@ -136,37 +159,4 @@ export function mapActivity(item, type, repo) {
     // Return base activity as fallback
     return baseActivity;
   }
-}
-
-/**
- * Filter activities based on date threshold
- * @param {Array} items - Array of activity items
- * @param {Date} since - Date to filter from
- * @param {string} dateField - Field name containing the date (default: 'created_at')
- * @returns {Array} Filtered items
- */
-export function filterActivitiesByDate(items, since, dateField = 'created_at') {
-  // Validate inputs
-  if (!Array.isArray(items)) {
-    return [];
-  }
-
-  if (!(since instanceof Date) || isNaN(since.getTime())) {
-    return items; // Return all items if date is invalid
-  }
-
-  return items.filter(item => {
-    // Validate item exists and has the date field
-    if (!item || !item[dateField]) {
-      return false;
-    }
-
-    // Parse and validate the date
-    const itemDate = new Date(item[dateField]);
-    if (isNaN(itemDate.getTime())) {
-      return false;
-    }
-
-    return itemDate > since;
-  });
 }

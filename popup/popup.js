@@ -1,8 +1,12 @@
 import { applyTheme, applyColorTheme, DEFAULT_THEME } from '../shared/utils.js';
-import { getSyncItem, getWatchedRepos } from '../shared/storage-helpers.js';
+import {
+  dismissReconnectNotice,
+  getSyncItem,
+  getWatchedRepos,
+  needsReconnectNotice
+} from '../shared/storage-helpers.js';
 import { showError } from '../shared/error-handler.js';
 import {
-  isOffline,
   showOfflineStatus,
   setupOfflineListeners
 } from '../shared/offline-manager.js';
@@ -60,7 +64,17 @@ async function initializePopup() {
     // Setup state change subscription
     subscribe((currentState, previousState) => {
       // Re-render activities when relevant state changes
-      const relevantKeys = ['allActivities', 'currentFilter', 'searchQuery', 'showArchive', 'readItems', 'collapsedRepos', 'pinnedRepos'];
+      const relevantKeys = [
+        'allActivities',
+        'currentFilter',
+        'searchQuery',
+        'showArchive',
+        'readItems',
+        'mutedRepos',
+        'snoozedRepos',
+        'collapsedRepos',
+        'pinnedRepos'
+      ];
       const hasRelevantChanges = relevantKeys.some(key => currentState[key] !== previousState[key]);
 
       if (hasRelevantChanges) {
@@ -104,6 +118,13 @@ function setupEventListeners() {
   document.getElementById('darkModeBtn')?.addEventListener('click', () => toggleDarkMode());
   document.getElementById('settingsLink').addEventListener('click', () => {
     chrome.runtime.openOptionsPage();
+  });
+  document.getElementById('reconnectBtn')?.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#setup') });
+  });
+  document.getElementById('dismissReconnectBtn')?.addEventListener('click', async () => {
+    await dismissReconnectNotice();
+    await updateReconnectNotice();
   });
   document.getElementById('helpBtn').addEventListener('click', () => {
     chrome.tabs.create({ url: 'https://github.com/jonmartin721/devwatch-github#readme' });
@@ -166,8 +187,19 @@ async function loadActivities(options = {}) {
   const watchedRepos = await getWatchedRepos();
   watchedRepoNames = watchedRepos.map(repo => repo.fullName);
   updateRepoCount();
+  await updateReconnectNotice();
+
+  // The loading message replaces the list, so its cache no longer matches
+  if (activityRenderer && !options.skipLoadingIndicator) {
+    activityRenderer.lastRenderedData = null;
+  }
 
   await loadActivitiesController(() => renderActivities(), options);
+}
+
+async function updateReconnectNotice() {
+  const isNeeded = await needsReconnectNotice();
+  document.getElementById('reconnectNotice')?.classList.toggle('hidden', !isNeeded);
 }
 
 // Wrapper for renderActivities to pass all necessary callbacks
@@ -309,18 +341,6 @@ function setupOfflineHandlers() {
       showOfflineStatus('errorMessage', true);
     }
   );
-
-  // Store original handleRefresh for offline-aware handling
-  const originalHandleRefresh = window.handleRefresh || handleRefresh;
-
-  // Override handleRefresh with offline check
-  window.handleRefresh = async function() {
-    if (isOffline()) {
-      showError('errorMessage', new Error('Cannot refresh while offline'), null, { action: 'refresh activities' }, 3000);
-      return;
-    }
-    return originalHandleRefresh.call(this);
-  };
 }
 
 // Export functions for testing

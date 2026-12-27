@@ -1,6 +1,6 @@
 # Privacy Policy for GitHub Devwatch
 
-**Last Updated: December 25, 2026**
+**Last Updated: December 27, 2026**
 
 ## Overview
 
@@ -121,7 +121,7 @@ You have complete control over your data:
 - **View Your Data**: All settings are visible in the extension's options page
 - **Delete Your Data**: Uninstall the extension to remove all data, or use "Reset DevWatch" in settings
 - **Export Your Data**: Use the backup/restore feature to export your settings
-- **Remove Private Access**: Untick "Include private repositories" under Setup in settings and reconnect GitHub
+- **Remove Private Access**: Untick "Include private repositories" under Setup in settings and reconnect GitHub. GitHub may keep listing the permission for DevWatch. To remove it there too, revoke the OAuth app as described below, then connect again
 - **Revoke Access**: Disconnect locally in DevWatch, and revoke the OAuth app in GitHub's authorized applications settings at any time
 
 ## Security

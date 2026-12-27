@@ -142,3 +142,39 @@ describe('Options accessibility', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+function getCssRules(file) {
+  const style = document.createElement('style');
+  style.textContent = readFileSync(path.join(__dirname, '..', file), 'utf8');
+  document.head.append(style);
+  const rules = [...style.sheet.cssRules];
+  style.remove();
+  return rules;
+}
+
+const findStyle = (rules, selector) => rules.find(rule => rule.selectorText === selector)?.style;
+
+// Without it the row grows with the list, and the dialog is centered far below the window
+it('the import dialog is laid out in the window, not in the length of its list', () => {
+  const modal = findStyle(getCssRules('options/options.css'), '.modal');
+
+  expect(modal.getPropertyValue('grid-template')).toBe('minmax(0, 1fr) / minmax(0, 1fr)');
+});
+
+// Forced colors turn backgrounds into one color, so a switch needs a border and system colors
+describe('switches in high contrast mode', () => {
+  it.each([
+    ['popup/popup.css', '.toggle-switch', '.toggle-checkbox:checked + .toggle-switch'],
+    ['options/options.css', '.switch-track', '.switch input:checked + .switch-track']
+  ])('%s shows whether they are on', (file, off, on) => {
+    const rules = getCssRules(file)
+      .filter(rule => rule.media?.mediaText === '(forced-colors: active)')
+      .flatMap(rule => [...rule.cssRules]);
+    const getStyle = selector => findStyle(rules, selector);
+
+    expect(getStyle(off)?.border).toContain('ButtonText');
+    expect(getStyle(`${off}::before`)?.background).toBe('ButtonText');
+    expect(getStyle(on)?.background).toBe('Highlight');
+    expect(getStyle(`${on}::before`)?.background).toBe('HighlightText');
+  });
+});
