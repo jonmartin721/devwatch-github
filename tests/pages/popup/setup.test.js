@@ -16,7 +16,6 @@ let tokenAnswers;
 async function openSetup(currentStep, { data = {}, sync = {}, local = {} } = {}) {
   storage = useFakeStorage({
     local: {
-      githubOAuthClientId: 'Iv1.test-client-id',
       onboarding_state: { currentStep, completed: false, skippedSteps: [], data },
       ...local,
     },

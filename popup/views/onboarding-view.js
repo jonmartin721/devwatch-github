@@ -1,11 +1,9 @@
 import {
-  createGitHubAuthSession,
   createSignInRunner,
-  fetchGitHubUser,
   hasPrivateRepoAccess,
   openGitHubDevicePage,
-  pollForGitHubAccessToken,
   requestGitHubDeviceCode,
+  waitForGitHubApproval,
 } from '../../shared/auth.js';
 import { OnboardingManager } from '../../shared/onboarding.js';
 import { fetchGitHubRepoSource, getGitHubRepoSourceConfig } from '../../shared/github-repo-sources.js';
@@ -100,60 +98,23 @@ async function copyTextToClipboard(text) {
   }
 }
 
-function createPendingDeviceAuthState(deviceCodeData) {
-  const issuedAt = Date.now();
-  const expiresAt = issuedAt + (deviceCodeData.expiresIn ?? 900) * 1000;
-
-  return {
-    deviceCode: deviceCodeData.deviceCode,
-    userCode: deviceCodeData.userCode,
-    verificationUri: deviceCodeData.verificationUri,
-    verificationUriComplete: deviceCodeData.verificationUriComplete || null,
-    interval: deviceCodeData.interval ?? 5,
-    expiresIn: deviceCodeData.expiresIn ?? 900,
-    issuedAt,
-    expiresAt,
-  };
-}
-
-function getPendingDeviceCodeData(tokenData) {
-  const pending = tokenData?.pendingDeviceAuth;
-  if (!pending?.deviceCode) {
-    return null;
-  }
-
-  return {
-    deviceCode: pending.deviceCode,
-    userCode: pending.userCode,
-    verificationUri: pending.verificationUri,
-    verificationUriComplete: pending.verificationUriComplete || null,
-    interval: pending.interval ?? 5,
-    expiresIn: pending.expiresIn ?? 900,
-    expiresAt: pending.expiresAt ?? Date.now() + (pending.expiresIn ?? 900) * 1000,
-  };
-}
-
 // GitHub can be disconnected, or setup restarted, after the sign-in was saved
 async function getSignInStepData() {
   const tokenData = await onboardingManager.getStepData('token');
   return tokenData?.validated && !(await getAccessToken()) ? { ...tokenData, validated: false } : tokenData;
 }
 
-async function persistConnectedTokenState(result) {
-  await setAuthSession(result.authSession);
+async function saveSignIn(authSession) {
+  await setAuthSession(authSession);
   await onboardingManager.saveStepData('token', {
     validated: true,
-    username: result.user.login,
-    authType: result.authSession.authType || 'oauth_device',
+    username: authSession.username,
+    authType: 'oauth_device',
   });
 }
 
 async function completePendingDeviceAuth(tokenData, elements, options) {
-  const pendingDeviceCodeData = getPendingDeviceCodeData(tokenData);
-  if (!pendingDeviceCodeData) {
-    return null;
-  }
-
+  const { pendingDeviceAuth } = tokenData;
   const { tokenStatus, validateBtn, privateReposCheckbox, nextBtn } = elements;
   const { signal } = options;
   if (options.showCheckingStatus) {
@@ -163,35 +124,26 @@ async function completePendingDeviceAuth(tokenData, elements, options) {
   privateReposCheckbox.disabled = true;
 
   try {
-    const tokenDataResult = await pollForGitHubAccessToken(pendingDeviceCodeData, { signal });
-    const user = await fetchGitHubUser(tokenDataResult.accessToken, { signal });
-    const result = {
-      tokenData: tokenDataResult,
-      user,
-      authSession: createGitHubAuthSession(tokenDataResult, user),
-    };
+    const authSession = await waitForGitHubApproval(pendingDeviceAuth, signal);
 
     // Settings can be reset while this waits, which takes the sign-in back too
     const latestTokenData = await onboardingManager.getStepData('token');
-    if (
-      signal.aborted ||
-      latestTokenData?.pendingDeviceAuth?.deviceCode !== pendingDeviceCodeData.deviceCode
-    ) {
-      return null;
+    if (signal.aborted || latestTokenData?.pendingDeviceAuth?.deviceCode !== pendingDeviceAuth.deviceCode) {
+      return false;
     }
 
-    await persistConnectedTokenState(result);
+    await saveSignIn(authSession);
 
-    tokenStatus.innerHTML = getStatusMarkup('success', `Connected as ${result.user.login}`);
+    tokenStatus.innerHTML = getStatusMarkup('success', `Connected as ${authSession.username}`);
     validateBtn.textContent = 'Connected';
     if (nextBtn) {
       nextBtn.disabled = false;
     }
 
-    return result;
+    return true;
   } catch (error) {
     if (signal.aborted) {
-      return null;
+      return false;
     }
 
     if (error?.code === 'access_denied' || error?.code === 'expired_token') {
@@ -792,7 +744,7 @@ function setupTokenStepListeners(loadActivitiesCallback) {
     let wasCancelled = false;
 
     try {
-      const result = await signInRunner.run(async (signal) => {
+      const isConnected = await signInRunner.run(async (signal) => {
         try {
           return await task(signal);
         } finally {
@@ -800,7 +752,7 @@ function setupTokenStepListeners(loadActivitiesCallback) {
         }
       });
 
-      if (result) {
+      if (isConnected) {
         try {
           await loadAuthenticatedRepoSourcePreview('mine', { force: true });
         } catch (_prefetchError) {
@@ -815,13 +767,11 @@ function setupTokenStepListeners(loadActivitiesCallback) {
 
       tokenStatus.innerHTML = getStatusMarkup(
         'error',
-        error?.code === 'client_id_missing'
-          ? 'GitHub OAuth client ID is not configured for this build.'
-          : error?.code === 'access_denied'
-            ? 'GitHub connection was cancelled'
-            : error?.code === 'expired_token'
-              ? 'GitHub connection expired. Start again.'
-              : 'GitHub connection failed'
+        error?.code === 'access_denied'
+          ? 'GitHub connection was cancelled'
+          : error?.code === 'expired_token'
+            ? 'GitHub connection expired. Start again.'
+            : 'GitHub connection failed'
       );
       validateBtn.disabled = false;
       validateBtn.textContent = 'Connect GitHub';
@@ -833,7 +783,7 @@ function setupTokenStepListeners(loadActivitiesCallback) {
   void signIn(async (signal) => {
     const existingTokenData = await onboardingManager.getStepData('token');
     if (signal.aborted || existingTokenData.validated || !existingTokenData.pendingDeviceAuth) {
-      return null;
+      return false;
     }
 
     showUserCode(existingTokenData.userCode || existingTokenData.pendingDeviceAuth.userCode);
@@ -847,21 +797,21 @@ function setupTokenStepListeners(loadActivitiesCallback) {
     tokenStatus.innerHTML = getStatusMarkup('loading', 'Starting GitHub connection...');
 
     void signIn(async (signal) => {
-      const deviceCodeData = await requestGitHubDeviceCode({ includePrivate, signal });
-      const pendingDeviceAuth = createPendingDeviceAuthState(deviceCodeData);
-      showUserCode(deviceCodeData.userCode);
+      const pendingDeviceAuth = await requestGitHubDeviceCode({ includePrivate, signal });
+      const { userCode } = pendingDeviceAuth;
+      showUserCode(userCode);
 
-      const copied = await copyTextToClipboard(deviceCodeData.userCode).catch(() => false);
+      const copied = await copyTextToClipboard(userCode).catch(() => false);
       signal.throwIfAborted();
       tokenStatus.innerHTML = getStatusMarkup(
         'loading',
         copied
-          ? `Code ${deviceCodeData.userCode} copied to clipboard in case GitHub asks for it.`
-          : `If GitHub asks for a code, enter ${deviceCodeData.userCode}.`
+          ? `Code ${userCode} copied to clipboard in case GitHub asks for it.`
+          : `If GitHub asks for a code, enter ${userCode}.`
       );
 
       const pendingTokenData = {
-        userCode: deviceCodeData.userCode,
+        userCode,
         validated: false,
         authType: 'oauth_device',
         includePrivate,
@@ -869,7 +819,7 @@ function setupTokenStepListeners(loadActivitiesCallback) {
       };
       await onboardingManager.saveStepData('token', pendingTokenData);
 
-      openGitHubDevicePage(deviceCodeData);
+      openGitHubDevicePage(pendingDeviceAuth);
       return completePendingDeviceAuth(pendingTokenData, tokenElements, {
         showCheckingStatus: false,
         signal,
