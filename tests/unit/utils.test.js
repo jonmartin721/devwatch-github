@@ -25,8 +25,11 @@ describe('Date Formatting', () => {
     [0, 'today'],
     [1, 'yesterday'],
     [3, '3 days ago'],
+    [7, '1 week ago'],
     [14, '2 weeks ago'],
+    [30, '1 month ago'],
     [60, '2 months ago'],
+    [365, '1 year ago'],
     [730, '2 years ago'],
   ])('writes out how long ago %i days is', (days, text) => {
     const date = new Date(Date.now() - days * 24 * 60 * 60 * 1000);

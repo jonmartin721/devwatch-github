@@ -93,6 +93,10 @@ export function applyColorTheme(colorTheme) {
   updateThemeCache({ colorTheme: normalizedColorTheme });
 }
 
+function formatTimeAgo(count, unit) {
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
 /**
  * Format a date string into a human-readable relative time
  * @param {string} dateString - ISO date string
@@ -116,9 +120,9 @@ export function formatDate(dateString, options = {}) {
     if (diffDays === 0) return 'today';
     if (diffDays === 1) return 'yesterday';
     if (diffDays < 7) return `${diffDays} days ago`;
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
-    return `${Math.floor(diffDays / 365)} years ago`;
+    if (diffDays < 30) return formatTimeAgo(Math.floor(diffDays / 7), 'week');
+    if (diffDays < 365) return formatTimeAgo(Math.floor(diffDays / 30), 'month');
+    return formatTimeAgo(Math.floor(diffDays / 365), 'year');
   }
 
   // Compact mode (for popup - default behavior)
