@@ -593,6 +593,26 @@ input[type="checkbox"] {
   outline-offset: 2px;
 }
 
+/* High contrast mode drops the colors that show a switch and its state */
+@media (forced-colors: active) {
+  .switch-track {
+    padding: 2px;
+    border: 1px solid ButtonText;
+  }
+
+  .switch-track::before {
+    background: ButtonText;
+  }
+
+  .switch input:checked + .switch-track {
+    background: Highlight;
+  }
+
+  .switch input:checked + .switch-track::before {
+    background: HighlightText;
+  }
+}
+
 .switch.disabled {
   opacity: 0.4;
   cursor: default;

@@ -1179,6 +1179,26 @@ header {
   outline-offset: 2px;
 }
 
+/* High contrast mode drops the colors that show a switch and its state */
+@media (forced-colors: active) {
+  .toggle-switch {
+    padding: 2px;
+    border: 1px solid ButtonText;
+  }
+
+  .toggle-switch::before {
+    background: ButtonText;
+  }
+
+  .toggle-checkbox:checked + .toggle-switch {
+    background: Highlight;
+  }
+
+  .toggle-checkbox:checked + .toggle-switch::before {
+    background: HighlightText;
+  }
+}
+
 /* Setup buttons */
 .onboarding-nav {
   display: flex;
