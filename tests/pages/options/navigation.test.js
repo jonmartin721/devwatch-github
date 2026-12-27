@@ -159,6 +159,8 @@ describe('release notes', () => {
           '# Changelog',
           '## v1.3.0',
           '## 1.3.0 - 2026-01-01',
+          'Before the first section',
+          '## [1.3.0]',
           '## Highlights ✨🎉',
           '  A **bold** move with `code`',
           '#not a heading',
@@ -183,6 +185,7 @@ describe('release notes', () => {
       'Ten',
     ]);
     expect([...getNotes().querySelectorAll('p')].map(({ textContent }) => textContent.trim())).toEqual([
+      'Before the first section',
       'A bold move with code',
       '#not a heading',
       'C# 14 is fine',
