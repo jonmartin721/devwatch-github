@@ -38,13 +38,18 @@ function createArea(areaName, initialItems, notify) {
     });
 
   const area = {
+    /** Set to a function that gets the names and throws to make a read fail */
+    onGet: null,
     /** Set to a function that gets the items and throws to make a save fail */
     onSet: null,
+    /** Set to a function that gets the names and throws to make a removal fail */
+    onRemove: null,
     /** What is stored now */
     read: () => clone(items),
 
     get: vi.fn((keys, callback) =>
       respond(callback, () => {
+        area.onGet?.(keys);
         if (keys === null || keys === undefined) return clone(items);
         const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
         return clone(
@@ -65,6 +70,7 @@ function createArea(areaName, initialItems, notify) {
     ),
     remove: vi.fn((keys, callback) =>
       respond(callback, () => {
+        area.onRemove?.(keys);
         const changes = {};
         [keys]
           .flat()

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Screen readers no longer read the last update and the number of repositories as entries of the menu
 - In settings, the buttons next to a repository say which repository they belong to
 - Every setup step has a main heading, and the title in settings is part of the page header
+- Settings says a repository was updated "1 week ago" instead of "1 weeks ago"
 
 ## [1.3.1] - 2026-12-27
 

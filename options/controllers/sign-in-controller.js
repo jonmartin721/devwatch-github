@@ -5,7 +5,12 @@ import {
   requestGitHubDeviceCode,
   waitForGitHubApproval,
 } from '../../shared/auth.js';
-import { clearAuthSession, getAuthSession, setAuthSession } from '../../shared/storage-helpers.js';
+import {
+  clearAuthSession,
+  getAuthSession,
+  getLocalItem,
+  setAuthSession,
+} from '../../shared/storage-helpers.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
 import { getButton, getInput } from '../../shared/dom.js';
 
@@ -21,10 +26,11 @@ export function cancelSignIn() {
 }
 
 /**
- * @returns {boolean} Whether a sign-in is waiting for GitHub
+ * @returns {Promise<boolean>} Whether GitHub refused the saved sign-in at the last check
  */
-export function isSigningIn() {
-  return signInRunner.isRunning();
+export async function isSignInRejected() {
+  const lastError = await getLocalItem('lastError', null);
+  return lastError?.signInRejected === true;
 }
 
 function setRepoAccessState(isConnected) {
@@ -48,7 +54,7 @@ function setHelpText(message) {
   document.getElementById('token-help').textContent = message;
 }
 
-function getHelpText({ isConnected = false, isRejected = false } = {}) {
+function getHelpText({ isConnected, isRejected }) {
   if (isConnected && hasPendingPrivateReposChoice()) {
     return 'Reconnect GitHub to change access to private repositories.';
   }
@@ -58,10 +64,6 @@ function getHelpText({ isConnected = false, isRejected = false } = {}) {
   }
 
   return 'GitHub opens in a new tab and your code is copied. Paste it if GitHub asks, then approve access.';
-}
-
-export async function updatePrivateReposHelp({ isRejected = false } = {}) {
-  setHelpText(getHelpText({ isConnected: Boolean(await getAuthSession()), isRejected }));
 }
 
 function setStatus(message, statusClass = '') {
@@ -90,7 +92,7 @@ function getConnectionStatus(authSession, isRejected) {
  * @param {string} [options.errorMessage] - Why the last sign-in failed
  * @param {string} [options.helpText]
  */
-export function applyStoredConnection(
+function applyStoredConnection(
   authSession,
   { isRejected = false, includePrivate, errorMessage, helpText } = {}
 ) {
@@ -117,7 +119,7 @@ export function applyStoredConnection(
   setStatus(message, statusClass);
 }
 
-export async function clearToken() {
+async function disconnectGitHub() {
   if (!confirm('Disconnect GitHub from DevWatch?')) {
     return;
   }
@@ -138,10 +140,6 @@ function getErrorMessage(error) {
     default:
       return 'GitHub sign-in failed. Try again in a moment.';
   }
-}
-
-export function connectGitHub() {
-  return signInRunner.run(signIn);
 }
 
 async function signIn(signal) {
@@ -193,4 +191,29 @@ async function signIn(signal) {
     applyStoredConnection(previousSession, { includePrivate, errorMessage });
     notifications.error(errorMessage);
   }
+}
+
+async function showSavedConnection() {
+  applyStoredConnection(await getAuthSession(), { isRejected: await isSignInRejected() });
+}
+
+/**
+ * Shows who is connected to GitHub, and lets them connect or disconnect
+ */
+export function setupSignIn() {
+  document.getElementById('connectGitHubBtn').addEventListener('click', () => signInRunner.run(signIn));
+  document.getElementById('clearTokenBtn').addEventListener('click', disconnectGitHub);
+  document.getElementById('includePrivateRepos').addEventListener('change', async () => {
+    const isConnected = Boolean(await getAuthSession());
+    setHelpText(getHelpText({ isConnected, isRejected: await isSignInRejected() }));
+  });
+
+  chrome.storage.onChanged.addListener((/** @type {Object<string, any>} */ { lastError }) => {
+    const hasChanged = lastError?.oldValue?.signInRejected !== lastError?.newValue?.signInRejected;
+    if (hasChanged && !signInRunner.isRunning()) {
+      showSavedConnection();
+    }
+  });
+
+  return showSavedConnection();
 }
