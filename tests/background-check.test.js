@@ -96,7 +96,9 @@ describe('checking GitHub for new activity', () => {
 
     test('checks still run when the cleanup after an update fails', async () => {
       allowUnexpectedConsole('error');
-      storage.local.remove.mockRejectedValueOnce(new Error('disk error'));
+      storage.local.onSet = (items) => {
+        if (Object.keys(items).length === 0) throw new Error('disk error');
+      };
       await onInstalled({ reason: 'update' });
 
       expect(chrome.alarms.create).toHaveBeenCalledWith('checkGitHub', { periodInMinutes: 15 }, expect.any(Function));
@@ -965,11 +967,48 @@ describe('checking GitHub for new activity', () => {
     });
   });
 
-  test('updating removes the second copy of the feed', async () => {
-    start({ local: { activities_cache: { data: [] }, readItems_cache: { data: [] } } });
-    await onInstalled({ reason: 'update' });
+  describe('updating from an older version', () => {
+    const setup = (token) => ({ currentStep: 4, completed: true, skippedSteps: [], data: { token, repos: ['x'] } });
 
-    expect(storage.local.read()).not.toHaveProperty('activities_cache');
-    expect(storage.local.read()).not.toHaveProperty('readItems_cache');
+    test('asks to reconnect after setup with a personal access token, and removes the copy', async () => {
+      start({
+        local: {
+          onboarding_state: setup({ token: 'ghp_old', validated: true, username: 'octocat' }),
+          activities_cache: { data: [] },
+          readItems_cache: { data: [] }
+        }
+      });
+      await onInstalled({ reason: 'update' });
+
+      const local = storage.local.read();
+      expect(local.reconnectNotice).toBe(true);
+      expect(local.onboarding_state).toEqual(setup({}));
+      expect(local).not.toHaveProperty('activities_cache');
+      expect(local).not.toHaveProperty('readItems_cache');
+    });
+
+    test.each([
+      ['connected through GitHub', { validated: true, username: 'octocat', authType: 'oauth_device' }],
+      ['skipped the connection', { validated: false, skipped: true }],
+      ['never got to that step', undefined]
+    ])('says nothing to people who %s', async (_name, token) => {
+      start({ local: { onboarding_state: setup(token) } });
+      await onInstalled({ reason: 'update' });
+
+      expect(storage.local.read().reconnectNotice).toBeUndefined();
+      expect(storage.local.read().onboarding_state).toEqual(JSON.parse(JSON.stringify(setup(token))));
+    });
+
+    test('says nothing to people who already connected again', async () => {
+      start({
+        local: {
+          onboarding_state: setup({ validated: true, username: 'octocat' }),
+          githubAuthSession: { accessToken: 'gho_test', username: 'octocat' }
+        }
+      });
+      await onInstalled({ reason: 'update' });
+
+      expect(storage.local.read().reconnectNotice).toBeFalsy();
+    });
   });
 });

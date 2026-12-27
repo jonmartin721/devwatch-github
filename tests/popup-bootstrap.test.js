@@ -4,6 +4,8 @@ const mockApplyTheme = jest.fn();
 const mockApplyColorTheme = jest.fn();
 const mockGetSyncItem = jest.fn();
 const mockGetWatchedRepos = jest.fn();
+const mockNeedsReconnectNotice = jest.fn();
+const mockDismissReconnectNotice = jest.fn();
 const mockShowError = jest.fn();
 const mockShowOfflineStatus = jest.fn();
 const mockSetupOfflineListeners = jest.fn();
@@ -52,8 +54,10 @@ jest.unstable_mockModule('../shared/utils.js', () => ({
 }));
 
 jest.unstable_mockModule('../shared/storage-helpers.js', () => ({
+  dismissReconnectNotice: mockDismissReconnectNotice,
   getSyncItem: mockGetSyncItem,
-  getWatchedRepos: mockGetWatchedRepos
+  getWatchedRepos: mockGetWatchedRepos,
+  needsReconnectNotice: mockNeedsReconnectNotice
 }));
 
 jest.unstable_mockModule('../shared/error-handler.js', () => ({
@@ -188,6 +192,8 @@ beforeEach(async () => {
     return defaultValue;
   });
   mockGetWatchedRepos.mockResolvedValue([{ fullName: 'facebook/react' }, { fullName: 'vuejs/core' }]);
+  mockNeedsReconnectNotice.mockResolvedValue(false);
+  mockDismissReconnectNotice.mockResolvedValue();
   mockStateManagerInitialize.mockResolvedValue();
   mockUseState.mockImplementation(() => popupState);
   mockSubscribe.mockImplementation((callback) => {

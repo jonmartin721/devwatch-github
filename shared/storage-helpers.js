@@ -19,6 +19,7 @@ import {
 const AUTH_SESSION_CACHE_KEY = 'githubAuthSession';
 const LEGACY_AUTH_STORAGE_KEYS = ['encryptedGithubToken', 'encryptedGithubAuthSession', 'encryptionKey'];
 const WATCHED_REPOS_STORAGE_KEY = 'watchedRepos';
+const RECONNECT_NOTICE_KEY = 'reconnectNotice';
 const API_STATUS_KEYS = ['rateLimit', 'rateLimitPause', 'lastError'];
 const ACTIVITY_DATA_KEYS = [
   'activities',
@@ -420,8 +421,47 @@ export async function getAuthSession() {
     return sessionSession;
   }
 
+  await noteRemovedAccessToken();
   await clearLegacyAuthStorage();
   return null;
+}
+
+// Versions before 1.1.0 signed in with a personal access token. It can't be
+// used anymore, and without a notice private repositories would just go quiet.
+async function noteRemovedAccessToken() {
+  if (legacyAuthStorageChecked) {
+    return;
+  }
+
+  const { encryptedGithubToken, encryptedGithubAuthSession } = await getLocalItems(LEGACY_AUTH_STORAGE_KEYS);
+  if (encryptedGithubToken || encryptedGithubAuthSession) {
+    await showReconnectNotice();
+  }
+}
+
+/**
+ * Ask people to connect GitHub again, unless they already answered.
+ * @returns {Promise<void>}
+ */
+export async function showReconnectNotice() {
+  await updateLocalItems([RECONNECT_NOTICE_KEY], (stored) => ({
+    [RECONNECT_NOTICE_KEY]: stored[RECONNECT_NOTICE_KEY] ?? true
+  }));
+}
+
+/**
+ * Stop asking people to connect GitHub again
+ * @returns {Promise<void>}
+ */
+export function dismissReconnectNotice() {
+  return setLocalItem(RECONNECT_NOTICE_KEY, false);
+}
+
+/**
+ * @returns {Promise<boolean>} Whether to ask people to connect GitHub again
+ */
+export async function needsReconnectNotice() {
+  return await getLocalItem(RECONNECT_NOTICE_KEY, false) === true;
 }
 
 /**
@@ -436,6 +476,7 @@ export async function setAuthSession(session) {
   }
 
   await setLocalItem(AUTH_SESSION_CACHE_KEY, await encryptAuthSession(session));
+  await dismissReconnectNotice();
   await clearApiStatus();
   await clearSessionAuthStorage();
   await clearLegacyAuthStorage(true);

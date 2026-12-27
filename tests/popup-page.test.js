@@ -68,4 +68,29 @@ describe('popup page', () => {
     await waitFor(() => expect(storage.local.read().readItems).toEqual([]));
     expect(storage.local.read().activities.map(({ id }) => id)).toEqual(['b1']);
   });
+
+  describe('after personal access tokens stopped working', () => {
+    test('asks to reconnect, until it is dismissed', async () => {
+      await openPopup({ local: { reconnectNotice: true } });
+      expect(byId('reconnectNotice').classList.contains('hidden')).toBe(false);
+
+      byId('dismissReconnectBtn').click();
+      await waitFor(() => expect(byId('reconnectNotice').classList.contains('hidden')).toBe(true));
+      expect(storage.local.read().reconnectNotice).toBe(false);
+    });
+
+    test('opens the page where GitHub is connected', async () => {
+      await openPopup({ local: { reconnectNotice: true } });
+      byId('reconnectBtn').click();
+
+      expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://devwatch/options/options.html#setup' });
+      expect(readFileSync('options/options.html', 'utf8')).toContain('data-tab="setup"');
+    });
+
+    test('says nothing to everyone else', async () => {
+      await openPopup();
+
+      expect(byId('reconnectNotice').classList.contains('hidden')).toBe(true);
+    });
+  });
 });

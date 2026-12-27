@@ -1,5 +1,10 @@
 import { applyTheme, applyColorTheme, DEFAULT_THEME } from '../shared/utils.js';
-import { getSyncItem, getWatchedRepos } from '../shared/storage-helpers.js';
+import {
+  dismissReconnectNotice,
+  getSyncItem,
+  getWatchedRepos,
+  needsReconnectNotice
+} from '../shared/storage-helpers.js';
 import { showError } from '../shared/error-handler.js';
 import {
   showOfflineStatus,
@@ -114,6 +119,13 @@ function setupEventListeners() {
   document.getElementById('settingsLink').addEventListener('click', () => {
     chrome.runtime.openOptionsPage();
   });
+  document.getElementById('reconnectBtn')?.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#setup') });
+  });
+  document.getElementById('dismissReconnectBtn')?.addEventListener('click', async () => {
+    await dismissReconnectNotice();
+    await updateReconnectNotice();
+  });
   document.getElementById('helpBtn').addEventListener('click', () => {
     chrome.tabs.create({ url: 'https://github.com/jonmartin721/devwatch-github#readme' });
   });
@@ -175,6 +187,7 @@ async function loadActivities(options = {}) {
   const watchedRepos = await getWatchedRepos();
   watchedRepoNames = watchedRepos.map(repo => repo.fullName);
   updateRepoCount();
+  await updateReconnectNotice();
 
   // The loading message replaces the list, so its cache no longer matches
   if (activityRenderer && !options.skipLoadingIndicator) {
@@ -182,6 +195,11 @@ async function loadActivities(options = {}) {
   }
 
   await loadActivitiesController(() => renderActivities(), options);
+}
+
+async function updateReconnectNotice() {
+  const isNeeded = await needsReconnectNotice();
+  document.getElementById('reconnectNotice')?.classList.toggle('hidden', !isNeeded);
 }
 
 // Wrapper for renderActivities to pass all necessary callbacks

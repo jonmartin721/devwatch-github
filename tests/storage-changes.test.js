@@ -142,6 +142,44 @@ describe('watch list', () => {
   });
 });
 
+describe('reconnect notice', () => {
+  const oldToken = { encryptedGithubToken: { iv: [1], data: [2] }, encryptionKey: [3] };
+
+  test('shows once after a personal access token was removed', async () => {
+    await openPages({ local: oldToken });
+    expect(await popup.getAuthSession()).toBeNull();
+
+    expect(await popup.needsReconnectNotice()).toBe(true);
+    expect(storage.local.read()).toEqual({ reconnectNotice: true });
+  });
+
+  test('stays away after it was dismissed', async () => {
+    await openPages({ local: { ...oldToken, reconnectNotice: false } });
+    await popup.getAuthSession();
+
+    expect(await popup.needsReconnectNotice()).toBe(false);
+  });
+
+  test('ends with a new sign-in', async () => {
+    await openPages({ local: oldToken });
+    await popup.getAuthSession();
+    await popup.setAuthSession({ accessToken: 'gho_new', username: 'octocat' });
+
+    expect(await popup.needsReconnectNotice()).toBe(false);
+  });
+
+  test('is not for people who never had a token, or who are signed in', async () => {
+    await popup.getAuthSession();
+    expect(await popup.needsReconnectNotice()).toBe(false);
+
+    await openPages({ local: oldToken });
+    await popup.setAuthSession({ accessToken: 'gho_new', username: 'octocat' });
+    await openPages({ local: { ...storage.local.read(), ...oldToken } });
+    await popup.getAuthSession();
+    expect(await popup.needsReconnectNotice()).toBe(false);
+  });
+});
+
 describe('signing in or out', () => {
   test.each([
     ['a new sign-in', () => popup.setAuthSession({ accessToken: 'gho_new' })],
@@ -152,8 +190,9 @@ describe('signing in or out', () => {
     });
     await change();
 
-    const { githubAuthSession, ...rest } = storage.local.read();
+    const { githubAuthSession, reconnectNotice, ...rest } = storage.local.read();
     expect(rest).toEqual({ readItems: ['a'] });
     expect(githubAuthSession?.accessToken).toBeUndefined();
+    expect(reconnectNotice).not.toBe(true);
   });
 });

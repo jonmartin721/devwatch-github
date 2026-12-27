@@ -18,11 +18,13 @@ import {
   getWatchedRepos,
   setLocalItem,
   setLocalItems,
+  showReconnectNotice,
   updateLocalItems,
   updateSyncItems,
   withStorageLock
 } from './shared/storage-helpers.js';
 import { getRepoFullName } from './shared/repo-service.js';
+import { OnboardingManager } from './shared/onboarding.js';
 import { safelyOpenUrl } from './shared/security.js';
 import { prepareActivitiesForStorage, countUnreadActivities } from './shared/feed-policy.js';
 import {
@@ -81,8 +83,27 @@ async function startChecking() {
   await checkGitHubActivity();
 }
 
-/** Clear what older versions left behind */
+/**
+ * Clear what older versions left behind, and find out if someone needs to
+ * connect GitHub again.
+ */
 async function cleanUpAfterUpdate() {
+  const setupKey = OnboardingManager.STORAGE_KEY;
+  let hadAccessToken = false;
+
+  await updateLocalItems([setupKey], ({ [setupKey]: setup }) => {
+    const signIn = setup?.data?.token;
+    // Setup in 1.0.x took a personal access token, and kept a readable copy
+    hadAccessToken = Boolean(signIn?.validated || signIn?.token) && !signIn.authType;
+    return hadAccessToken
+      ? { [setupKey]: { ...setup, data: { ...setup.data, token: {} } } }
+      : {};
+  });
+
+  if (hadAccessToken && !await getAccessToken()) {
+    await showReconnectNotice();
+  }
+
   // The popup kept a second copy of the feed for offline use before 1.3.1
   await chrome.storage.local.remove(['activities_cache', 'readItems_cache']);
 }
