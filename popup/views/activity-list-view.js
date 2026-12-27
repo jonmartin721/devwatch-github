@@ -102,8 +102,7 @@ const listListeners = new WeakMap();
 function attachEventListeners(list, actions) {
   const existing = listListeners.get(list);
   if (existing) {
-    list.removeEventListener('click', existing.click);
-    list.removeEventListener('keydown', existing.keydown);
+    list.removeEventListener('click', existing);
   }
 
   // Create unified event delegation handler
@@ -177,6 +176,7 @@ function attachEventListeners(list, actions) {
         return;
       }
 
+      e.preventDefault();
       openActivity(activityItem);
       return;
     }
@@ -188,17 +188,8 @@ function attachEventListeners(list, actions) {
     }
   };
 
-  // Add keyboard support for activity items (role="button")
-  const keydownHandler = (e) => {
-    if (e.target.classList.contains('activity-item') && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      openActivity(e.target);
-    }
-  };
-
   list.addEventListener('click', delegationHandler);
-  list.addEventListener('keydown', keydownHandler);
-  listListeners.set(list, { click: delegationHandler, keydown: keydownHandler });
+  listListeners.set(list, delegationHandler);
 }
 
 function openActivity(activityItem) {

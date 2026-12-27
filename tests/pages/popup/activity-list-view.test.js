@@ -1,20 +1,8 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 
-const mockShowError = vi.fn();
-const mockSafelyOpenUrl = vi.fn();
-
-let mockState;
-let mockFilteredActivities;
-
-vi.doMock('../../../shared/state-manager.js', () => ({
-  stateManager: { getFilteredActivities: vi.fn(() => mockFilteredActivities) },
-  useState: vi.fn(() => mockState),
-}));
-vi.doMock('../../../shared/error-handler.js', () => ({ showError: mockShowError }));
-vi.doMock('../../../shared/security.js', () => ({ safelyOpenUrl: mockSafelyOpenUrl }));
-
-const { renderActivities } = await import('../../../popup/views/activity-list-view.js');
-const { ActivityListRenderer } = await import('../../../popup/views/activity-list-renderer.js');
+import { ActivityListRenderer } from '../../../popup/views/activity-list-renderer.js';
+import { renderActivities } from '../../../popup/views/activity-list-view.js';
+import { stateManager } from '../../../shared/state-manager.js';
 
 const ACTIVITIES = [
   {
@@ -74,12 +62,17 @@ function click(selector) {
 describe('Activity List View', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    document.body.innerHTML = '<main id="activityList"></main>';
+    document.body.innerHTML = '<main id="activityList"></main><div id="errorMessage"></div>';
     list = document.getElementById('activityList');
     renderer = new ActivityListRenderer(list);
-    mockState = { currentFilter: 'all', showArchive: false, searchQuery: '', readItems: [] };
-    mockFilteredActivities = ACTIVITIES;
-    mockSafelyOpenUrl.mockResolvedValue(true);
+    stateManager.initialized = true;
+    stateManager.setState({
+      currentFilter: 'all',
+      showArchive: false,
+      searchQuery: '',
+      readItems: [],
+      allActivities: ACTIVITIES,
+    });
     actions = Object.fromEntries(
       [
         'markAsReadWithAnimation',
@@ -97,7 +90,7 @@ describe('Activity List View', () => {
 
   describe('empty states', () => {
     beforeEach(() => {
-      mockFilteredActivities = [];
+      stateManager.setState({ allActivities: [] });
     });
 
     test.each([
@@ -106,7 +99,7 @@ describe('Activity List View', () => {
       ['issue', 'No new issues'],
       ['release', 'No new releases'],
     ])('names the selected filter (%s)', (currentFilter, message) => {
-      mockState.currentFilter = currentFilter;
+      stateManager.setState({ currentFilter });
       render();
 
       expect(list.querySelector('.empty-state').textContent).toContain(message);
@@ -120,7 +113,7 @@ describe('Activity List View', () => {
     });
 
     test('shows a search message without the add button', () => {
-      mockState.searchQuery = 'zebra';
+      stateManager.setState({ searchQuery: 'zebra' });
       render();
 
       expect(list.textContent).toContain('No matching activity');
@@ -128,7 +121,7 @@ describe('Activity List View', () => {
     });
 
     test('shows an empty archive with a way back', () => {
-      mockState.showArchive = true;
+      stateManager.setState({ showArchive: true });
       render();
 
       expect(list.textContent).toContain('Archive is empty');
@@ -149,11 +142,11 @@ describe('Activity List View', () => {
     });
 
     test('renders the feed again after an empty state', () => {
-      mockFilteredActivities = ACTIVITIES;
+      stateManager.setState({ allActivities: ACTIVITIES });
       render();
-      mockFilteredActivities = [];
+      stateManager.setState({ allActivities: [] });
       render();
-      mockFilteredActivities = ACTIVITIES;
+      stateManager.setState({ allActivities: ACTIVITIES });
       render();
 
       expect(list.querySelectorAll('.activity-item')).toHaveLength(3);
@@ -182,32 +175,26 @@ describe('Activity List View', () => {
       expect(groups[0].querySelector('.repo-unread-count').textContent.trim()).toBe('2');
     });
 
-    test('opens an activity by click and by keyboard', () => {
+    test('opens an activity from its title and from the rest of its row', () => {
       render();
       click('[data-id="1"] .activity-title');
-      list
-        .querySelector('[data-id="2"]')
-        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      click('[data-id="2"] .activity-meta');
 
-      expect(mockSafelyOpenUrl.mock.calls.map(([url]) => url)).toEqual([
+      expect(chrome.tabs.create.mock.calls.map(([{ url }]) => url)).toEqual([
         ACTIVITIES[0].url,
         ACTIVITIES[1].url,
       ]);
     });
 
-    test('reports links that are not safe to open', async () => {
-      mockSafelyOpenUrl.mockResolvedValue(false);
+    test('says so instead of opening a link outside GitHub', async () => {
+      allowUnexpectedConsole('error', 'warn');
+      stateManager.setState({ allActivities: [{ ...ACTIVITIES[0], url: 'javascript:alert(1)' }] });
       render();
-      click('[data-id="1"] .activity-title');
-      await Promise.resolve();
+      expect(list.querySelector('.activity-title').hasAttribute('href')).toBe(false);
+      click('.activity-title');
 
-      expect(mockShowError).toHaveBeenCalledWith(
-        'errorMessage',
-        expect.any(Error),
-        null,
-        { action: 'open link' },
-        3000
-      );
+      await vi.waitFor(() => expect(document.getElementById('errorMessage').textContent).not.toBe(''));
+      expect(chrome.tabs.create).not.toHaveBeenCalled();
     });
 
     test('marks an item as read without opening it', () => {
@@ -215,7 +202,7 @@ describe('Activity List View', () => {
       click('[data-id="2"] .mark-read-btn');
 
       expect(actions.markAsReadWithAnimation).toHaveBeenCalledWith('2', list.querySelector('[data-id="2"]'));
-      expect(mockSafelyOpenUrl).not.toHaveBeenCalled();
+      expect(chrome.tabs.create).not.toHaveBeenCalled();
     });
 
     test('runs repository actions without collapsing the repository', () => {
@@ -242,8 +229,8 @@ describe('Activity List View', () => {
 
   describe('archive', () => {
     beforeEach(() => {
-      mockState.showArchive = true;
-      mockState.readItems = ['1', '2', '3'];
+      stateManager.setState({ showArchive: true });
+      stateManager.setState({ readItems: ['1', '2', '3'] });
     });
 
     test('shows one archive bar with back and clear', () => {
@@ -259,8 +246,8 @@ describe('Activity List View', () => {
 
     test('removes the archive bar when the feed is back', () => {
       render();
-      mockState.showArchive = false;
-      mockState.readItems = [];
+      stateManager.setState({ showArchive: false });
+      stateManager.setState({ readItems: [] });
       render();
 
       expect(list.querySelector('.archive-bar')).toBeNull();

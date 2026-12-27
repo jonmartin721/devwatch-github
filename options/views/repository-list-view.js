@@ -75,10 +75,10 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
       <li class="repo-item ${isMuted ? 'muted' : ''} ${isPinned ? 'pinned' : ''}">
         ${renderRepoSummary({ ...repo, fullName }, { watchedRepoNames, linkName: true })}
         <div class="repo-actions">
-          <button type="button" class="icon-button pin-btn ${isPinned ? 'pinned' : ''}" ${repoAttribute} title="${pinLabel}" aria-label="${pinLabel}">
+          <button type="button" class="icon-button pin-btn ${isPinned ? 'pinned' : ''}" ${repoAttribute} title="${pinLabel}" aria-label="${pinLabel}: ${escapeHtml(fullName)}">
             ${getPinIcon(isPinned)}
           </button>
-          <button type="button" class="icon-button mute-btn ${isMuted ? 'muted' : ''}" ${repoAttribute} title="${muteLabel}" aria-label="${muteLabel}">
+          <button type="button" class="icon-button mute-btn ${isMuted ? 'muted' : ''}" ${repoAttribute} title="${muteLabel}" aria-label="${muteLabel}: ${escapeHtml(fullName)}">
             ${getMuteIcon(isMuted)}
           </button>
           <button type="button" class="icon-button remove-btn" ${repoAttribute} title="Remove" aria-label="Remove ${escapeHtml(fullName)}">
