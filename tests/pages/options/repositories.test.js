@@ -1,15 +1,7 @@
 import { describe, test, expect, vi } from 'vitest';
 
 import { mockGitHub } from '../../support/fake-github.js';
-import {
-  byId,
-  change,
-  getNames,
-  getToasts,
-  isHidden,
-  openSettings,
-  watch,
-} from '../../support/settings-page.js';
+import { byId, change, getNames, getToasts, isHidden, openSettings, watch } from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
 
 const manyRepos = (count) => Array.from({ length: count }, (_, index) => watch(`octo/repo${index + 1}`));

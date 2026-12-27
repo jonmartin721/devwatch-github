@@ -7,8 +7,9 @@ import {
   getToasts,
   isHidden,
   openSettings,
+  press,
   watch,
-} from '../../support/settings-page.js';
+} from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
 
 const session = { accessToken: 'gho_test', username: 'octocat', scopes: ['read:user'] };
@@ -27,11 +28,6 @@ const getCards = () => [...byId('importReposContainer').querySelectorAll('.repo-
 const getCardNames = () => getCards().map((card) => card.querySelector('.repo-name').textContent);
 const getCard = (fullName) => getCards()[getCardNames().indexOf(fullName)];
 const getSelected = () => [byId('selectedCount').textContent, byId('confirmImportBtn').disabled];
-const press = (key, options = {}, target = document.activeElement) => {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
-  target.dispatchEvent(event);
-  return event;
-};
 
 async function openImport({ button = 'importStarredBtn', ...options } = {}) {
   const storage = await openSettings({ session, ...options });

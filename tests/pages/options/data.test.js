@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from 'vitest';
 
 import { getAuthSession } from '../../../shared/storage-helpers.js';
-import { byId, getNames, getToasts, openSettings, watch } from '../../support/settings-page.js';
+import { byId, getNames, getToasts, openSettings, watch } from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
 
 const saved = {
