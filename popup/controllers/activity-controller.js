@@ -2,14 +2,15 @@ import { getFilteringSettings, getLocalItem } from '../../shared/storage-helpers
 import { showError, clearError } from '../../shared/error-handler.js';
 import { isOffline, showOfflineStatus } from '../../shared/offline-manager.js';
 import { setState } from '../../shared/state-manager.js';
+import { getButton } from '../../shared/dom.js';
 
 const MIN_REFRESH_SPIN_MS = 500;
 
 /**
  * Loads the saved feed. It is the same one online and offline.
  * @param {Function} renderActivitiesCallback - Callback to render activities after loading
- * @param {Object} options - Loading options
- * @param {boolean} options.skipLoadingIndicator - Don't show loading state if true (for refresh)
+ * @param {Object} [options] - Loading options
+ * @param {boolean} [options.skipLoadingIndicator] - Don't show loading state if true (for refresh)
  */
 export async function loadActivities(renderActivitiesCallback, options = {}) {
   const { skipLoadingIndicator = false } = options;
@@ -23,6 +24,7 @@ export async function loadActivities(renderActivitiesCallback, options = {}) {
   showOfflineStatus('errorMessage');
 
   try {
+    /** @type {Object<string, any>} */
     const data = await chrome.storage.local.get([
       'activities',
       'readItems',
@@ -71,7 +73,7 @@ export async function handleRefresh(loadActivitiesCallback) {
     return;
   }
 
-  const btn = document.getElementById('refreshBtn');
+  const btn = getButton('refreshBtn');
   const refreshStartedAt = Date.now();
   let refreshSucceeded = false;
 
@@ -136,7 +138,9 @@ export function updateRateLimit(rateLimit) {
     return;
   }
 
-  const minutesUntilReset = rateLimit.reset ? Math.ceil((new Date(rateLimit.reset) - new Date()) / 60000) : 0;
+  const minutesUntilReset = rateLimit.reset
+    ? Math.ceil((new Date(rateLimit.reset).getTime() - Date.now()) / 60000)
+    : 0;
   const resetText = minutesUntilReset > 0 ? `, resets in ${minutesUntilReset}m` : '';
 
   rateLimitInfo.textContent = `${rateLimit.remaining} of ${rateLimit.limit} GitHub requests left${resetText}`;

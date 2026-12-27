@@ -34,7 +34,7 @@ function isChromeExtension() {
  * Run a task while nothing else can change storage. A change has to read and
  * write inside one task, or two of them can undo each other. The lock can't be
  * taken twice, so a task must not call another function that takes it.
- * @param {Function} task - Reads and writes storage
+ * @param {() => *} task - Reads and writes storage
  * @returns {Promise<*>} What the task returns
  */
 export function withStorageLock(task) {
@@ -71,7 +71,7 @@ function clearApiStatus() {
   }
 
   return new Promise((resolve) => {
-    chrome.storage.local.remove(API_STATUS_KEYS, resolve);
+    chrome.storage.local.remove(API_STATUS_KEYS, () => resolve());
   });
 }
 
@@ -93,7 +93,7 @@ function clearSessionAuthStorage() {
   }
 
   return new Promise((resolve) => {
-    chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], resolve);
+    chrome.storage.session.remove([AUTH_SESSION_CACHE_KEY], () => resolve());
   });
 }
 
@@ -246,7 +246,7 @@ export function setLocalItem(key, value) {
 /**
  * Change synced items based on their latest saved values.
  * @param {Array<string>} keys - Storage keys the change needs
- * @param {Function} change - Gets the saved values, returns the ones to save
+ * @param {(saved: Object<string, any>) => Object<string, any>} change - Gets the saved values, returns the ones to save
  * @returns {Promise<Object>} The values that were saved
  */
 export function updateSyncItems(keys, change) {
@@ -260,7 +260,7 @@ export function updateSyncItems(keys, change) {
 /**
  * Change local items based on their latest saved values.
  * @param {Array<string>} keys - Storage keys the change needs
- * @param {Function} change - Gets the saved values, returns the ones to save
+ * @param {(saved: Object<string, any>) => Object<string, any>} change - Gets the saved values, returns the ones to save
  * @returns {Promise<Object>} The values that were saved
  */
 export function updateLocalItems(keys, change) {
@@ -479,7 +479,7 @@ export async function setAuthSession(session) {
 export async function clearAuthSession() {
   if (isChromeExtension() && chrome.storage.local?.remove) {
     await new Promise((resolve) => {
-      chrome.storage.local.remove([AUTH_SESSION_CACHE_KEY], resolve);
+      chrome.storage.local.remove([AUTH_SESSION_CACHE_KEY], () => resolve());
     });
   }
 

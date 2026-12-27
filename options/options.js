@@ -49,6 +49,7 @@ import { renderSnoozedRepos } from './controllers/snooze-controller.js';
 // Views
 import { renderRepoList } from './views/repository-list-view.js';
 import { renderRepoSummary } from './views/repository-summary.js';
+import { findAll, getButton, getInput } from '../shared/dom.js';
 
 // Global toast manager instance (singleton)
 const toastManager = NotificationManager.getInstance();
@@ -94,8 +95,8 @@ if (typeof document !== 'undefined') {
 // Theme listener imported from controllers/theme-controller.js
 
 function setupTabNavigation() {
-  const tabButtons = Array.from(document.querySelectorAll('.tab-button'));
-  const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
+  const tabButtons = findAll('.tab-button');
+  const tabPanels = findAll('.tab-panel');
 
   if (tabButtons.length === 0 || tabPanels.length === 0) {
     return;
@@ -205,7 +206,7 @@ function handleUrlParameters() {
   if (urlParams.get('showAdd') === 'true') {
     // Wait a bit for DOM to be fully ready
     setTimeout(() => {
-      const repoInput = document.getElementById('repoInput');
+      const repoInput = getInput('repoInput');
       if (repoInput) {
         repoInput.focus();
       }
@@ -275,7 +276,10 @@ function renderPopularReposSection() {
     })
     .join('');
 
-  popularReposList.querySelectorAll('.popular-repo-add-btn').forEach((button) => {
+  const addButtons = /** @type {Array<HTMLButtonElement>} */ (
+    findAll('.popular-repo-add-btn', popularReposList)
+  );
+  addButtons.forEach((button) => {
     button.addEventListener('click', async () => {
       const repoFullName = button.dataset.popularRepo;
       if (!repoFullName) {
@@ -487,8 +491,8 @@ function saveCategory(key, { isTracked, isNotified }) {
 
 function applyCategorySettingsToOptions(settings) {
   CATEGORY_SETTINGS.forEach(({ key, optionsTrackId, optionsNotifyId }) => {
-    const trackToggle = document.getElementById(optionsTrackId);
-    const notifyToggle = document.getElementById(optionsNotifyId);
+    const trackToggle = getInput(optionsTrackId);
+    const notifyToggle = getInput(optionsNotifyId);
 
     if (trackToggle) {
       trackToggle.checked = settings.filters[key] !== false;
@@ -504,22 +508,22 @@ function applySettingsToUi(settings) {
   applyTheme(settings.theme);
   applyColorTheme(settings.colorTheme);
 
-  const themeRadio = document.getElementById(`theme-${settings.theme}`);
+  const themeRadio = getInput(`theme-${settings.theme}`);
   if (themeRadio) {
     themeRadio.checked = true;
   }
 
-  const colorThemeRadio = document.getElementById(`color-${settings.colorTheme}`);
+  const colorThemeRadio = getInput(`color-${settings.colorTheme}`);
   if (colorThemeRadio) {
     colorThemeRadio.checked = true;
   }
 
-  const intervalRadio = document.getElementById(`interval-${settings.checkInterval}`);
+  const intervalRadio = getInput(`interval-${settings.checkInterval}`);
   if (intervalRadio) {
     intervalRadio.checked = true;
   }
 
-  const snoozeRadio = document.getElementById(`snooze-${settings.snoozeHours}`);
+  const snoozeRadio = getInput(`snooze-${settings.snoozeHours}`);
   if (snoozeRadio) {
     snoozeRadio.checked = true;
   }
@@ -527,14 +531,14 @@ function applySettingsToUi(settings) {
   applyCategorySettingsToOptions(settings);
 
   const itemExpiryEnabled = settings.itemExpiryHours !== null && settings.itemExpiryHours !== undefined;
-  document.getElementById('itemExpiryEnabled').checked = itemExpiryEnabled;
+  getInput('itemExpiryEnabled').checked = itemExpiryEnabled;
   document.getElementById('itemExpiryInputRow').classList.toggle('d-none', !itemExpiryEnabled);
   if (itemExpiryEnabled) {
-    document.getElementById('itemExpiryHours').value = settings.itemExpiryHours;
+    getInput('itemExpiryHours').value = String(settings.itemExpiryHours);
   }
 
-  document.getElementById('markReadOnSnooze').checked = settings.markReadOnSnooze === true;
-  document.getElementById('allowUnlimitedRepos').checked = settings.allowUnlimitedRepos === true;
+  getInput('markReadOnSnooze').checked = settings.markReadOnSnooze === true;
+  getInput('allowUnlimitedRepos').checked = settings.allowUnlimitedRepos === true;
   updateNotificationToggleStates();
 }
 
@@ -594,23 +598,23 @@ function setupEventListeners() {
   document.getElementById('importFileInput').addEventListener('change', handleImportFile);
   document.getElementById('exportBtn').addEventListener('click', exportSettings);
 
-  document.getElementById('repoInput').addEventListener('keypress', (e) => {
+  getInput('repoInput').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
       addRepo();
     }
   });
 
   // Search functionality
-  const repoSearchInput = document.getElementById('repoSearch');
+  const repoSearchInput = getInput('repoSearch');
   const repoSearchClear = document.getElementById('repoSearchClear');
 
-  repoSearchInput.addEventListener('input', (e) => {
-    state.searchQuery = e.target.value.toLowerCase();
+  repoSearchInput.addEventListener('input', () => {
+    state.searchQuery = repoSearchInput.value.toLowerCase();
     state.currentPage = 1; // Reset to first page when searching
     renderRepoListWrapper();
 
     // Show/hide clear button
-    repoSearchClear.classList.toggle('hidden', !e.target.value);
+    repoSearchClear.classList.toggle('hidden', !repoSearchInput.value);
   });
 
   repoSearchClear.addEventListener('click', () => {
@@ -623,7 +627,7 @@ function setupEventListeners() {
   });
 
   // Listen for custom hide pinned toggle event
-  document.addEventListener('hidePinnedToggle', (e) => {
+  document.addEventListener('hidePinnedToggle', (/** @type {CustomEvent} */ e) => {
     state.hidePinnedRepos = e.detail.hidden;
     state.currentPage = 1; // Reset to first page
     renderRepoListWrapper();
@@ -646,10 +650,18 @@ function setupEventListeners() {
     }
   });
 
+  /**
+   * @param {string} groupName - Name of the radio inputs
+   * @param {string} key - Setting they change
+   * @param {Object} [options]
+   * @param {(value: *) => string} [options.formatToast]
+   * @param {(value: *) => Promise<void>} [options.onChange]
+   */
   function bindRadioSetting(groupName, key, { formatToast, onChange } = {}) {
-    document.querySelectorAll(`input[name="${groupName}"]`).forEach((radio) => {
-      radio.addEventListener('change', async (e) => {
-        const rawValue = e.target.value;
+    const radios = /** @type {Array<HTMLInputElement>} */ (findAll(`input[name="${groupName}"]`));
+    radios.forEach((radio) => {
+      radio.addEventListener('change', async () => {
+        const rawValue = radio.value;
         const value = groupName === 'theme' || groupName === 'colorTheme' ? rawValue : parseInt(rawValue, 10);
 
         await updateSettings({ [key]: value });
@@ -662,9 +674,16 @@ function setupEventListeners() {
     });
   }
 
+  /**
+   * @param {string} id
+   * @param {string} key - Setting it changes
+   * @param {Object} [options]
+   * @param {(value: boolean) => Promise<void>} [options.onChange]
+   */
   function bindCheckboxSetting(id, key, { onChange } = {}) {
-    document.getElementById(id).addEventListener('change', async (e) => {
-      const value = e.target.checked;
+    const checkbox = getInput(id);
+    checkbox.addEventListener('change', async () => {
+      const value = checkbox.checked;
       await updateSettings({ [key]: value });
       await onChange?.(value);
     });
@@ -696,16 +715,15 @@ function setupEventListeners() {
   });
 
   // Auto-save itemExpiryHours changes
-  const itemExpiryEnabledCheckbox = document.getElementById('itemExpiryEnabled');
-  const itemExpiryHoursInput = document.getElementById('itemExpiryHours');
+  const itemExpiryEnabledCheckbox = getInput('itemExpiryEnabled');
+  const itemExpiryHoursInput = getInput('itemExpiryHours');
   const itemExpiryInputRow = document.getElementById('itemExpiryInputRow');
 
-  itemExpiryEnabledCheckbox.addEventListener('change', async (e) => {
-    const isEnabled = e.target.checked;
-    if (isEnabled) {
+  itemExpiryEnabledCheckbox.addEventListener('change', async () => {
+    if (itemExpiryEnabledCheckbox.checked) {
       itemExpiryInputRow.classList.remove('d-none');
       const hours = parseInt(itemExpiryHoursInput.value) || 24;
-      itemExpiryHoursInput.value = hours;
+      itemExpiryHoursInput.value = String(hours);
       await updateSettings({ itemExpiryHours: hours });
       toastManager.info(`Activity older than ${hours} hours will be removed`);
     } else {
@@ -715,14 +733,14 @@ function setupEventListeners() {
     }
   });
 
-  itemExpiryHoursInput.addEventListener('change', async (e) => {
-    let hours = parseInt(e.target.value);
+  itemExpiryHoursInput.addEventListener('change', async () => {
+    let hours = parseInt(itemExpiryHoursInput.value);
     if (isNaN(hours) || hours < 1) {
       hours = 1;
-      e.target.value = 1;
+      itemExpiryHoursInput.value = '1';
     } else if (hours > 168) {
       hours = 168;
-      e.target.value = 168;
+      itemExpiryHoursInput.value = '168';
     }
     await updateSettings({ itemExpiryHours: hours });
     toastManager.info(`Activity older than ${hours} hours will be removed`);
@@ -747,8 +765,8 @@ function setupEventListeners() {
   });
 
   CATEGORY_SETTINGS.forEach(({ key, optionsTrackId, optionsNotifyId }) => {
-    const trackToggle = document.getElementById(optionsTrackId);
-    const notifyToggle = document.getElementById(optionsNotifyId);
+    const trackToggle = getInput(optionsTrackId);
+    const notifyToggle = getInput(optionsNotifyId);
 
     trackToggle?.addEventListener('change', async () => {
       if (!trackToggle.checked && notifyToggle?.checked) {
@@ -777,7 +795,7 @@ function setupEventListeners() {
   document.getElementById('closeImportModal').addEventListener('click', closeImportModal);
   document.getElementById('cancelImportBtn').addEventListener('click', closeImportModal);
   document.getElementById('confirmImportBtn').addEventListener('click', async () => {
-    const confirmImportBtn = document.getElementById('confirmImportBtn');
+    const confirmImportBtn = getButton('confirmImportBtn');
     confirmImportBtn.disabled = true;
 
     try {
@@ -792,25 +810,21 @@ function setupEventListeners() {
     }
   });
 
-  document.getElementById('selectAllImport').addEventListener('change', (e) => {
-    const cards = document.querySelectorAll('.repo-item.import-variant:not(.already-added)');
-    cards.forEach((card) => {
-      if (e.target.checked) {
-        card.classList.add('selected');
-      } else {
-        card.classList.remove('selected');
-      }
+  const selectAllCheckbox = getInput('selectAllImport');
+  selectAllCheckbox.addEventListener('change', () => {
+    findAll('.repo-item.import-variant:not(.already-added)').forEach((card) => {
+      card.classList.toggle('selected', selectAllCheckbox.checked);
     });
     updateSelectedCount();
   });
 
-  const importSearchInput = document.getElementById('importRepoSearch');
+  const importSearchInput = getInput('importRepoSearch');
   const importSearchClear = document.getElementById('importSearchClear');
 
-  importSearchInput.addEventListener('input', (e) => {
+  importSearchInput.addEventListener('input', () => {
     filterImportRepos();
     // Show/hide clear button
-    importSearchClear.classList.toggle('hidden', !e.target.value);
+    importSearchClear.classList.toggle('hidden', !importSearchInput.value);
   });
 
   importSearchClear.addEventListener('click', () => {
@@ -821,8 +835,9 @@ function setupEventListeners() {
   });
 
   // Close modal when clicking outside
-  document.getElementById('importModal').addEventListener('click', (e) => {
-    if (e.target.id === 'importModal') {
+  const importModal = document.getElementById('importModal');
+  importModal.addEventListener('click', (e) => {
+    if (e.target === importModal) {
       closeImportModal();
     }
   });
@@ -849,8 +864,8 @@ function toggleHidePinned() {
 function updateNotificationToggleStates() {
   // Update notification toggle states based on filter states
   CATEGORY_SETTINGS.forEach(({ optionsTrackId, optionsNotifyId }) => {
-    const filterToggle = document.getElementById(optionsTrackId);
-    const notifyToggle = document.getElementById(optionsNotifyId);
+    const filterToggle = getInput(optionsTrackId);
+    const notifyToggle = getInput(optionsNotifyId);
     const notifyToggleLabel = notifyToggle.closest('.notification-toggle');
 
     if (filterToggle && notifyToggle && notifyToggleLabel) {
@@ -946,7 +961,7 @@ function showAddError(error) {
 }
 
 async function addRepo() {
-  const input = document.getElementById('repoInput');
+  const input = getInput('repoInput');
   const statusEl = document.getElementById('repoValidationStatus');
   const errorEl = document.getElementById('repoError');
   const repoInput = input.value.trim();
@@ -991,7 +1006,7 @@ async function addRepo() {
 }
 
 function showRepoError(message) {
-  const input = document.getElementById('repoInput');
+  const input = getInput('repoInput');
   const statusEl = document.getElementById('repoValidationStatus');
   const errorEl = document.getElementById('repoError');
 
@@ -1112,47 +1127,6 @@ function renderRepoListWrapper() {
     (repo) => removeRepo(repo)
   );
   renderPopularReposSection();
-}
-
-// Global wrapper for external calls
-window.renderRepoList = renderRepoListWrapper;
-
-// Import modal wrappers to pass state
-window.openImportModalWrapper = (type) => openImportModal(type, state.watchedRepos);
-window.closeImportModalWrapper = closeImportModal;
-window.filterImportReposWrapper = filterImportRepos;
-window.importSelectedReposWrapper = () =>
-  importSelectedRepos((watchedRepos) => {
-    state.watchedRepos = watchedRepos;
-    renderRepoListWrapper();
-  });
-
-// Export/import wrappers
-window.exportSettingsWrapper = exportSettings;
-window.handleImportFileWrapper = (event) => handleImportFile(event, loadSettings);
-
-// Make updateSelectedCount available globally for inline event handlers
-window.updateSelectedCount = updateSelectedCount;
-
-// Export functions for testing
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    state,
-    addRepo,
-    validateRepo,
-    removeRepo,
-    cleanupRepoNotifications,
-    toggleMuteRepo,
-    getFilteredRepos,
-    renderRepoList,
-    formatNumber,
-    formatDate: formatDateVerbose, // Export verbose formatter for tests
-    exportSettings,
-    handleImportFile,
-    clearCacheData,
-    clearAllData,
-    resetSettings,
-  };
 }
 
 // Snooze functions are now imported from controllers/snooze-controller.js
@@ -1436,7 +1410,7 @@ function setupStoredSettingsAutoRefresh() {
     return;
   }
 
-  chrome.storage.onChanged.addListener(async (changes, areaName) => {
+  chrome.storage.onChanged.addListener(async (/** @type {Object<string, any>} */ changes, areaName) => {
     if (areaName === 'sync' && (changes.filters || changes.notifications)) {
       applyCategorySettingsToOptions(await getSettings());
       updateNotificationToggleStates();

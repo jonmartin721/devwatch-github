@@ -129,8 +129,8 @@ class StateManager {
   /**
    * Update what is shown
    * @param {Object|Function} updates - State updates or updater function
-   * @param {Object} options - Update options
-   * @param {boolean} options.notify - Whether to notify subscribers
+   * @param {Object} [options] - Update options
+   * @param {boolean} [options.notify] - Whether to notify subscribers
    */
   setState(updates, options = {}) {
     const { notify = true } = options;

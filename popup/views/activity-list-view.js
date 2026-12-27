@@ -92,6 +92,9 @@ export function renderActivities(
   attachEventListeners(list, actions);
 }
 
+// The listeners of the last render, by list
+const listListeners = new WeakMap();
+
 /**
  * Attaches event listeners to the activity list using event delegation.
  * Listeners from the previous render are replaced, so they never double up.
@@ -99,9 +102,10 @@ export function renderActivities(
  * @param {Object} actions - Callbacks for the feed's controls
  */
 function attachEventListeners(list, actions) {
-  const existingListener = list._delegationListener;
-  if (existingListener) {
-    list.removeEventListener('click', existingListener);
+  const existing = listListeners.get(list);
+  if (existing) {
+    list.removeEventListener('click', existing.click);
+    list.removeEventListener('keydown', existing.keydown);
   }
 
   // Create unified event delegation handler
@@ -186,12 +190,6 @@ function attachEventListeners(list, actions) {
     }
   };
 
-  // Add the delegation listener to the list container
-  list.addEventListener('click', delegationHandler);
-
-  // Store reference to prevent duplicate listeners
-  list._delegationListener = delegationHandler;
-
   // Add keyboard support for activity items (role="button")
   const keydownHandler = (e) => {
     if (e.target.classList.contains('activity-item') && (e.key === 'Enter' || e.key === ' ')) {
@@ -200,15 +198,9 @@ function attachEventListeners(list, actions) {
     }
   };
 
-  // Remove existing keyboard listener if present
-  const existingKeydownListener = list._keydownListener;
-  if (existingKeydownListener) {
-    list.removeEventListener('keydown', existingKeydownListener);
-  }
-
-  // Add keyboard event delegation
+  list.addEventListener('click', delegationHandler);
   list.addEventListener('keydown', keydownHandler);
-  list._keydownListener = keydownHandler;
+  listListeners.set(list, { click: delegationHandler, keydown: keydownHandler });
 }
 
 function openActivity(activityItem) {

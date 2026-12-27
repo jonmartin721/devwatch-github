@@ -1,3 +1,5 @@
+import { findAll } from '../../shared/dom.js';
+
 /**
  * Sets up keyboard navigation and shortcuts for the popup
  * @param {Function} handleRefreshCallback - Callback for refresh action (r key)
@@ -16,7 +18,8 @@ export function setupKeyboardNavigation(
   // Handle keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     // Letter shortcuts would swallow typing, so inputs only keep Escape
-    if (e.key !== 'Escape' && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
+    const { tagName } = /** @type {HTMLElement} */ (e.target);
+    if (e.key !== 'Escape' && (tagName === 'INPUT' || tagName === 'TEXTAREA')) {
       return;
     }
 
@@ -54,7 +57,7 @@ export function setupKeyboardNavigation(
   });
 
   // Enhanced tab navigation for filter buttons
-  const filterButtons = document.querySelectorAll('.filter-btn');
+  const filterButtons = findAll('.filter-btn');
   filterButtons.forEach((btn, index) => {
     btn.addEventListener('keydown', (e) => {
       switch (e.key) {
@@ -89,7 +92,7 @@ export function setupKeyboardNavigation(
  * Should be called after renderActivities to keep ARIA states in sync
  */
 export function updateFilterButtonAria() {
-  const filterButtons = document.querySelectorAll('.filter-btn');
+  const filterButtons = findAll('.filter-btn');
   filterButtons.forEach((btn) => {
     const isActive = btn.classList.contains('active');
     btn.setAttribute('aria-selected', isActive.toString());

@@ -307,7 +307,7 @@ export function mergeCheckpoints(checkpoints = {}, results, repoNames) {
 
 /**
  * Explain why a check couldn't get everything.
- * @param {Error} error - From checkRepo
+ * @param {DevWatchError} error - From checkRepo
  * @param {string|null} token - GitHub access token the check used
  * @returns {string} Message for the popup
  */

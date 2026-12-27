@@ -71,6 +71,7 @@ export async function getRateLimitDelay(response) {
  */
 export function handleApiResponse(response, repo = '') {
   if (!response.ok) {
+    /** @type {DevWatchError} */
     let error;
     if (response.status === 401) {
       error = new Error('GitHub sign-in expired or was revoked');

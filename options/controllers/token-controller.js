@@ -2,6 +2,7 @@ import { completeGitHubDeviceAuth, createSignInRunner, hasPrivateRepoAccess } fr
 import { clearAuthSession, getAuthSession, setAuthSession } from '../../shared/storage-helpers.js';
 import { OAUTH_CONFIG } from '../../shared/config.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
+import { getButton, getInput } from '../../shared/dom.js';
 
 const notifications = NotificationManager.getInstance();
 const signInRunner = createSignInRunner();
@@ -32,7 +33,7 @@ function setRepoAccessState(isConnected) {
 }
 
 function setDeviceCode(userCode = '') {
-  const deviceCodeInput = document.getElementById('githubToken');
+  const deviceCodeInput = getInput('githubToken');
   const deviceCodeSection = document.getElementById('deviceCodeSection');
 
   if (!deviceCodeInput || !deviceCodeSection) {
@@ -44,7 +45,7 @@ function setDeviceCode(userCode = '') {
 }
 
 function getPrivateReposCheckbox() {
-  return document.getElementById('includePrivateRepos');
+  return getInput('includePrivateRepos');
 }
 
 // The default state holds what GitHub granted. A different checked state is a
@@ -119,7 +120,7 @@ function setStatus(message = '', statusClass = '') {
 }
 
 export function applyStoredConnection(authSession, options = {}) {
-  const connectBtn = document.getElementById('connectGitHubBtn');
+  const connectBtn = getButton('connectGitHubBtn');
   const clearBtn = document.getElementById('clearTokenBtn');
   const isConnected = Boolean(authSession?.accessToken);
   const username = authSession?.username;
@@ -196,7 +197,7 @@ export function connectGitHub() {
 
 async function signIn(signal) {
   const previousSession = await getAuthSession();
-  const connectBtn = document.getElementById('connectGitHubBtn');
+  const connectBtn = getButton('connectGitHubBtn');
   const privateReposCheckbox = getPrivateReposCheckbox();
   const includePrivate = Boolean(privateReposCheckbox?.checked);
   let nextButtonLabel = previousSession?.accessToken ? 'Reconnect GitHub' : 'Connect GitHub';

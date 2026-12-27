@@ -13,7 +13,7 @@ export function isOffline() {
 /**
  * Shows offline status in the UI
  * @param {string} elementId - ID of element to show offline status in
- * @param {boolean} isOffline - Whether currently offline
+ * @param {boolean} [offline] - Whether to say so
  */
 export function showOfflineStatus(elementId, offline = isOffline()) {
   const element = document.getElementById(elementId);

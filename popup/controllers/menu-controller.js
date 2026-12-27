@@ -1,3 +1,5 @@
+import { getButton } from '../../shared/dom.js';
+
 function getMenuParts() {
   return {
     button: document.getElementById('menuBtn'),
@@ -25,8 +27,8 @@ export function openMenu() {
 
 /**
  * Closes the menu
- * @param {Object} options - Close options
- * @param {boolean} options.returnFocus - Move focus back to the menu button
+ * @param {Object} [options] - Close options
+ * @param {boolean} [options.returnFocus] - Move focus back to the menu button
  */
 export function closeMenu({ returnFocus = false } = {}) {
   const { button, menu } = getMenuParts();
@@ -50,7 +52,7 @@ export function setupMenu() {
   });
 
   menu.addEventListener('click', (e) => {
-    if (e.target.closest('[role="menuitem"]')) {
+    if (/** @type {HTMLElement} */ (e.target).closest('[role="menuitem"]')) {
       closeMenu({ returnFocus: true });
     }
   });
@@ -78,7 +80,8 @@ export function setupMenu() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!menu.contains(e.target) && !button.contains(e.target)) {
+    const target = /** @type {Node} */ (e.target);
+    if (!menu.contains(target) && !button.contains(target)) {
       closeMenu();
     }
   });
@@ -93,7 +96,7 @@ export function setupMenu() {
  * @param {boolean} feed.showArchive - Whether the archive is open
  */
 export function updateMenu({ unreadCount, repoCount, allCollapsed, showArchive }) {
-  const markAllBtn = document.getElementById('markAllReadBtn');
+  const markAllBtn = getButton('markAllReadBtn');
   const collapseBtn = document.getElementById('collapseAllBtn');
   const archiveLabel = document.getElementById('archiveLabel');
 

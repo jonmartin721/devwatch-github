@@ -23,6 +23,7 @@ import { CATEGORY_SETTINGS, createCategorySettings } from '../../shared/settings
 import { escapeHtml } from '../../shared/sanitize.js';
 import { createSvg, getActivityTypeIcon, STAR_ICON } from '../../shared/icons.js';
 import { getRepoDisplayParts, REPO_COLOR_COUNT } from '../../shared/repo-colors.js';
+import { findAll, getButton, getInput } from '../../shared/dom.js';
 
 // Create onboarding manager instance
 const onboardingManager = new OnboardingManager();
@@ -83,7 +84,7 @@ async function copyTextToClipboard(text) {
     return true;
   }
 
-  const activeElement = document.activeElement;
+  const activeElement = /** @type {HTMLElement} */ (document.activeElement);
   const tempInput = document.createElement('input');
   tempInput.className = 'clipboard-temp-input';
   tempInput.value = text;
@@ -95,7 +96,7 @@ async function copyTextToClipboard(text) {
     return document.execCommand('copy');
   } finally {
     tempInput.remove();
-    activeElement?.focus?.();
+    activeElement?.focus();
   }
 }
 
@@ -730,10 +731,10 @@ export async function setupOnboardingStepListeners(currentStep, loadActivitiesCa
 }
 
 function setupTokenStepListeners(loadActivitiesCallback) {
-  const tokenInput = document.getElementById('tokenInput');
+  const tokenInput = getInput('tokenInput');
   const tokenCopyHint = document.getElementById('tokenCopyHint');
-  const validateBtn = document.getElementById('validateTokenBtn');
-  const privateReposCheckbox = document.getElementById('includePrivateRepos');
+  const validateBtn = getButton('validateTokenBtn');
+  const privateReposCheckbox = getInput('includePrivateRepos');
   const skipTokenStepBtn = document.getElementById('skipTokenStepBtn');
   const tokenStatus = document.getElementById('tokenStatus');
   const nextBtn = document.getElementById('nextBtn');
@@ -960,7 +961,9 @@ async function loadRepoSourcePreviewIntoDom(sourceType, options = {}) {
 }
 
 function attachRepoButtonListeners() {
-  const addButtons = document.querySelectorAll('.add-repo-btn:not([data-listener-attached])');
+  const addButtons = /** @type {Array<HTMLButtonElement>} */ (
+    findAll('.add-repo-btn:not([data-listener-attached])')
+  );
 
   addButtons.forEach((btn) => {
     btn.dataset.listenerAttached = 'true';
@@ -1000,7 +1003,7 @@ function attachRepoButtonListeners() {
 }
 
 function setupReposStepListeners() {
-  const repoSourceButtons = document.querySelectorAll('.repo-source-btn');
+  const repoSourceButtons = findAll('.repo-source-btn');
   const activeRepoSource = document.getElementById('repoSuggestions')?.dataset.source || 'mine';
 
   if (repoSourceButtons.length > 0) {
@@ -1040,7 +1043,7 @@ function setupReposStepListeners() {
     loadPopularRepos();
   }
 
-  const manualInput = document.getElementById('manualRepoInput');
+  const manualInput = getInput('manualRepoInput');
   const addManualBtn = document.getElementById('addManualRepoBtn');
   const repoStatus = document.getElementById('repoStatus');
 
@@ -1082,8 +1085,8 @@ function setupReposStepListeners() {
 
 function setupCategoriesStepListeners() {
   CATEGORY_SETTINGS.forEach(({ onboardingTrackId, onboardingNotifyId }) => {
-    const trackCheckbox = document.getElementById(onboardingTrackId);
-    const notifyCheckbox = document.getElementById(onboardingNotifyId);
+    const trackCheckbox = getInput(onboardingTrackId);
+    const notifyCheckbox = getInput(onboardingNotifyId);
 
     // Saved right away, because closing the popup doesn't wait for a button
     trackCheckbox?.addEventListener('change', async () => {
@@ -1102,8 +1105,8 @@ async function saveCategoriesStep() {
   const notifications = {};
 
   CATEGORY_SETTINGS.forEach(({ key, onboardingTrackId, onboardingNotifyId }) => {
-    filters[key] = document.getElementById(onboardingTrackId)?.checked || false;
-    notifications[key] = document.getElementById(onboardingNotifyId)?.checked || false;
+    filters[key] = getInput(onboardingTrackId)?.checked || false;
+    notifications[key] = getInput(onboardingNotifyId)?.checked || false;
   });
 
   await updateSettings(createCategorySettings(filters, notifications));
@@ -1122,7 +1125,7 @@ export async function handleNextStep(loadActivitiesCallback) {
           tokenStatus.textContent = 'Connect GitHub before continuing.';
           tokenStatus.className = 'token-status error';
         }
-        document.getElementById('validateTokenBtn')?.focus();
+        getButton('validateTokenBtn')?.focus();
         return;
       }
       break;

@@ -92,7 +92,7 @@ export function classifyError(error, response = null) {
     }
   }
 
-  const errorMessage = error?.message || error || '';
+  const errorMessage = String((typeof error === 'string' ? error : error?.message) || '');
 
   if (errorMessage.includes('fetch') || errorMessage.includes('network')) {
     return ERROR_TYPES.NETWORK;
@@ -152,7 +152,7 @@ export function getUserFriendlyError(error, response = null, context = {}) {
     const resetTime = response.headers.get('X-RateLimit-Reset');
     if (resetTime) {
       const resetDate = new Date(parseInt(resetTime) * 1000);
-      const timeRemaining = Math.ceil((resetDate - new Date()) / 1000 / 60);
+      const timeRemaining = Math.ceil((resetDate.getTime() - Date.now()) / 1000 / 60);
       if (timeRemaining > 0) {
         message += ` Rate limit resets in approximately ${timeRemaining} minutes.`;
       }
@@ -236,8 +236,8 @@ export function showError(elementId, error, response = null, context = {}, durat
   element.classList.add('toast-notification');
 
   // Add event listeners (CSP-compliant)
-  const summary = element.querySelector('.error-summary');
-  const dismissBtn = element.querySelector('.error-dismiss');
+  const summary = /** @type {HTMLElement} */ (element.querySelector('.error-summary'));
+  const dismissBtn = /** @type {HTMLElement} */ (element.querySelector('.error-dismiss'));
 
   if (summary) {
     summary.addEventListener('click', () => {
@@ -356,7 +356,7 @@ export async function handleApiResponse(response, context = 'API request') {
       errorMessage = 'Unknown error';
     }
 
-    const error = new Error(errorMessage);
+    const error = /** @type {DevWatchError} */ (new Error(errorMessage));
     error.response = response;
     error.context = context;
     throw error;

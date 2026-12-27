@@ -41,7 +41,7 @@ async function parseOAuthResponse(response) {
 }
 
 function createOAuthError(message, code, details = {}) {
-  const error = new Error(message);
+  const error = /** @type {DevWatchError} */ (new Error(message));
   error.code = code;
   Object.assign(error, details);
   return error;
@@ -197,6 +197,11 @@ export function createSignInRunner() {
   };
 }
 
+/**
+ * @param {Object} [options]
+ * @param {boolean} [options.includePrivate] - Ask for private repositories too
+ * @param {AbortSignal} [options.signal]
+ */
 export async function requestGitHubDeviceCode({ includePrivate = false, signal } = {}) {
   const clientId = await requireGitHubOAuthClientId();
 
@@ -311,6 +316,11 @@ export async function pollForGitHubAccessToken(deviceCodeData, options = {}) {
   throw createOAuthError('GitHub sign-in code expired. Start again to reconnect.', 'expired_token');
 }
 
+/**
+ * @param {string} accessToken
+ * @param {Object} [options]
+ * @param {AbortSignal} [options.signal]
+ */
 export async function fetchGitHubUser(accessToken, { signal } = {}) {
   const response = await fetch(`${API_CONFIG.GITHUB_API_BASE}/user`, {
     headers: createOAuthHeaders(accessToken),

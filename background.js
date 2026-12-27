@@ -219,7 +219,7 @@ async function findNewActivity() {
 
   if (isRateLimited(local, now)) {
     await setLocalItem('lastError', {
-      message: getCheckErrorMessage({ rateLimitExceeded: true }, token),
+      message: getCheckErrorMessage(Object.assign(new Error(), { rateLimitExceeded: true }), token),
       signInRejected: local.lastError?.signInRejected === true,
       timestamp: now,
     });
@@ -363,7 +363,7 @@ function saveCheck({ plans, results, apiStatus, startedAt }) {
     const newActivities = current
       .flatMap(({ activities }) => activities)
       .filter(({ id }) => !storedIds.has(id))
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     // A muted repository has no checkpoint, so it starts from the last check when
     // it's back. The one it had goes at the first check that finds it muted.

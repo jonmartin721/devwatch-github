@@ -37,6 +37,7 @@ import { toggleDarkMode, updateDarkModeLabel } from './controllers/theme-control
 // Import views
 import { renderActivities as renderActivitiesView } from './views/activity-list-view.js';
 import { showOnboarding } from './views/onboarding-view.js';
+import { findAll, getInput } from '../shared/dom.js';
 
 // Onboarding manager
 const onboardingManager = new OnboardingManager();
@@ -127,13 +128,14 @@ function setupEventListeners() {
     chrome.tabs.create({ url: 'https://github.com/jonmartin721/devwatch-github#readme' });
   });
 
-  document.getElementById('searchInput').addEventListener('input', (e) => {
-    setState({ searchQuery: e.target.value.toLowerCase() });
+  const searchInput = getInput('searchInput');
+  searchInput.addEventListener('input', () => {
+    setState({ searchQuery: searchInput.value.toLowerCase() });
   });
 
-  document.querySelectorAll('.filter-btn').forEach((btn) => {
+  findAll('.filter-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+      findAll('.filter-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       setState({ currentFilter: btn.dataset.type });
     });
@@ -234,7 +236,7 @@ function renderActivities() {
 function updateFilterCounts() {
   const counts = stateManager.getFilterCounts();
 
-  document.querySelectorAll('.filter-btn').forEach((btn) => {
+  findAll('.filter-btn').forEach((btn) => {
     const countEl = btn.querySelector?.('.filter-count');
     if (countEl) countEl.textContent = String(counts[btn.dataset.type] ?? 0);
   });
@@ -243,7 +245,7 @@ function updateFilterCounts() {
 function toggleSearch() {
   const searchBox = document.getElementById('searchBox');
   const searchBtn = document.getElementById('searchBtn');
-  const searchInput = document.getElementById('searchInput');
+  const searchInput = getInput('searchInput');
 
   if (searchBox.classList.contains('hidden')) {
     searchBox.classList.remove('hidden');
@@ -283,8 +285,12 @@ async function snoozeRepo(repo) {
 // Wrapper for snoozeRepoWithAnimation
 async function handleSnoozeRepo(repo) {
   // Find the DOM elements for this repo
-  const repoHeader = document.querySelector(`.repo-group-header[data-repo="${repo}"]`);
-  const repoActivities = document.querySelector(`.repo-activities[data-repo="${repo}"]`);
+  const repoHeader = /** @type {HTMLElement} */ (
+    document.querySelector(`.repo-group-header[data-repo="${repo}"]`)
+  );
+  const repoActivities = /** @type {HTMLElement} */ (
+    document.querySelector(`.repo-activities[data-repo="${repo}"]`)
+  );
 
   if (repoHeader && repoActivities) {
     await snoozeRepoWithAnimationController(repo, repoHeader, repoActivities, () => loadActivities());
@@ -337,27 +343,6 @@ function setupOfflineHandlers() {
       showOfflineStatus('errorMessage', true);
     }
   );
-}
-
-// Export functions for testing
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    initializePopup,
-    loadActivities,
-    renderActivities,
-    toggleRepoCollapse,
-    togglePinRepo,
-    snoozeRepo,
-    handleSnoozeRepo,
-    toggleDarkMode,
-    updateDarkModeLabel,
-    showError,
-    handleMarkAllRead,
-    handleCollapseAll,
-    clearArchive,
-    toggleSearch,
-    toggleArchive,
-  };
 }
 
 // ES6 exports for tests

@@ -32,13 +32,13 @@ export function prepareActivitiesForStorage(
 /**
  * Apply the shared activity visibility rules used across popup and badge counts.
  * @param {Array<Object>} activities
- * @param {Object} options
- * @param {Set<string>} options.excludedRepos
- * @param {number|null} options.itemExpiryHours
- * @param {string} options.currentFilter
- * @param {string} options.searchQuery
- * @param {boolean} options.showArchive
- * @param {Array<string>} options.readItems
+ * @param {Object} [options]
+ * @param {Set<string>} [options.excludedRepos]
+ * @param {number|null} [options.itemExpiryHours]
+ * @param {string} [options.currentFilter]
+ * @param {string} [options.searchQuery]
+ * @param {boolean} [options.showArchive]
+ * @param {Array<string>} [options.readItems]
  * @returns {Array<Object>}
  */
 export function filterVisibleActivities(

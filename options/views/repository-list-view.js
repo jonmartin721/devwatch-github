@@ -2,6 +2,7 @@ import { TRASH_ICON, createSvg, getMuteIcon, getPinIcon } from '../../shared/ico
 import { escapeHtml } from '../../shared/sanitize.js';
 import { safelyOpenUrl } from '../../shared/security.js';
 import { renderRepoSummary } from './repository-summary.js';
+import { findAll, getButton } from '../../shared/dom.js';
 
 export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
   const list = document.getElementById('repoList');
@@ -52,8 +53,8 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
 
   if (filteredRepos.length > state.reposPerPage) {
     paginationControls.classList.remove('hidden');
-    document.getElementById('prevPage').disabled = state.currentPage === 1;
-    document.getElementById('nextPage').disabled = state.currentPage === totalPages;
+    getButton('prevPage').disabled = state.currentPage === 1;
+    getButton('nextPage').disabled = state.currentPage === totalPages;
     document.getElementById('pageInfo').textContent = `Page ${state.currentPage} of ${totalPages}`;
   } else {
     paginationControls.classList.add('hidden');
@@ -89,7 +90,7 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
     })
     .join('');
 
-  list.querySelectorAll('.pin-btn').forEach((btn) => {
+  findAll('.pin-btn', list).forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const repo = btn.dataset.repo;
@@ -98,7 +99,7 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
     });
   });
 
-  list.querySelectorAll('.mute-btn').forEach((btn) => {
+  findAll('.mute-btn', list).forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const repo = btn.dataset.repo;
@@ -107,13 +108,13 @@ export function renderRepoList(state, onToggleMute, onTogglePin, onRemove) {
     });
   });
 
-  list.querySelectorAll('.remove-btn').forEach((btn) => {
+  findAll('.remove-btn', list).forEach((btn) => {
     btn.addEventListener('click', () => {
       if (onRemove) onRemove(btn.dataset.repo);
     });
   });
 
-  list.querySelectorAll('.link-btn').forEach((btn) => {
+  findAll('.link-btn', list).forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const repo = btn.dataset.repo;

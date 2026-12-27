@@ -6,6 +6,7 @@ import { buildWatchedRepoRecord, getRepoFullName } from '../../shared/repo-servi
 import { escapeHtml, unescapeHtml } from '../../shared/sanitize.js';
 import { CHECK_ICON, createSvg } from '../../shared/icons.js';
 import { renderRepoSummary } from '../views/repository-summary.js';
+import { findAll, getButton, getInput } from '../../shared/dom.js';
 
 // Import modal state
 let importModalState = {
@@ -117,13 +118,13 @@ export async function openImportModal(type, watchedRepos) {
 export function closeImportModal() {
   const modal = document.getElementById('importModal');
   modal.classList.remove('show');
-  document.getElementById('importRepoSearch').value = '';
-  const selectAllCheckbox = document.getElementById('selectAllImport');
+  getInput('importRepoSearch').value = '';
+  const selectAllCheckbox = getInput('selectAllImport');
   if (selectAllCheckbox) {
     selectAllCheckbox.checked = false;
   }
   document.getElementById('selectedCount').textContent = '0';
-  document.getElementById('confirmImportBtn').disabled = true;
+  getButton('confirmImportBtn').disabled = true;
 
   modal.removeEventListener('keydown', handleModalFocusTrap);
 
@@ -138,7 +139,7 @@ function renderImportReposList() {
   const container = document.getElementById('importReposContainer');
   const countEl = document.getElementById('importRepoCount');
 
-  countEl.textContent = importModalState.filteredRepos.length;
+  countEl.textContent = String(importModalState.filteredRepos.length);
 
   if (importModalState.filteredRepos.length === 0) {
     const message =
@@ -168,7 +169,7 @@ function renderImportReposList() {
     )
     .join('');
 
-  container.querySelectorAll('.repo-item.import-variant:not(.already-added)').forEach((card) => {
+  findAll('.repo-item.import-variant:not(.already-added)', container).forEach((card) => {
     const toggleSelection = () => {
       card.classList.toggle('selected');
       updateSelectedCount();
@@ -188,7 +189,7 @@ function renderImportReposList() {
 }
 
 export function filterImportRepos() {
-  const query = document.getElementById('importRepoSearch').value.toLowerCase();
+  const query = getInput('importRepoSearch').value.toLowerCase();
 
   if (!query) {
     importModalState.filteredRepos = [...importModalState.repos];
@@ -206,10 +207,10 @@ export function filterImportRepos() {
 }
 
 export function updateSelectedCount() {
-  const selectedCards = document.querySelectorAll('.repo-item.import-variant.selected:not(.already-added)');
+  const selectedCards = findAll('.repo-item.import-variant.selected:not(.already-added)');
   const count = selectedCards.length;
-  document.getElementById('selectedCount').textContent = count;
-  document.getElementById('confirmImportBtn').disabled = count === 0;
+  document.getElementById('selectedCount').textContent = String(count);
+  getButton('confirmImportBtn').disabled = count === 0;
 }
 
 /**
@@ -218,8 +219,8 @@ export function updateSelectedCount() {
  * @throws {Error} If they don't fit on the list, or can't be saved
  */
 export async function importSelectedRepos(onReposAdded) {
-  const selectedCards = document.querySelectorAll('.repo-item.import-variant.selected:not(.already-added)');
-  const reposToImport = Array.from(selectedCards).map((card) => {
+  const selectedCards = findAll('.repo-item.import-variant.selected:not(.already-added)');
+  const reposToImport = selectedCards.map((card) => {
     const escapedData = card.dataset.repo;
     const unescapedData = unescapeHtml(escapedData);
     return JSON.parse(unescapedData);

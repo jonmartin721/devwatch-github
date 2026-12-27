@@ -170,6 +170,7 @@ export class OnboardingManager {
   async getStepData(stepName) {
     // Settings can reset setup while the popup is open, so the state kept
     // here can be out of date
+    /** @type {Object<string, any>} */
     const result = await chrome.storage.local.get([OnboardingManager.STORAGE_KEY]);
     return result[OnboardingManager.STORAGE_KEY]?.data?.[stepName] || {};
   }

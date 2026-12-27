@@ -78,7 +78,7 @@ class DOMOptimizer {
   createElementFromHTML(html) {
     const template = document.createElement('template');
     template.innerHTML = html.trim();
-    return template.content.firstChild;
+    return /** @type {HTMLElement} */ (template.content.firstChild);
   }
 
   /**
@@ -210,7 +210,10 @@ class DOMOptimizer {
         // Update existing child
         const clonedChild = newChild.cloneNode(true);
         if (clonedChild) {
-          this.patchElement(currentChild, clonedChild);
+          this.patchElement(
+            /** @type {HTMLElement} */ (currentChild),
+            /** @type {HTMLElement} */ (clonedChild)
+          );
         }
       }
     }

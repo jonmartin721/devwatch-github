@@ -187,6 +187,14 @@ export function buildWatchedRepoRecord(metadata, options = {}) {
   });
 }
 
+/**
+ * Find the repository someone typed, and check that it can be watched.
+ * @param {string} rawInput - Name, GitHub link or npm package
+ * @param {Object} [options]
+ * @param {string|null} [options.githubToken]
+ * @param {Array<Object>} [options.existingRepos]
+ * @param {string} [options.addedAt]
+ */
 export async function resolveWatchedRepoInput(
   rawInput,
   { githubToken, existingRepos = [], addedAt = new Date().toISOString() } = {}

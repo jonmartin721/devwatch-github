@@ -1,6 +1,7 @@
 import { escapeHtml } from '../../shared/sanitize.js';
 import { updateSyncItems } from '../../shared/storage-helpers.js';
 import { NotificationManager } from '../../shared/ui/notification-manager.js';
+import { findAll } from '../../shared/dom.js';
 
 const notifications = NotificationManager.getInstance();
 
@@ -29,11 +30,10 @@ export function renderSnoozedRepos(snoozedRepos) {
     )
     .join('');
 
-  container.querySelectorAll('.unsnooze-btn').forEach((btn) => {
+  findAll('.unsnooze-btn', container).forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const repo = e.target.dataset.repo;
-      unsnoozeRepo(repo);
+      unsnoozeRepo(btn.dataset.repo);
     });
   });
 }

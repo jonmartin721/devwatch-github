@@ -4,6 +4,9 @@
  * Note: Using textContent for text insertion provides automatic XSS protection
  */
 class NotificationManager {
+  /** @type {NotificationManager|null} */
+  static instance = null;
+
   constructor() {
     if (NotificationManager.instance) {
       return NotificationManager.instance;
@@ -122,7 +125,9 @@ class NotificationManager {
   }
 
   setupAutoRemove(id, duration) {
-    const progressBar = document.querySelector(`[data-toast-id="${id}"] .toast-progress`);
+    const progressBar = /** @type {HTMLElement} */ (
+      document.querySelector(`[data-toast-id="${id}"] .toast-progress`)
+    );
     if (progressBar) {
       progressBar.style.transition = `width ${duration}ms linear`;
       requestAnimationFrame(() => {
