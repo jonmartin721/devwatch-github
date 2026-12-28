@@ -47,7 +47,7 @@ jobs:
           node scripts/release-notes.js > release-notes.md
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: devwatch-github-${{ github.ref_name }}.zip
           fail_on_unmatched_files: true
@@ -55,7 +55,7 @@ jobs:
 
       - name: Publish to Chrome Web Store
         if: vars.CHROME_PUBLISHER_ID != ''
-        uses: mnao305/chrome-extension-upload@v7.0.0
+        uses: mnao305/chrome-extension-upload@f549d5d654694a7722d6abfa64c97409ad5e64c1 # v7.0.0
         with:
           file-path: devwatch-github-${{ github.ref_name }}.zip
           extension-id: ${{ secrets.CHROME_EXTENSION_ID }}
