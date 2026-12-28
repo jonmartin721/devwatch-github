@@ -2,7 +2,7 @@ import js from '@eslint/js';
 
 export default [
   {
-    ignores: ['.claude/**', 'coverage/**', 'node_modules/**', 'playwright-report/**', 'test-results/**'],
+    ignores: ['.*/**', 'coverage/**', 'node_modules/**', 'playwright-report/**', 'test-results/**'],
   },
   js.configs.recommended,
   {
