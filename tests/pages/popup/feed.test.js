@@ -19,11 +19,36 @@ const failTo = (change) => () => {
   throw new Error(`${change} failed`);
 };
 
+const failToReadFeed = (keys) => {
+  if (keys?.includes?.('activities')) throw new Error('Reading failed');
+};
+
 afterEach(() => {
   navigator.onLine = true;
 });
 
 describe('the feed', () => {
+  test('says that it is loading until storage answers', async () => {
+    const answer = Promise.withResolvers();
+    const opening = openFeed({
+      prepare: ({ sync }) => {
+        const get = sync.get.getMockImplementation();
+        sync.get.mockImplementation(async (...args) => {
+          await answer.promise;
+          return get(...args);
+        });
+      },
+    });
+    await vi.waitFor(() => expect(getFeedText()).toBe('Loading...'));
+    expect(byId('repoCount').textContent).toBe('No repos');
+    expect(document.querySelector('.filter-count').textContent).toBe('0');
+    expect(byId('markAllReadBtn').disabled).toBe(true);
+
+    answer.resolve();
+    await opening;
+    expect(getTitles()).toHaveLength(3);
+  });
+
   test('groups activity by repository, the latest first', async () => {
     await openFeed({
       local: {
@@ -450,6 +475,28 @@ describe('checking GitHub', () => {
     await vi.waitFor(() => expect(byId('refreshBtn').className).not.toContain('refresh-complete'));
   });
 
+  test('keeps the feed on screen when it cannot be read afterwards', async () => {
+    allowUnexpectedConsole('error');
+    const storage = await openFeed();
+    storage.local.onGet = failToReadFeed;
+    byId('refreshBtn').click();
+
+    await vi.waitFor(() => expect(getError()).toContain('Failed to load activities'));
+    expect(getTitles()).toHaveLength(3);
+  });
+
+  test('takes away the error of the last try', async () => {
+    allowUnexpectedConsole('error');
+    await openFeed();
+    chrome.runtime.sendMessage.mockRejectedValueOnce(new Error('No service worker'));
+    byId('refreshBtn').click();
+    await vi.waitFor(() => expect(byId('refreshBtn').disabled).toBe(false));
+    expect(getError()).not.toBe('');
+
+    byId('refreshBtn').click();
+    expect(getError()).toBe('');
+  });
+
   test('says so when the check fails, and can be tried again', async () => {
     allowUnexpectedConsole('error');
     await openFeed();
@@ -469,6 +516,7 @@ describe('checking GitHub', () => {
     byId('refreshBtn').click();
     await settle();
 
+    expect(getError()).toContain('Failed to refresh activities');
     expect(getError()).toContain('Cannot refresh while offline');
     expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
     expect(byId('refreshBtn').disabled).toBe(false);
@@ -511,20 +559,22 @@ describe('when something is wrong', () => {
     const storage = await openFeed();
     window.dispatchEvent(new Event('offline'));
     expect(getError()).toBe("You're offline. This is your saved activity.");
+    expect(isHidden('errorMessage')).toBe(false);
+    expect(byId('errorMessage').classList.contains('offline-message')).toBe(true);
 
     await storage.local.set({ activities: [activity('new', 'octo/one')] });
     window.dispatchEvent(new Event('online'));
     expect(isHidden('errorMessage')).toBe(true);
-    await vi.waitFor(() => expect(getTitles()).toEqual(['Title new']), 3000);
+    expect(byId('errorMessage').classList.contains('offline-message')).toBe(false);
+    expect(getTitles()).toHaveLength(3);
+    await vi.waitFor(() => expect(getTitles()).toEqual(['Title new']));
   });
 
   test('says so when the feed cannot be read', async () => {
     allowUnexpectedConsole('error');
     await openFeed({
       prepare: (storage) => {
-        storage.local.onGet = (keys) => {
-          if (keys?.includes?.('lastError')) throw new Error('Reading failed');
-        };
+        storage.local.onGet = failToReadFeed;
       },
     });
 
