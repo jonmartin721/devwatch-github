@@ -455,6 +455,53 @@ describe('a repository', () => {
   });
 });
 
+describe('the keyboard focus', () => {
+  const activities = ['a1', 'a2', 'a3'].map((id, i) => activity(id, 'octo/one', { minutes: 60 + i }));
+  const getReadButton = (id) => getItem(id).querySelector('.mark-read-btn');
+  const press = (button) => {
+    button.focus();
+    button.click();
+  };
+
+  test.each([
+    ['the next one', 'a2', 'a3'],
+    ['the one before when it was the last', 'a3', 'a2'],
+  ])('goes to %s after reading an item', async (_what, read, next) => {
+    await openFeed({ local: { activities } });
+    press(getReadButton(read));
+
+    await vi.waitFor(() => expect(getItem(read)).toBeNull());
+    expect(document.activeElement).toBe(getReadButton(next));
+  });
+
+  test('goes to the next repository after snoozing one', async () => {
+    await openFeed();
+    press(getRepoButton('snooze', 'octo/one'));
+
+    await vi.waitFor(() => expect(getRepos()).toEqual(['octo/two']));
+    expect(document.activeElement).toBe(getRepoButton('snooze', 'octo/two'));
+  });
+
+  test('goes to what is left after clearing the archive', async () => {
+    await openFeed({ local: { readItems: ['a1'] } });
+    press(byId('archiveBtn'));
+    await vi.waitFor(() => expect(byId('clearArchiveBtn')).not.toBeNull());
+    press(byId('clearArchiveBtn'));
+
+    await vi.waitFor(() => expect(getFeedText()).toContain('Archive is empty'));
+    expect(document.activeElement).toBe(byId('closeArchiveBtn'));
+  });
+
+  test('stays where it is outside the feed', async () => {
+    await openFeed();
+    byId('refreshBtn').focus();
+    getRepoButton('collapse', 'octo/one').click();
+
+    expect(document.querySelector('.repo-activities.collapsed')).not.toBeNull();
+    expect(document.activeElement).toBe(byId('refreshBtn'));
+  });
+});
+
 describe('checking GitHub', () => {
   test('shows what is new and keeps the feed on screen', async () => {
     const issues = Promise.withResolvers();

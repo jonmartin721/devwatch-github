@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every setup step has a main heading, and the title in settings is part of the page header
 - When marking an item as read or snoozing a repository fails, it stays in the feed. It used to look gone until you opened the popup again
 - Setup says why a suggested repository couldn't be added
+- With the keyboard, you keep your place in the feed and in the list of repositories in settings. Pinning, collapsing, muting or removing something used to send you back to the start
 - Messages in setup are always in view, and screen readers read them
 - Pressing S during setup no longer opens the search of the feed
 - Settings says a repository was updated "1 week ago" instead of "1 weeks ago"

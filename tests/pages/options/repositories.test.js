@@ -282,6 +282,29 @@ describe('the list', () => {
     expect(byId('pageInfo').textContent).toBe('Page 1 of 2');
   });
 
+  test.each([
+    [
+      'stays on the button after pinning',
+      'pin-btn',
+      'octo/repo3',
+      ['octo/repo3', 'octo/repo1', 'octo/repo2'],
+    ],
+    [
+      'goes to the next repository after removing one',
+      'remove-btn',
+      'octo/repo3',
+      ['octo/repo1', 'octo/repo3'],
+    ],
+  ])('the keyboard focus %s', async (_what, kind, focused, listed) => {
+    await openSettings({ local: { watchedRepos: manyRepos(3) } });
+    const button = getRow(kind === 'pin-btn' ? 'octo/repo3' : 'octo/repo2').querySelector(`.${kind}`);
+    button.focus();
+    button.click();
+
+    await vi.waitFor(() => expect(getListed()).toEqual(listed));
+    expect(document.activeElement).toBe(getRow(focused).querySelector(`.${kind}`));
+  });
+
   test('can leave out pinned repositories', async () => {
     await openSettings({
       local: { watchedRepos: manyRepos(12) },

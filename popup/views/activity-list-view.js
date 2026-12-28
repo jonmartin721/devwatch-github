@@ -17,6 +17,7 @@ import {
 import { getRepoColorClass, getRepoDisplayParts } from '../../shared/repo-colors.js';
 import { escapeHtml } from '../../shared/sanitize.js';
 import { isValidGitHubUrl, safelyOpenUrl } from '../../shared/security.js';
+import { redraw } from '../../shared/ui/redraw.js';
 import { toggleArchive } from '../controllers/filter-controller.js';
 import {
   clearArchive,
@@ -157,17 +158,6 @@ function getFeedHtml() {
   ].join('');
 }
 
-let shownHtml = '';
-
-function renderFeed() {
-  const html = getFeedHtml();
-  // Focus and scrolling stay where they are when nothing changed
-  if (html !== shownHtml) {
-    document.getElementById('activityList').innerHTML = html;
-    shownHtml = html;
-  }
-}
-
 async function openActivity(url) {
   // safelyOpenUrl rejects javascript: and data: URLs
   if (!(await safelyOpenUrl(url))) {
@@ -185,6 +175,19 @@ const BUTTON_ACTIONS = {
   '.repo-mark-read-btn': (button) => markRepoAsRead(button.dataset.repo),
   '.mark-read-btn': (button) => markAsRead(button.closest('.activity-item')),
 };
+
+const CONTROLS = [...Object.keys(BUTTON_ACTIONS), '.repo-collapse-btn', '.activity-title'];
+
+let shownHtml = '';
+
+function renderFeed() {
+  const html = getFeedHtml();
+  // Scrolling stays where it is when nothing changed
+  if (html !== shownHtml) {
+    redraw(document.getElementById('activityList'), html, CONTROLS);
+    shownHtml = html;
+  }
+}
 
 function handleClick(event) {
   const button = event.target.closest(Object.keys(BUTTON_ACTIONS).join());

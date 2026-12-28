@@ -81,6 +81,45 @@ test('pins, collapses and snoozes a repository, and it stays that way', async ({
   ]);
 });
 
+test('keeps the place of the keyboard when the feed changes', async ({ openPopup }) => {
+  const page = await openPopup({ local: feed() });
+  const getButton = (name) => page.getByRole('button', { name });
+
+  await getButton('Pin octo/two repository').focus();
+  await page.keyboard.press('Enter');
+  await expect(getButton('Unpin octo/two repository')).toBeFocused();
+
+  await page.locator('.repo-collapse-btn[data-repo="octo/two"]').focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Title c')).toBeHidden();
+  await expect(page.locator('.repo-collapse-btn[data-repo="octo/two"]')).toBeFocused();
+
+  // What was read is gone, so the next one gets the focus
+  await getButton('Mark Title a as read').focus();
+  await page.keyboard.press('Enter');
+  await expect(getButton('Mark Title b as read')).toBeFocused();
+});
+
+test('does not scroll or show a focus ring when the feed changes after a click', async ({ openPopup }) => {
+  const activities = Array.from({ length: 30 }, (_, i) => activity(`a${i}`, 'octo/one', { minutes: 60 + i }));
+  const page = await openPopup({
+    local: {
+      watchedRepos: [watch('octo/one'), watch('octo/two')],
+      activities: [...activities, activity('last', 'octo/two', { minutes: 120 })],
+    },
+  });
+  const getScroll = () => page.locator('#activityList').evaluate((list) => list.scrollTop);
+
+  await page.locator('.repo-group-header[data-repo="octo/two"]').hover();
+  const scroll = await getScroll();
+  expect(scroll).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Pin octo/two repository' }).click();
+  await expect(page.locator('.repo-group-name')).toHaveText(['two', 'one']);
+
+  expect(await getScroll()).toBe(scroll);
+  await expect(page.locator(':focus-visible')).toHaveCount(0);
+});
+
 test('says so when GitHub cannot be reached, and keeps the feed', async ({
   openPopup,
   github,

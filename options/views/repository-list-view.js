@@ -1,6 +1,7 @@
 import { TRASH_ICON, createSvg, getMuteIcon, getPinIcon } from '../../shared/icons.js';
 import { escapeHtml } from '../../shared/sanitize.js';
 import { safelyOpenUrl } from '../../shared/security.js';
+import { redraw } from '../../shared/ui/redraw.js';
 import { renderRepoSummary } from './repository-summary.js';
 import { findAll, getButton } from '../../shared/dom.js';
 
@@ -68,7 +69,7 @@ export function renderRepoList(
   document.getElementById('repoCountBadge').textContent = String(watchedRepos.length);
   document.getElementById('hidePinnedToggleBtn2').hidden = watchedRepos.length === 0;
   renderPages(page, pageCount);
-  list.innerHTML =
+  const html =
     repos
       .map((repo) =>
         renderRepo(repo, {
@@ -85,6 +86,7 @@ export function renderRepoList(
     '.remove-btn': onRemove,
     '.link-btn': (fullName) => safelyOpenUrl(`https://github.com/${fullName}`),
   };
+  redraw(list, html, Object.keys(actions));
   Object.entries(actions).forEach(([selector, action]) => {
     findAll(selector, list).forEach((button) => {
       button.addEventListener('click', () => action(button.dataset.repo));
