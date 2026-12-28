@@ -1,104 +1,43 @@
 # Contributing
 
-Thanks for your interest in contributing! Here's how you can help.
+Bug reports and ideas go in [issues](https://github.com/jonmartin721/devwatch-github/issues/new/choose). Open one before you start on anything bigger than a fix, so we can agree on it first. Report security problems [by email](SECURITY.md) instead.
 
-## Getting Started
+## Set up
 
-1. Fork the repo
-2. Clone your fork locally
-3. Create a new branch for your feature
-4. Make your changes
-5. Test thoroughly
-6. Submit a pull request
-
-## Development Setup
+Fork and clone the repository, then run this in its folder:
 
 ```bash
 npm install
-npm run lint    # Check for issues
-npm test        # Run tests
+npx playwright install chromium   # once, for the browser tests
 ```
 
-## Code Style
+The README covers [loading it in Chrome](README.md#development), the commands and the folders. `npm install` also adds two Git hooks: every commit is linted and checked for formatting, and every push runs `npm run validate`.
 
-- Use clear, descriptive variable names
-- Keep functions focused and small
-- Comment complex logic
-- Follow the existing code style
-- Run `npm run format` before committing
+## Make a change
 
-## Testing
+- Use plain JavaScript modules. There is no build step, and nothing from npm goes into the extension.
+- Describe types in JSDoc comments. TypeScript checks them.
+- Change what is saved with `updateLocalItems()` or `updateSyncItems()`, so two changes at the same time both survive.
+- Pass text from GitHub through `escapeHtml()` before it goes into the page.
+- Add a test that fails without your change. [tests/README.md](tests/README.md) explains where it goes and what is there to help.
+- Look at interface changes in every theme, and try them with the keyboard.
+- Add a line under Unreleased in [CHANGELOG.md](CHANGELOG.md) for anything people will notice.
 
-- Add tests for new features
-- Make sure all tests pass
-- Test the extension manually in Chrome
+## Open a pull request
 
-## Pull Request Process
+Run `npm run validate` and `npm run test:e2e` first. Keep it to one subject, with one idea per commit. It can be merged once linting, types, tests, browser tests and packaging pass.
 
-1. Update the README if needed
-2. Make sure tests pass
-3. Keep commits focused and descriptive
-4. Reference any related issues
+## Release a version
 
-## Releases
+For maintainers. Versions follow [Semantic Versioning](https://semver.org/).
 
-Only maintainers can create releases. If you're a maintainer, follow this process:
+1. Set the version in `manifest.json`, and in `package.json` with `npm version X.Y.Z --no-git-tag-version`
+2. Move what is under Unreleased in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`
+3. Merge that into `main`, then push a tag:
 
-### Creating a Release
-
-1. **Update version** in `manifest.json` and `package.json` (`npm version X.Y.Z --no-git-tag-version` updates `package.json` and the lockfile)
-2. **Update CHANGELOG.md** with release notes:
-
-   ```markdown
-   ## [X.Y.Z] - YYYY-MM-DD
-
-   ### Added
-
-   - New features
-
-   ### Changed
-
-   - Updates to existing features
-
-   ### Fixed
-
-   - Bug fixes
-   ```
-
-3. **Commit changes**:
-   ```bash
-   git add manifest.json package.json package-lock.json CHANGELOG.md
-   git commit -m "Bump version to X.Y.Z"
-   git push
-   ```
-4. **Create and push tag**:
    ```bash
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-5. **GitHub Actions will**:
-   - Check the tag matches `manifest.json`
-   - Run `npm run validate`, which also checks that both version numbers match and CHANGELOG.md has an entry for them
-   - Create a GitHub release with the zip file and the changelog entry
-   - Publish to the Chrome Web Store if the `CHROME_PUBLISHER_ID` repository variable is set. Without it, upload the zip in the developer dashboard
 
-### Version Guidelines
-
-Follow [Semantic Versioning](https://semver.org/):
-
-- **Major (X.0.0)**: Breaking changes
-- **Minor (0.X.0)**: New features, backwards compatible
-- **Patch (0.0.X)**: Bug fixes
-
-## Bug Reports
-
-When reporting bugs, include:
-
-- Chrome version
-- Steps to reproduce
-- Expected vs actual behavior
-- Screenshots if relevant
-
-## Feature Requests
-
-Open an issue to discuss new features before implementing them.
+The tag starts [release.yml](.github/workflows/release.yml). It checks that the versions match, runs every test, and creates the GitHub release with the zip and the changelog entry. It also sends the zip to the Chrome Web Store when the `CHROME_PUBLISHER_ID` repository variable is set. Without it, upload the zip in the developer dashboard.
