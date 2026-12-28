@@ -5,12 +5,11 @@ on:
     tags:
       - 'v*'
 
-permissions:
-  contents: write
-
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
@@ -53,17 +52,45 @@ jobs:
           fail_on_unmatched_files: true
           body_path: release-notes.md
 
-      - name: Publish to Chrome Web Store
-        if: vars.CHROME_PUBLISHER_ID != ''
-        uses: mnao305/chrome-extension-upload@f549d5d654694a7722d6abfa64c97409ad5e64c1 # v7.0.0
-        with:
-          file-path: devwatch-github-${{ github.ref_name }}.zip
-          extension-id: ${{ secrets.CHROME_EXTENSION_ID }}
-          publisher-id: ${{ vars.CHROME_PUBLISHER_ID }}
-          client-id: ${{ secrets.CHROME_CLIENT_ID }}
-          client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}
-          refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
-
       - name: Warn about manual upload
         if: vars.CHROME_PUBLISHER_ID == ''
         run: echo "::warning::Not sent to the Chrome Web Store because CHROME_PUBLISHER_ID is not set. Upload the release zip in the developer dashboard."
+
+  publish-to-store:
+    needs: build-and-release
+    if: vars.CHROME_PUBLISHER_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Download the release zip
+        run: gh release download "$GITHUB_REF_NAME" --pattern "devwatch-github-$GITHUB_REF_NAME.zip"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Sign in to Google
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+
+      - name: Upload and submit for review
+        run: node scripts/publish-to-store.js "devwatch-github-$GITHUB_REF_NAME.zip"
+        env:
+          CHROME_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_EXTENSION_ID: dbgjgcaphfcfgppicmbiafcgcabikjch

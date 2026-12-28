@@ -40,4 +40,4 @@ For maintainers. Versions follow [Semantic Versioning](https://semver.org/).
    git push origin vX.Y.Z
    ```
 
-The tag starts [release.yml](.github/workflows/release.yml). It checks that the versions match, runs every test, and creates the GitHub release with the zip and the changelog entry. It also sends the zip to the Chrome Web Store when the `CHROME_PUBLISHER_ID` repository variable is set. Without it, upload the zip in the developer dashboard.
+The tag starts [release.yml](.github/workflows/release.yml). It checks that the versions match, runs every test, and creates the GitHub release with the zip and the changelog entry. It also sends the zip to the Chrome Web Store when the `CHROME_PUBLISHER_ID`, `GOOGLE_IDENTITY_PROVIDER` and `GOOGLE_SERVICE_ACCOUNT` repository variables are set. Without them, upload the zip in the developer dashboard.
