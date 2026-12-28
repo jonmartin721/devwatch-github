@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In settings the name of the next repository is no longer erased when you type it right after adding one
+
 ## [1.3.2] - 2026-12-27
 
 ### Changed
