@@ -1,7 +1,6 @@
 import { beforeEach, afterEach, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { inspect, TextDecoder, TextEncoder } from 'node:util';
-import '@testing-library/jest-dom/vitest';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
 import { useFakeStorage } from './fake-storage.js';
 
