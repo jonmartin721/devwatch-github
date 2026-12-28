@@ -28,7 +28,7 @@ A unit test has the name of its module: `shared/auth.js` is covered by `unit/aut
 - `useFakeStorage()` is a `chrome.storage` in memory. It answers later and tells listeners about changes, like Chrome does. Every test starts with an empty one. Pass `{ local, sync }` to start with something in it, and check what was saved with `storage.local.read()`.
 - `mockGitHub()` answers requests. Give it parts of addresses and what they return. Any other repository is found, and anything else is an empty list.
 - `mockSignIn()` lets someone sign in. Give it what GitHub says each time DevWatch asks if the code was approved.
-- `openSettings()` opens the real settings page with the real service worker behind it. Pass `{ local, sync, session, github }` to decide what is saved, who is signed in and what GitHub answers.
+- `openSettings()` and `openPopup()` open the real page with the real service worker behind it. Pass `{ local, sync, session, github }` to decide what is saved, who is signed in and what GitHub answers. `openSetup()` opens the popup at one step of setup, and `openFeed()` with activity from two repositories.
 - `createIssue()`, `createPullRequest()` and `createRelease()` make items the way the GitHub API sends them.
 
 ## Writing a test

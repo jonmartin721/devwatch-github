@@ -1,164 +1,115 @@
-import { getFilteringSettings, getLocalItem } from '../../shared/storage-helpers.js';
+import { getLocalItems, getSettings } from '../../shared/storage-helpers.js';
 import { showError, clearError } from '../../shared/error-handler.js';
-import { isOffline, showOfflineStatus } from '../../shared/offline-manager.js';
-import { setState } from '../../shared/state-manager.js';
 import { getButton } from '../../shared/dom.js';
+import { setState } from '../state.js';
 
 const MIN_REFRESH_SPIN_MS = 500;
+const REFRESH_DONE_MS = 400;
+const RECENT_ERROR_MS = 60000;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const isOffline = () => !navigator.onLine;
 
 /**
  * Loads the saved feed. It is the same one online and offline.
- * @param {Function} renderActivitiesCallback - Callback to render activities after loading
- * @param {Object} [options] - Loading options
- * @param {boolean} [options.skipLoadingIndicator] - Don't show loading state if true (for refresh)
+ * @param {Object} [options]
+ * @param {boolean} [options.isRefresh] - Keep the feed on screen until the new one is there
  */
-export async function loadActivities(renderActivitiesCallback, options = {}) {
-  const { skipLoadingIndicator = false } = options;
-  const list = document.getElementById('activityList');
-
-  if (!skipLoadingIndicator) {
-    list.innerHTML = '<div class="loading" role="status" aria-live="polite">Loading...</div>';
+export async function loadFeed({ isRefresh = false } = {}) {
+  if (!isRefresh) {
+    setState({ status: 'loading' });
   }
-
-  clearError('errorMessage');
-  showOfflineStatus('errorMessage');
+  showConnection(isOffline());
 
   try {
-    /** @type {Object<string, any>} */
-    const data = await chrome.storage.local.get([
+    const { watchedRepos, mutedRepos, snoozedRepos, pinnedRepos, itemExpiryHours } = await getSettings();
+    const {
+      activities = [],
+      readItems = [],
+      collapsedRepos = [],
+      lastCheck = null,
+      rateLimit = null,
+      lastError,
+    } = await getLocalItems([
       'activities',
       'readItems',
+      'collapsedRepos',
+      'lastCheck',
       'rateLimit',
       'lastError',
-      'collapsedRepos',
     ]);
-    const { mutedRepos, snoozedRepos, pinnedRepos } = await getFilteringSettings();
 
     setState({
-      allActivities: data.activities || [],
-      readItems: data.readItems || [],
+      status: 'ready',
+      activities,
+      readItems,
+      collapsedRepos,
+      watchedRepoNames: watchedRepos.map(({ fullName }) => fullName),
       mutedRepos,
       snoozedRepos,
       pinnedRepos,
-      collapsedRepos: new Set(data.collapsedRepos || []),
+      itemExpiryHours,
+      lastCheck,
+      rateLimit,
     });
 
-    renderActivitiesCallback();
-    updateRateLimit(data.rateLimit);
-    await updateLastUpdated();
-    if (data.lastError && !isOffline()) {
-      showStoredError(data.lastError);
+    if (lastError && !isOffline() && Date.now() - lastError.timestamp <= RECENT_ERROR_MS) {
+      showError('errorMessage', new Error(lastError.message), null, { repo: lastError.repo }, 10000);
     }
   } catch (error) {
-    if (!skipLoadingIndicator) {
-      list.innerHTML = '<div class="empty-state"><p>Unable to load activities</p></div>';
+    if (!isRefresh) {
+      setState({ status: 'failed' });
     }
     showError('errorMessage', error, null, { action: 'load activities' }, 0);
   }
 }
 
 /**
- * Handles manual refresh button click
- * @param {Function} loadActivitiesCallback - Callback to load activities after refresh
+ * Checks GitHub for new activity now, and shows it
  */
-export async function handleRefresh(loadActivitiesCallback) {
+export async function checkGitHub() {
   if (isOffline()) {
-    showError(
-      'errorMessage',
-      new Error('Cannot refresh while offline'),
-      null,
-      { action: 'refresh activities' },
-      3000
-    );
+    const error = new Error('Cannot refresh while offline');
+    showError('errorMessage', error, null, { action: 'refresh activities' }, 3000);
     return;
   }
 
-  const btn = getButton('refreshBtn');
-  const refreshStartedAt = Date.now();
-  let refreshSucceeded = false;
-
-  btn.disabled = true;
-  btn.classList.remove('refresh-complete');
-  btn.classList.add('spinning');
+  const button = getButton('refreshBtn');
+  const spun = wait(MIN_REFRESH_SPIN_MS);
+  button.disabled = true;
+  button.classList.add('spinning');
 
   try {
     clearError('errorMessage');
     await chrome.runtime.sendMessage({ action: 'checkNow' });
-    // Pass skipLoadingIndicator to avoid clearing the existing feed
-    await loadActivitiesCallback({ skipLoadingIndicator: true });
-    refreshSucceeded = true;
+    await loadFeed({ isRefresh: true });
+    await spun;
+    button.classList.add('refresh-complete');
+    setTimeout(() => button.classList.remove('refresh-complete'), REFRESH_DONE_MS);
   } catch (error) {
     showError('errorMessage', error, null, { action: 'refresh activities' }, 5000);
-  } finally {
-    const elapsed = Date.now() - refreshStartedAt;
-    if (elapsed < MIN_REFRESH_SPIN_MS) {
-      await new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_SPIN_MS - elapsed));
-    }
+    await spun;
+  }
 
-    btn.disabled = false;
-    btn.classList.remove('spinning');
+  button.disabled = false;
+  button.classList.remove('spinning');
+}
 
-    if (refreshSucceeded) {
-      btn.classList.add('refresh-complete');
-      setTimeout(() => {
-        btn.classList.remove('refresh-complete');
-      }, 400);
-    }
+function showConnection(offline) {
+  clearError('errorMessage');
+  const message = document.getElementById('errorMessage');
+  message.classList.toggle('offline-message', offline);
+
+  if (offline) {
+    message.textContent = "You're offline. This is your saved activity.";
+    message.classList.remove('hidden');
   }
 }
 
 /**
- * Updates the "last updated" timestamp in the menu
+ * Says so when the connection is lost, and loads the feed when it is back
  */
-export async function updateLastUpdated() {
-  const lastCheck = await getLocalItem('lastCheck');
-
-  if (!lastCheck) {
-    document.getElementById('lastUpdated').textContent = 'Never updated';
-    return;
-  }
-
-  const lastCheckDate = new Date(lastCheck);
-  const timeString = lastCheckDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  document.getElementById('lastUpdated').textContent = `Updated ${timeString}`;
-}
-
-/**
- * Updates the rate limit display in the menu
- * Only shows when remaining API calls are low (<= 1000)
- */
-export function updateRateLimit(rateLimit) {
-  const rateLimitInfo = document.getElementById('rateLimitInfo');
-
-  // Only show rate limit when remaining <= 1000
-  if (!rateLimit || rateLimit.remaining > 1000) {
-    rateLimitInfo.textContent = '';
-    rateLimitInfo.classList.add('hidden');
-    rateLimitInfo.classList.remove('warning');
-    return;
-  }
-
-  const minutesUntilReset = rateLimit.reset
-    ? Math.ceil((new Date(rateLimit.reset).getTime() - Date.now()) / 60000)
-    : 0;
-  const resetText = minutesUntilReset > 0 ? `, resets in ${minutesUntilReset}m` : '';
-
-  rateLimitInfo.textContent = `${rateLimit.remaining} of ${rateLimit.limit} GitHub requests left${resetText}`;
-  rateLimitInfo.classList.add('warning');
-  rateLimitInfo.classList.remove('hidden');
-}
-
-/**
- * Shows stored error from previous API call if still recent
- */
-export function showStoredError(lastError) {
-  if (!lastError || Date.now() - lastError.timestamp > 60000) {
-    clearError('errorMessage');
-    return;
-  }
-
-  // Use the enhanced error notification system with sanitized error message
-  const error = new Error(lastError.message);
-  const context = lastError.repo ? { repo: lastError.repo } : {};
-  showError('errorMessage', error, null, context, 10000);
+export function followConnection() {
+  window.addEventListener('offline', () => showConnection(true));
+  window.addEventListener('online', () => loadFeed({ isRefresh: true }));
 }

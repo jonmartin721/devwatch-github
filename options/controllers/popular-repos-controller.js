@@ -1,14 +1,12 @@
 import { getButton } from '../../shared/dom.js';
-import { OnboardingManager } from '../../shared/onboarding.js';
+import { getPopularRepos } from '../../shared/popular-repos.js';
 import { escapeHtml } from '../../shared/sanitize.js';
 import { renderRepoSummary } from '../views/repository-summary.js';
 
-const onboardingManager = new OnboardingManager();
+const SUGGESTION_COUNT = 3;
 
 let popularRepos = [];
 let watchedNames = new Set();
-
-const getFullName = (repo) => `${repo.owner.login}/${repo.name}`;
 
 function setMessage(message) {
   const status = document.getElementById('popularReposState');
@@ -18,23 +16,20 @@ function setMessage(message) {
 }
 
 function renderPopularRepo(repo) {
-  const fullName = getFullName(repo);
+  const name = escapeHtml(repo.fullName);
 
   return `
     <div class="repo-item">
-      ${renderRepoSummary({
-        fullName,
-        description: repo.description,
-        language: repo.language,
-        stars: repo.stargazers_count,
-      })}
-      <button type="button" class="button popular-repo-add-btn" data-popular-repo="${escapeHtml(fullName)}" aria-label="Add ${escapeHtml(fullName)}">Add</button>
+      ${renderRepoSummary(repo)}
+      <button type="button" class="button popular-repo-add-btn" data-popular-repo="${name}" aria-label="Add ${name}">Add</button>
     </div>
   `;
 }
 
 function showPopularRepos() {
-  const repos = popularRepos.filter((repo) => !watchedNames.has(getFullName(repo).toLowerCase()));
+  const repos = popularRepos
+    .filter(({ fullName }) => !watchedNames.has(fullName.toLowerCase()))
+    .slice(0, SUGGESTION_COUNT);
 
   setMessage(repos.length === 0 ? 'You already watch all of these.' : '');
   document.getElementById('popularReposList').innerHTML = repos.map(renderPopularRepo).join('');
@@ -62,7 +57,7 @@ export function setupPopularRepos(addRepo) {
     toggle.setAttribute('aria-expanded', String(isOpen));
 
     if (popularRepos.length === 0) {
-      popularRepos = await onboardingManager.getPopularRepos();
+      popularRepos = await getPopularRepos();
       showPopularRepos();
     }
   });

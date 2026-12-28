@@ -2,12 +2,7 @@
  * Chrome storage helper functions with promisified APIs
  */
 
-import {
-  SETTINGS_SYNC_KEYS,
-  getDefaultSettings,
-  normalizeSettings,
-  pickSyncSettings,
-} from './settings-schema.js';
+import { SETTINGS_SYNC_KEYS, normalizeSettings, pickSyncSettings } from './settings-schema.js';
 import { isWatchedRepoDuplicate, normalizeWatchedRepos } from './repo-service.js';
 import { STORAGE_CONFIG } from './config.js';
 import { decryptAuthSession, encryptAuthSession, isEncryptedAuthSession } from './auth-encryption.js';
@@ -102,15 +97,9 @@ function clearSessionAuthStorage() {
  * @param {*} defaultValue - Default value if key doesn't exist
  * @returns {Promise<*>} Stored value or default
  */
-export function getSyncItem(key, defaultValue = null) {
-  if (!isChromeExtension()) {
-    return Promise.resolve(defaultValue);
-  }
-  return new Promise((resolve) => {
-    chrome.storage.sync.get([key], (result) => {
-      resolve(result[key] !== undefined ? result[key] : defaultValue);
-    });
-  });
+export async function getSyncItem(key, defaultValue = null) {
+  const { [key]: value = defaultValue } = await getSyncItems([key]);
+  return value;
 }
 
 /**
@@ -119,19 +108,9 @@ export function getSyncItem(key, defaultValue = null) {
  * @param {*} defaultValue - Default value if key doesn't exist
  * @returns {Promise<*>} Stored value or default
  */
-export function getLocalItem(key, defaultValue = null) {
-  if (!isChromeExtension()) {
-    return Promise.resolve(defaultValue);
-  }
-  return new Promise((resolve, reject) => {
-    chrome.storage.local.get([key], (result) => {
-      if (chrome.runtime && chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
-      } else {
-        resolve(result[key] !== undefined ? result[key] : defaultValue);
-      }
-    });
-  });
+export async function getLocalItem(key, defaultValue = null) {
+  const { [key]: value = defaultValue } = await getLocalItems([key]);
+  return value;
 }
 
 /**
@@ -524,30 +503,12 @@ export async function getAccessToken() {
   return null;
 }
 
-// Storage configuration objects for batch operations
-const STORAGE_KEYS = {
-  SETTINGS: [...SETTINGS_SYNC_KEYS],
-  ACTIVITY: ['activities', 'lastCheck', 'readItems', 'collapsedRepos'],
-  FILTERING: ['mutedRepos', 'snoozedRepos', 'pinnedRepos'],
-};
-
-// Default values for storage items
-export const STORAGE_DEFAULTS = {
-  watchedRepos: [],
-  lastCheck: 0,
-  ...getDefaultSettings(),
-  activities: [],
-  readItems: [],
-  collapsedRepos: [],
-  itemExpiryHours: null, // null means disabled, otherwise number of hours
-};
-
 /**
  * Get settings with typed return and defaults
  * @returns {Promise<Object>} Settings object with all properties
  */
 export async function getSettings() {
-  const result = await getSyncItems(STORAGE_KEYS.SETTINGS);
+  const result = await getSyncItems([...SETTINGS_SYNC_KEYS]);
   const watchedRepos = await getWatchedRepos();
   const normalizedSettings = normalizeSettings(result);
 
@@ -562,28 +523,13 @@ export async function getSettings() {
  * @returns {Promise<Object>} Filtering settings
  */
 export async function getFilteringSettings() {
-  const result = await getSyncItems(STORAGE_KEYS.FILTERING);
+  const result = await getSyncItems(['mutedRepos', 'snoozedRepos', 'pinnedRepos']);
   const normalized = normalizeSettings(result);
 
   return {
     mutedRepos: normalized.mutedRepos,
     snoozedRepos: normalized.snoozedRepos,
     pinnedRepos: normalized.pinnedRepos,
-  };
-}
-
-/**
- * Get activity data with defaults
- * @returns {Promise<Object>} Activity data
- */
-export async function getActivityData() {
-  const result = await getLocalItems(STORAGE_KEYS.ACTIVITY);
-
-  return {
-    activities: result.activities || STORAGE_DEFAULTS.activities,
-    lastCheck: result.lastCheck || STORAGE_DEFAULTS.lastCheck,
-    readItems: result.readItems || STORAGE_DEFAULTS.readItems,
-    collapsedRepos: result.collapsedRepos || STORAGE_DEFAULTS.collapsedRepos,
   };
 }
 

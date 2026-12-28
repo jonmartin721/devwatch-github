@@ -2,7 +2,7 @@ import { describe, test, expect, vi } from 'vitest';
 
 import { getAuthSession } from '../../../shared/storage-helpers.js';
 import { mockSignIn } from '../../support/fake-github.js';
-import { byId, change, getToasts, isHidden, openSettings } from '../../support/settings-page.js';
+import { byId, change, getToasts, isHidden, openSettings } from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
 
 const publicSession = { accessToken: 'gho_old', username: 'octocat', scopes: ['read:user'] };

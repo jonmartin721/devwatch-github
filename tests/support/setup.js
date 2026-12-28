@@ -1,7 +1,6 @@
 import { beforeEach, afterEach, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { inspect, TextDecoder, TextEncoder } from 'node:util';
-import '@testing-library/jest-dom/vitest';
 import { createFakeIndexedDB } from './fake-indexed-db.js';
 import { useFakeStorage } from './fake-storage.js';
 
@@ -27,6 +26,9 @@ global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
 global.indexedDB = createFakeIndexedDB();
 Object.defineProperty(navigator, 'locks', { value: createFakeLocks(), configurable: true });
+
+// jsdom has no layout, so there is nothing to scroll
+window.Element.prototype.scrollIntoView = vi.fn();
 
 // Mock Chrome APIs globally
 global.chrome = {

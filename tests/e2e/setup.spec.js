@@ -34,6 +34,7 @@ test('signing in opens GitHub, finishes in the popup and never saves the token a
   worker,
   storage,
   github,
+  consoleErrors,
 }) => {
   // A session that was saved as text is encrypted when it's read, so look at every write
   await worker.evaluate(() => {
@@ -56,4 +57,10 @@ test('signing in opens GitHub, finishes in the popup and never saves the token a
   await expect
     .poll(() => github.requests.filter(({ path }) => path === 'api.github.com/user/repos'))
     .toEqual([expect.objectContaining({ authorization: 'Bearer gho_secret' })]);
+
+  // This step is higher than the popup, and what it says is at the end
+  consoleErrors.expect(/404/);
+  github.missing.push('microsoft/vscode');
+  await page.getByRole('button', { name: 'Add microsoft/vscode' }).click();
+  await expect(page.getByText(/not found/i)).toBeInViewport({ ratio: 1 });
 });

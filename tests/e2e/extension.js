@@ -7,7 +7,7 @@ export { expect };
 
 export const watch = (fullName) => ({ fullName, addedAt: '2026-01-01T00:00:00.000Z' });
 export const setupDone = {
-  onboarding_state: { currentStep: 4, completed: true, skippedSteps: [], data: {} },
+  onboarding_state: { currentStep: 3, completed: true, data: {} },
 };
 
 export const activity = (id, repo, { type = 'issue', minutes = 60 } = {}) => ({

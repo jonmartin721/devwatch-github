@@ -1,22 +1,27 @@
 import { getSyncItem, setSyncItem } from '../../shared/storage-helpers.js';
-import { applyTheme, DEFAULT_THEME, prefersDarkMode } from '../../shared/utils.js';
+import { applyColorTheme, applyTheme, DEFAULT_THEME, prefersDarkMode } from '../../shared/utils.js';
 
-async function isDarkThemeActive() {
-  const theme = await getSyncItem('theme', DEFAULT_THEME);
-  return theme === 'dark' || (theme === 'system' && prefersDarkMode());
+const isDark = (theme) => theme === 'dark' || (theme === 'system' && prefersDarkMode());
+
+function showTheme(theme) {
+  applyTheme(theme);
+  document.getElementById('darkModeBtn').textContent = isDark(theme) ? 'Light mode' : 'Dark mode';
 }
 
-export async function toggleDarkMode() {
-  const newTheme = (await isDarkThemeActive()) ? 'light' : 'dark';
-
-  await setSyncItem('theme', newTheme);
-  applyTheme(newTheme);
-  await updateDarkModeLabel();
+async function toggleDarkMode() {
+  const theme = isDark(await getSyncItem('theme', DEFAULT_THEME)) ? 'light' : 'dark';
+  await setSyncItem('theme', theme);
+  showTheme(theme);
 }
 
-export async function updateDarkModeLabel() {
-  const button = document.getElementById('darkModeBtn');
-  if (!button) return;
+export async function setupTheme() {
+  document.getElementById('darkModeBtn').addEventListener('click', toggleDarkMode);
 
-  button.textContent = (await isDarkThemeActive()) ? 'Light mode' : 'Dark mode';
+  const savedTheme = await getSyncItem('theme', null);
+  showTheme(savedTheme ?? DEFAULT_THEME);
+  applyColorTheme(await getSyncItem('colorTheme', 'polar'));
+
+  if (savedTheme === null) {
+    await setSyncItem('theme', DEFAULT_THEME);
+  }
 }

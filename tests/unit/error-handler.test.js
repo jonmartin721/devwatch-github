@@ -206,8 +206,8 @@ describe('Error Handler', () => {
       element = document.getElementById('errorMessage');
       expect(element.classList.contains('hidden')).toBe(true);
       expect(element.innerHTML).toBe('');
-      expect(element).not.toHaveAttribute('role');
-      expect(element).not.toHaveAttribute('aria-live');
+      expect(element.hasAttribute('role')).toBe(false);
+      expect(element.hasAttribute('aria-live')).toBe(false);
     });
 
     test('handles missing element', () => {

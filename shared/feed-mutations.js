@@ -27,10 +27,6 @@ export function upsertSnoozedRepo(snoozedRepos = [], repo, expiresAt) {
   return [...normalized, { repo, expiresAt }];
 }
 
-export function getAllActivityIds(activities = []) {
-  return activities.map((activity) => activity?.id).filter(Boolean);
-}
-
 export function getRepoUnreadActivityIds(activities = [], readItems = [], repo) {
   const readSet = new Set(Array.isArray(readItems) ? readItems : []);
 

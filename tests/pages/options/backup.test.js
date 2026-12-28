@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 
-import { byId, getNames, getToasts, openSettings, watch } from '../../support/settings-page.js';
+import { byId, getNames, getToasts, openSettings, watch } from '../../support/pages.js';
 
 const session = { accessToken: 'gho_secret', username: 'octocat', scopes: ['read:user'] };
 const local = { watchedRepos: [watch('octo/one'), watch('octo/two')] };

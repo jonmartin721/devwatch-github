@@ -24,7 +24,7 @@ import {
   withStorageLock,
 } from './shared/storage-helpers.js';
 import { getRepoFullName } from './shared/repo-service.js';
-import { OnboardingManager } from './shared/onboarding.js';
+import { SETUP_KEY } from './shared/onboarding.js';
 import { safelyOpenUrl } from './shared/security.js';
 import { prepareActivitiesForStorage, countUnreadActivities } from './shared/feed-policy.js';
 import {
@@ -89,14 +89,13 @@ async function startChecking() {
  * connect GitHub again.
  */
 async function cleanUpAfterUpdate() {
-  const setupKey = OnboardingManager.STORAGE_KEY;
   let hadAccessToken = false;
 
-  await updateLocalItems([setupKey], ({ [setupKey]: setup }) => {
+  await updateLocalItems([SETUP_KEY], ({ [SETUP_KEY]: setup }) => {
     const signIn = setup?.data?.token;
     // Setup in 1.0.x took a personal access token, and kept a readable copy
     hadAccessToken = Boolean(signIn?.validated || signIn?.token) && !signIn.authType;
-    return hadAccessToken ? { [setupKey]: { ...setup, data: { ...setup.data, token: {} } } } : {};
+    return hadAccessToken ? { [SETUP_KEY]: { ...setup, data: { ...setup.data, token: {} } } } : {};
   });
 
   if (hadAccessToken && !(await getAccessToken())) {

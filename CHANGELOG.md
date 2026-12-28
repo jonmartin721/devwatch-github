@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Items in the feed are links, so you can middle-click one to open it in a background tab
+- The repositories step in setup opens right away. It used to wait until GitHub sent its suggestions
+- When you add a popular repository in settings, another one takes its place
 
 ### Fixed
 
@@ -17,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Screen readers no longer read the last update and the number of repositories as entries of the menu
 - In settings, the buttons next to a repository say which repository they belong to
 - Every setup step has a main heading, and the title in settings is part of the page header
+- When marking an item as read or snoozing a repository fails, it stays in the feed. It used to look gone until you opened the popup again
+- Setup says why a suggested repository couldn't be added
+- Messages in setup are always in view, and screen readers read them
+- Pressing S during setup no longer opens the search of the feed
 - Settings says a repository was updated "1 week ago" instead of "1 weeks ago"
 
 ## [1.3.1] - 2026-12-27

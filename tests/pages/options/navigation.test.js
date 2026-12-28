@@ -1,16 +1,11 @@
 import { describe, test, expect, vi } from 'vitest';
 
-import { byId, openSettings } from '../../support/settings-page.js';
+import { byId, openSettings, press } from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
 
 const getTab = (name) => byId(`tab-${name}`);
 const getOpenPanels = () =>
   [...document.querySelectorAll('.tab-panel')].filter(({ hidden }) => !hidden).map(({ id }) => id);
-const press = (key, target = document.activeElement) => {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-  target.dispatchEvent(event);
-  return event;
-};
 
 function expectOpen(name) {
   expect(getOpenPanels()).toEqual([`panel-${name}`]);

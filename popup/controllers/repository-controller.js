@@ -1,12 +1,14 @@
 import { showError } from '../../shared/error-handler.js';
-import { stateManager, useState, setState } from '../../shared/state-manager.js';
 import { getLocalItems, updateLocalItems, updateSyncItems } from '../../shared/storage-helpers.js';
 import {
-  getAllActivityIds,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
   setListedRepos,
 } from '../../shared/feed-mutations.js';
+import { getState, getVisibleActivities, setState } from '../state.js';
+import { loadFeed } from './activity-controller.js';
+
+const FADE_MS = 300; // As long as the transition in popup.css
 
 /**
  * Have the service worker change the saved feed
@@ -20,192 +22,100 @@ async function changeSavedFeed(message) {
   }
 }
 
-async function setReposCollapsed(repos, isCollapsed) {
-  const collapsedRepos = setListedRepos([...useState().collapsedRepos], repos, isCollapsed);
-  setState({ collapsedRepos: new Set(collapsedRepos) });
-
-  await updateLocalItems(['collapsedRepos'], (stored) => ({
-    collapsedRepos: setListedRepos(stored.collapsedRepos, repos, isCollapsed),
-  }));
-}
-
-/**
- * Toggles the collapsed state of a repository group
- * @param {string} repo - Repository name
- * @param {Set} collapsedRepos - Set of collapsed repository names
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function toggleRepoCollapse(repo, collapsedRepos, renderActivitiesCallback) {
-  await setReposCollapsed([repo], !collapsedRepos.has(repo));
-  renderActivitiesCallback?.();
-}
-
-/**
- * Toggles the pinned state of a repository
- * @param {string} repo - Repository name
- * @param {Array} pinnedRepos - Array of pinned repository names
- * @param {Function} setPinnedReposCallback - Callback to update pinned repos
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function togglePinRepo(repo, pinnedRepos, setPinnedReposCallback, renderActivitiesCallback) {
+/** Runs a task, and says so in the popup when it fails */
+async function attempt(action, task) {
   try {
-    const isPinned = !pinnedRepos.includes(repo);
-    const updated = await updateSyncItems(['pinnedRepos'], (stored) => ({
-      pinnedRepos: setListedRepos(stored.pinnedRepos, [repo], isPinned),
-    }));
-    setState(updated);
-    setPinnedReposCallback?.(updated.pinnedRepos);
-    renderActivitiesCallback?.();
+    await task();
   } catch (error) {
-    showError('errorMessage', error, null, { action: 'toggle pin repository', repo }, 3000);
+    showError('errorMessage', error, null, { action }, 3000);
   }
 }
 
-/**
- * Snoozes a repository for a configured duration
- * @param {string} repo - Repository name
- * @param {Function} loadActivitiesCallback - Callback to reload activities
- */
-export async function snoozeRepo(repo, loadActivitiesCallback) {
-  try {
-    await changeSavedFeed({ action: 'snoozeRepo', repo });
-    await loadActivitiesCallback();
-  } catch (error) {
-    showError('errorMessage', error, null, { action: 'snooze repository', repo }, 3000);
-  }
+async function fadeOut(element, task) {
+  element.classList.add('removing');
+  await new Promise((resolve) => setTimeout(resolve, FADE_MS));
+  await task();
+  // It is still on the page when the task failed
+  element.classList.remove('removing');
+}
+
+async function saveAsRead(message, ids) {
+  await changeSavedFeed(message);
+  setState({ readItems: markActivitiesAsRead(getState().readItems, ids) });
+}
+
+/** @param {HTMLElement} item - The item in the feed */
+export function markAsRead(item) {
+  const { id } = item.dataset;
+  return fadeOut(item, () => attempt('mark as read', () => saveAsRead({ action: 'markAsRead', id }, [id])));
+}
+
+export function markRepoAsRead(repo) {
+  const { activities, readItems } = getState();
+  const ids = getRepoUnreadActivityIds(activities, readItems, repo);
+  return attempt('mark repo as read', () => saveAsRead({ action: 'markRepoAsRead', repo }, ids));
+}
+
+export function markAllAsRead() {
+  const ids = getVisibleActivities().map(({ id }) => id);
+  return attempt('mark all as read', () => saveAsRead({ action: 'markActivitiesAsRead', ids }, ids));
 }
 
 /**
- * Snoozes a repository with animation effect
- * @param {string} repo - Repository name
- * @param {HTMLElement} repoHeaderElement - The repository header DOM element
- * @param {HTMLElement} repoActivitiesElement - The repository activities DOM element
- * @param {Function} loadActivitiesCallback - Callback to reload activities after animation
+ * Clears the archive, then shows what is saved now. A check can have added new
+ * items since the popup opened.
  */
-export function snoozeRepoWithAnimation(
-  repo,
-  repoHeaderElement,
-  repoActivitiesElement,
-  loadActivitiesCallback
-) {
-  // Add removing animation class to both elements
-  repoHeaderElement.classList.add('removing');
-  repoActivitiesElement.classList.add('removing');
-
-  // Wait for animation to complete, then snooze the repo
-  setTimeout(async () => {
-    try {
-      await snoozeRepo(repo, loadActivitiesCallback);
-    } catch (error) {
-      console.error('[snoozeRepoWithAnimation] Error:', error);
-      // Reload activities anyway to remove animation classes
-      await loadActivitiesCallback();
-    }
-  }, 300); // Match CSS transition duration
-}
-
-/**
- * Marks an activity as read
- * @param {string} id - Activity ID
- */
-export async function markAsRead(id) {
-  const state = useState();
-  if (state.readItems.includes(id)) return;
-
-  try {
-    await changeSavedFeed({ action: 'markAsRead', id });
-    setState({ readItems: markActivitiesAsRead(useState().readItems, [id]) });
-  } catch (error) {
-    showError('errorMessage', error, null, { action: 'mark as read' }, 3000);
-  }
-}
-
-/**
- * Marks an activity as read with animation effect
- * @param {string} id - Activity ID
- * @param {HTMLElement} itemElement - The activity item DOM element
- * @param {Function} renderActivitiesCallback - Callback to re-render after animation
- */
-export function markAsReadWithAnimation(id, itemElement, renderActivitiesCallback) {
-  // Add removing animation class
-  itemElement.classList.add('removing');
-
-  // Wait for animation to complete, then mark as read
-  setTimeout(async () => {
-    try {
-      await markAsRead(id);
-      renderActivitiesCallback();
-    } catch (error) {
-      console.error('[markAsReadWithAnimation] Error:', error);
-      // Re-render anyway to remove animation class
-      renderActivitiesCallback();
-    }
-  }, 300); // Match CSS transition duration
-}
-
-/**
- * Marks all activities as read
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function handleMarkAllRead(renderActivitiesCallback) {
-  try {
-    const visibleActivityIds = getAllActivityIds(stateManager.getFilteredActivities());
-    await changeSavedFeed({ action: 'markActivitiesAsRead', ids: visibleActivityIds });
-    setState({ readItems: markActivitiesAsRead(useState().readItems, visibleActivityIds) });
-    renderActivitiesCallback();
-  } catch (error) {
-    showError('errorMessage', error, null, { action: 'mark all as read' }, 3000);
-  }
-}
-
-/**
- * Collapses or expands all repository groups
- * @param {Set} collapsedRepos - Set of collapsed repository names
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function handleCollapseAll(collapsedRepos, renderActivitiesCallback) {
-  const visibleRepos = [...new Set(stateManager.getFilteredActivities().map((activity) => activity.repo))];
-  const allCollapsed = visibleRepos.every((repo) => collapsedRepos.has(repo));
-
-  await setReposCollapsed(visibleRepos, !allCollapsed);
-  renderActivitiesCallback?.();
-}
-
-/**
- * Marks all unread activities in a repository as read
- * @param {string} repo - Repository name
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function markRepoAsRead(repo, renderActivitiesCallback) {
-  try {
-    const state = useState();
-    const unreadItems = getRepoUnreadActivityIds(state.allActivities, state.readItems, repo);
-
-    if (unreadItems.length === 0) {
-      return; // Nothing to mark as read
-    }
-
-    await changeSavedFeed({ action: 'markRepoAsRead', repo });
-    setState({ readItems: markActivitiesAsRead(useState().readItems, unreadItems) });
-    renderActivitiesCallback();
-  } catch (error) {
-    console.error('[markRepoAsRead] Error:', error);
-    showError('errorMessage', error, null, { action: 'mark repo as read' }, 3000);
-  }
-}
-
-/**
- * Clears archived items, then shows what is saved now. A check can have added
- * new items since the popup opened.
- * @param {Function} renderActivitiesCallback - Callback to re-render activities
- */
-export async function clearArchive(renderActivitiesCallback) {
-  try {
+export function clearArchive() {
+  return attempt('clear archive', async () => {
     await changeSavedFeed({ action: 'clearArchive' });
     const { activities = [], readItems = [] } = await getLocalItems(['activities', 'readItems']);
-    setState({ allActivities: activities, readItems });
-    renderActivitiesCallback?.();
-  } catch (error) {
-    showError('errorMessage', error, null, { action: 'clear archive' }, 3000);
-  }
+    setState({ activities, readItems });
+  });
+}
+
+/** @param {HTMLElement} group - The repository in the feed */
+export function snoozeRepo(group) {
+  const { repo } = group.dataset;
+  return fadeOut(group, () =>
+    attempt('snooze repository', async () => {
+      await changeSavedFeed({ action: 'snoozeRepo', repo });
+      await loadFeed({ isRefresh: true });
+    })
+  );
+}
+
+export function togglePinRepo(repo) {
+  const isPinned = !getState().pinnedRepos.includes(repo);
+  return attempt('toggle pin repository', async () => {
+    setState(
+      await updateSyncItems(['pinnedRepos'], (stored) => ({
+        pinnedRepos: setListedRepos(stored.pinnedRepos, [repo], isPinned),
+      }))
+    );
+  });
+}
+
+function setReposCollapsed(repos, isCollapsed) {
+  setState({ collapsedRepos: setListedRepos(getState().collapsedRepos, repos, isCollapsed) });
+
+  return attempt('save which repositories are collapsed', () =>
+    updateLocalItems(['collapsedRepos'], (stored) => ({
+      collapsedRepos: setListedRepos(stored.collapsedRepos, repos, isCollapsed),
+    }))
+  );
+}
+
+export function toggleRepoCollapse(repo) {
+  return setReposCollapsed([repo], !getState().collapsedRepos.includes(repo));
+}
+
+/** @returns {{repos: string[], areCollapsed: boolean}} What is on screen, and if all of it is collapsed */
+export function getVisibleRepos() {
+  const repos = [...new Set(getVisibleActivities().map(({ repo }) => repo))];
+  return { repos, areCollapsed: repos.every((repo) => getState().collapsedRepos.includes(repo)) };
+}
+
+export function toggleAllCollapsed() {
+  const { repos, areCollapsed } = getVisibleRepos();
+  return setReposCollapsed(repos, !areCollapsed);
 }

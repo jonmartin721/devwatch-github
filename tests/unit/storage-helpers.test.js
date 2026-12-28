@@ -67,6 +67,13 @@ describe.each([
 
     await expect(setItem('big', 'value')).rejects.toThrow(quotaError);
   });
+
+  test('says so when it cannot be read', async () => {
+    storage[area].onGet = fail('IO error');
+
+    await expect(getItem('theme')).rejects.toThrow('IO error');
+    await expect(getItems(['theme'])).rejects.toThrow('IO error');
+  });
 });
 
 test('a page without extension APIs gets the default', async () => {

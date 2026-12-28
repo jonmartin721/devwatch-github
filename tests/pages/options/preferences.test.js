@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
 
-import { byId, change, getToasts, openSettings, watch } from '../../support/settings-page.js';
+import { byId, change, getToasts, openSettings, watch } from '../../support/pages.js';
 
 const everything = { prs: true, issues: true, releases: true };
 const isChecked = (...ids) => ids.map((id) => byId(id).checked);

@@ -8,7 +8,7 @@ export default defineConfig({
     coverage: {
       reporter: ['text', 'lcov'],
       include: ['background.js', 'options/**/*.js', 'popup/**/*.js', 'shared/**/*.js'],
-      thresholds: { branches: 78, functions: 88, lines: 88, statements: 88 },
+      thresholds: { branches: 90, functions: 95, lines: 95, statements: 95 },
     },
   },
 });
