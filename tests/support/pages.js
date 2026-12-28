@@ -142,7 +142,7 @@ export function openSettings(options) {
 export function openPopup({ local, ...options } = {}) {
   return openPage('popup/popup.html', () => import('../../popup/popup.js'), {
     ...options,
-    local: { onboarding_state: { currentStep: 4, completed: true, skippedSteps: [], data: {} }, ...local },
+    local: { onboarding_state: { currentStep: 3, completed: true, data: {} }, ...local },
   });
 }
 
@@ -150,6 +150,6 @@ export function openPopup({ local, ...options } = {}) {
 export function openSetup(currentStep, { data = {}, local, ...options } = {}) {
   return openPopup({
     ...options,
-    local: { onboarding_state: { currentStep, completed: false, skippedSteps: [], data }, ...local },
+    local: { onboarding_state: { currentStep, completed: false, data }, ...local },
   });
 }

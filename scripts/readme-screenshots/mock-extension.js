@@ -201,7 +201,6 @@
           onboarding_state: {
             currentStep: 0,
             completed: false,
-            skippedSteps: [],
             data: {},
           },
           watchedRepos: [],
@@ -223,9 +222,8 @@
         },
         local: {
           onboarding_state: {
-            currentStep: 4,
+            currentStep: 3,
             completed: true,
-            skippedSteps: [],
             data: {},
           },
           watchedRepos: clone(sampleRepos),
@@ -254,9 +252,8 @@
       sync: sharedSync,
       local: {
         onboarding_state: {
-          currentStep: 4,
+          currentStep: 3,
           completed: true,
-          skippedSteps: [],
           data: {},
         },
         watchedRepos: clone(sampleRepos),
