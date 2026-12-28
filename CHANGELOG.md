@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-27
+
 ### Changed
 
 - Items in the feed are links, so you can middle-click one to open it in a background tab
@@ -21,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every setup step has a main heading, and the title in settings is part of the page header
 - When marking an item as read or snoozing a repository fails, it stays in the feed. It used to look gone until you opened the popup again
 - Setup says why a suggested repository couldn't be added
+- When you use the keyboard, you keep your place in the feed and in the repository list in settings after changing something there
 - Messages in setup are always in view, and screen readers read them
 - Pressing S during setup no longer opens the search of the feed
 - Settings says a repository was updated "1 week ago" instead of "1 weeks ago"
@@ -347,7 +350,8 @@ Features planned for upcoming versions:
 
 ---
 
-[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/jonmartin721/devwatch-github/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.2
 [1.3.1]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.1
 [1.3.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.3.0
 [1.2.0]: https://github.com/jonmartin721/devwatch-github/releases/tag/v1.2.0
