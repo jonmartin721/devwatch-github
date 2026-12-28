@@ -46,7 +46,7 @@ const KNOWN_REPOS = [
 
 // Lists and study guides have many stars, but nothing to watch
 const NOT_A_PROJECT = [
-  /(^|\/)awesome([-/]|$)/i,
+  /(^|\/)awesome[-/\s]/i,
   /roadmap/i,
   /interview/i,
   /\bbook(s)?\b/i,
