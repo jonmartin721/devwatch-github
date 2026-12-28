@@ -1,54 +1,20 @@
 node_modules/
-*.log
-.DS_Store
+
+# Test results
 coverage/
 playwright-report/
 test-results/
-dist/
-*.zip
-temp-package/
-.env
-client_secret*.json
-scripts/get-refresh-token.js
-.vscode/
+
+# Packaged extension
 *.crx
+*.zip
+
+# Secrets
+.env
 *.pem
-scripts/package-extension.sh
+client_secret*.json
 
-# Local dev notes
-notes.md
-todo.txt
-ROADMAP.md
-
-# AI assistant instruction files
-AIDER.md
-AGENTS.md
-CLAUDE.md
-CODEIUM.md
-COPILOT.md
-CONTINUE.md
-CURSOR.md
-GEMINI.md
-QWEN.md
-WINDSURF.md
-
-# AI assistant directories
-.claude/
-.cursor/
-.aider/
-.codeium/
-.copilot/
-.qwen/
-.gemini/
-.windsurf/
-.continue/
-
-# Legacy local design / planning artifacts
-.superpowers/
-.mockups/
-docs/superpowers/
-icon-concepts.html
-*-450.png
-v2-*.png
-onboarding-*.png
-current-page.png
+# Editors and systems
+.DS_Store
+.vscode/
+*.log
