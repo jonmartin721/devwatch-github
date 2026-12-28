@@ -66,7 +66,7 @@ async function finish(step) {
 async function showStep() {
   await Promise.all(STEPS.map((step) => step.stop?.()));
 
-  // Before 1.3.2 there was one more step at the end
+  // Older versions had one more step at the end, and can have saved it
   const current = Math.min((await getSetup()).currentStep, LAST_STEP);
   const step = STEPS[current];
   const canContinue = (await step.canContinue?.()) ?? true;
