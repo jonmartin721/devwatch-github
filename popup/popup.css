@@ -64,12 +64,6 @@ svg {
   white-space: nowrap;
 }
 
-.clipboard-temp-input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .container {
   display: flex;
   flex-direction: column;

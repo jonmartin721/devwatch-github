@@ -30,7 +30,7 @@ const REPO_SOURCE_ENDPOINTS = {
   mine: 'https://api.github.com/user/repos?type=all&sort=updated',
 };
 
-function normalizeGitHubRepoSourceItem(repo) {
+export function normalizeGitHubRepo(repo) {
   return {
     fullName: repo.full_name,
     description: repo.description || 'No description provided',
@@ -100,7 +100,7 @@ export async function fetchGitHubRepoSource(type, token, options = {}) {
       break;
     }
 
-    allRepos.push(...repos.map(normalizeGitHubRepoSourceItem));
+    allRepos.push(...repos.map(normalizeGitHubRepo));
 
     if (allRepos.length >= maxRepos) {
       break;

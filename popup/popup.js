@@ -1,13 +1,13 @@
 import { showError } from '../shared/error-handler.js';
-import { OnboardingManager } from '../shared/onboarding.js';
+import { getSetup } from '../shared/onboarding.js';
 import { checkGitHub, followConnection, loadFeed } from './controllers/activity-controller.js';
 import { setupFilters } from './controllers/filter-controller.js';
 import { setupKeyboardShortcuts } from './controllers/keyboard-controller.js';
 import { setupMenu } from './controllers/menu-controller.js';
 import { setupReconnectNotice } from './controllers/reconnect-controller.js';
 import { setupTheme } from './controllers/theme-controller.js';
+import { showSetup } from './setup/setup.js';
 import { setupFeed } from './views/activity-list-view.js';
-import { showOnboarding } from './views/onboarding-view.js';
 
 async function showFeed() {
   document.querySelector('header').classList.remove('hidden');
@@ -19,11 +19,8 @@ async function showFeed() {
 }
 
 async function showFirstPage() {
-  if (await new OnboardingManager().isInOnboarding()) {
-    await showOnboarding(showFeed);
-  } else {
-    await showFeed();
-  }
+  const { completed } = await getSetup();
+  await (completed ? showFeed() : showSetup(showFeed));
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

@@ -1,5 +1,6 @@
 import { describe, test, expect, vi } from 'vitest';
 
+import { getPopularRepos } from '../../../shared/popular-repos.js';
 import { mockGitHub } from '../../support/fake-github.js';
 import { byId, change, getNames, getToasts, isHidden, openSettings, watch } from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
@@ -371,12 +372,13 @@ describe('popular repositories', () => {
     },
   ];
   const getAddButtons = () => [...byId('popularReposList').querySelectorAll('.popular-repo-add-btn')];
+  const getSuggested = () => getAddButtons().map(({ dataset }) => dataset.popularRepo);
   const isOpen = () => byId('popularReposPanel').classList.contains('show');
 
   test('load when they are opened, without the ones on the list', async () => {
     await openSettings({
       local: { watchedRepos: [watch('Octo/Two')] },
-      github: [popular('one', 'two', 'three')],
+      github: [popular('one', 'two', 'three', 'four', 'five')],
     });
     const getSearches = () => fetch.mock.calls.filter(([url]) => url.includes('/search/'));
     expect(isOpen()).toBe(false);
@@ -386,9 +388,7 @@ describe('popular repositories', () => {
     expect(isOpen()).toBe(true);
     expect(byId('togglePopularReposBtn').getAttribute('aria-expanded')).toBe('true');
     expect(byId('popularReposState').textContent).toBe('Loading popular repositories...');
-    await vi.waitFor(() =>
-      expect(getAddButtons().map(({ dataset }) => dataset.popularRepo)).toEqual(['octo/one', 'octo/three'])
-    );
+    await vi.waitFor(() => expect(getSuggested()).toEqual(['octo/one', 'octo/three', 'octo/four']));
     expect(byId('popularReposList').textContent).toContain('About one');
     expect(isHidden('popularReposState')).toBe(true);
     expect(isHidden('popularReposList')).toBe(false);
@@ -401,8 +401,8 @@ describe('popular repositories', () => {
     expect(getSearches()).toHaveLength(searches);
   });
 
-  test('are added with one click', async () => {
-    const storage = await openSettings({ github: [popular('one', 'two', 'three')] });
+  test('are added with one click, and make room for another', async () => {
+    const storage = await openSettings({ github: [popular('one', 'two', 'three', 'four')] });
     byId('togglePopularReposBtn').click();
     await vi.waitFor(() => expect(getAddButtons()).toHaveLength(3));
     const [button] = getAddButtons();
@@ -411,7 +411,7 @@ describe('popular repositories', () => {
 
     await waitForMessage('Added octo/one');
     expect(getWatched(storage)).toEqual(['octo/one']);
-    expect(getAddButtons().map(({ dataset }) => dataset.popularRepo)).toEqual(['octo/two', 'octo/three']);
+    expect(getSuggested()).toEqual(['octo/two', 'octo/three', 'octo/four']);
   });
 
   test('can be tried again when one could not be added', async () => {
@@ -427,10 +427,10 @@ describe('popular repositories', () => {
   });
 
   test('says so when you watch all of them', async () => {
-    await openSettings({
-      local: { watchedRepos: ['one', 'two', 'three'].map((name) => watch(`octo/${name}`)) },
-      github: [popular('one', 'two', 'three')],
-    });
+    const github = [popular('one')];
+    mockGitHub(github);
+    const watchedRepos = (await getPopularRepos()).map(({ fullName }) => watch(fullName));
+    await openSettings({ local: { watchedRepos }, github });
     byId('togglePopularReposBtn').click();
 
     await vi.waitFor(() =>
