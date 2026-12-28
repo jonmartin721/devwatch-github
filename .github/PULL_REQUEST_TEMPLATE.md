@@ -1,23 +1,9 @@
-## Description
+<!-- What changes for people who use DevWatch, and why? Link the issue if there is one. -->
 
-<!-- What does this PR do? -->
+## How it was tested
 
-## Changes
+<!-- What you ran and what you tried by hand. Add screenshots if it looks different. -->
 
--
--
-
-## Testing
-
-<!-- How was this tested? -->
-
-## Screenshots
-
-<!-- If UI changes -->
-
-## Checklist
-
-- [ ] Tests pass
-- [ ] Code follows style guidelines
-- [ ] Documentation updated if needed
-- [ ] No new warnings or errors
+- [ ] `npm run validate` and `npm run test:e2e` pass
+- [ ] A test fails without this change
+- [ ] `CHANGELOG.md` has a line for anything people will notice
