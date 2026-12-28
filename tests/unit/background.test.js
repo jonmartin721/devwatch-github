@@ -9,6 +9,9 @@ import {
 } from '../../background.js';
 import { useFakeStorage } from '../support/fake-storage.js';
 
+// Chrome gets this listener when the service worker starts
+const clickNotification = chrome.notifications.onClicked.addListener.mock.calls[0][0];
+
 describe('Background Service Worker', () => {
   let storage;
 
@@ -263,6 +266,28 @@ describe('Background Service Worker', () => {
           message: '1 new pr', // Singular, not plural
         })
       );
+    });
+  });
+
+  describe('clicking a notification', () => {
+    test('opens the activity on GitHub and takes the notification away', async () => {
+      showNotifications([
+        { id: '1', type: 'pr', repo: 'octo/one', url: 'https://github.com/octo/one/pull/1' },
+      ]);
+      const [[id]] = chrome.notifications.create.mock.calls;
+      await clickNotification(id);
+
+      expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://github.com/octo/one/pull/1' });
+      expect(chrome.notifications.clear).toHaveBeenCalledWith(id);
+    });
+
+    test('opens nothing outside GitHub', async () => {
+      allowUnexpectedConsole('error', 'warn');
+      await clickNotification('https://example.com/octo/one');
+      await clickNotification('another-notification');
+
+      expect(chrome.tabs.create).not.toHaveBeenCalled();
+      expect(chrome.notifications.clear).not.toHaveBeenCalled();
     });
   });
 
