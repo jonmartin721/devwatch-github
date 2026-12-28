@@ -1,9 +1,34 @@
-import { stateManager, useState } from '../../shared/state-manager.js';
 import { showError } from '../../shared/error-handler.js';
-import { safelyOpenUrl } from '../../shared/security.js';
-import { ARROW_LEFT_ICON, createSvg } from '../../shared/icons.js';
+import {
+  formatCompactTime,
+  formatRelativeTime,
+  getActivityByline,
+  getActivityTypeLabel,
+  getSortedRepoGroups,
+} from '../../shared/feed-presentation.js';
+import {
+  ARROW_LEFT_ICON,
+  CHECK_ICON,
+  createSvg,
+  getActivityTypeIcon,
+  getPinIcon,
+  SNOOZE_ICON,
+} from '../../shared/icons.js';
+import { getRepoColorClass, getRepoDisplayParts } from '../../shared/repo-colors.js';
+import { escapeHtml } from '../../shared/sanitize.js';
+import { isValidGitHubUrl, safelyOpenUrl } from '../../shared/security.js';
+import { toggleArchive } from '../controllers/filter-controller.js';
+import {
+  clearArchive,
+  markAsRead,
+  markRepoAsRead,
+  snoozeRepo,
+  togglePinRepo,
+  toggleRepoCollapse,
+} from '../controllers/repository-controller.js';
+import { getState, getVisibleActivities, onStateChange } from '../state.js';
 
-const OPTIONS_REPOSITORIES_URL = 'options/options.html?showAdd=true#repositories';
+const MAX_VISIBLE_ACTIVITIES = 50;
 
 const EMPTY_FEED_MESSAGES = {
   all: 'No new activity',
@@ -12,191 +37,178 @@ const EMPTY_FEED_MESSAGES = {
   release: 'No new releases',
 };
 
-function getArchiveBar(archivedCount) {
+function renderArchiveBar(isEmpty) {
   return `
     <div class="archive-bar">
       <button id="closeArchiveBtn" class="header-btn" title="Back to feed" aria-label="Back to feed">${createSvg(ARROW_LEFT_ICON)}</button>
       <h2>Archive</h2>
-      ${archivedCount > 0 ? '<button id="clearArchiveBtn" class="text-btn">Clear archive</button>' : ''}
+      ${isEmpty ? '' : '<button id="clearArchiveBtn" class="text-btn">Clear archive</button>'}
     </div>
   `;
 }
 
-function getEmptyState(state, hasWatchedRepos) {
+function renderEmptyMessage() {
+  const { currentFilter, searchQuery, showArchive, watchedRepoNames } = getState();
   const addRepositories = '<button id="optionsLink" class="text-btn">Add repositories</button>';
 
-  if (state.searchQuery) {
+  if (searchQuery) {
     return '<p>No matching activity</p>';
   }
 
-  if (state.showArchive) {
+  if (showArchive) {
     return '<p>Archive is empty</p><small>Items you mark as read show up here.</small>';
   }
 
-  if (!hasWatchedRepos) {
+  if (watchedRepoNames.length === 0) {
     return `<p>No repositories yet</p>${addRepositories}`;
   }
 
-  return `<p>${EMPTY_FEED_MESSAGES[state.currentFilter] ?? EMPTY_FEED_MESSAGES.all}</p>${addRepositories}`;
+  return `<p>${EMPTY_FEED_MESSAGES[currentFilter]}</p>${addRepositories}`;
 }
 
-/**
- * Renders the filtered activity list
- * @param {Object} activityRenderer - The ActivityListRenderer instance (can be null)
- * @param {Object} view - What to render
- * @param {Set} view.collapsedRepos - Collapsed repository names
- * @param {Array} view.pinnedRepos - Pinned repository names
- * @param {Array} view.watchedRepoNames - Watched repository names in list order
- * @param {Object} actions - Callbacks for the feed's controls
- */
-export function renderActivities(
-  activityRenderer,
-  { collapsedRepos, pinnedRepos, watchedRepoNames },
-  actions
-) {
-  const list = document.getElementById('activityList');
-  const state = useState();
-  const filtered = stateManager.getFilteredActivities();
+function renderActivity(activity) {
+  const isRead = getState().showArchive;
+  const title = escapeHtml(activity.title);
+  const typeLabel = escapeHtml(getActivityTypeLabel(activity.type));
+  const url = escapeHtml(activity.url);
 
-  if (filtered.length === 0) {
-    list.innerHTML = `
-      ${state.showArchive ? getArchiveBar(0) : ''}
-      <div class="empty-state">${getEmptyState(state, watchedRepoNames.length > 0)}</div>
-    `;
+  return `
+    <div class="activity-item ${isRead ? 'read' : 'unread'}" data-id="${escapeHtml(activity.id)}" data-url="${url}">
+      <span class="activity-node" title="${typeLabel}">${createSvg(getActivityTypeIcon(activity.type), 13, 13)}</span>
+      <div class="activity-content">
+        <a class="activity-title"${isValidGitHubUrl(activity.url) ? ` href="${url}"` : ''}><span class="visually-hidden">${typeLabel}: </span>${title}</a>
+        <div class="activity-meta">${escapeHtml(getActivityByline(activity))}</div>
+      </div>
+      <span class="activity-time" title="${escapeHtml(formatRelativeTime(activity.createdAt))}">${escapeHtml(formatCompactTime(activity.createdAt))}</span>
+      ${
+        isRead
+          ? ''
+          : `
+      <button class="action-btn mark-read-btn" title="Mark as read" aria-label="Mark ${title} as read">
+        ${createSvg(CHECK_ICON)}
+      </button>`
+      }
+    </div>
+  `;
+}
 
-    // The renderer didn't write this, so its cache no longer matches the page
-    if (activityRenderer) {
-      activityRenderer.lastRenderedData = null;
-    }
+function renderRepo([repo, activities]) {
+  const { collapsedRepos, pinnedRepos, showArchive, watchedRepoNames } = getState();
+  const isCollapsed = collapsedRepos.includes(repo);
+  const isPinned = pinnedRepos.includes(repo);
+  const safeRepo = escapeHtml(repo);
+  const { owner, name, initial } = getRepoDisplayParts(repo);
 
-    attachEventListeners(list, actions);
+  return `
+    <section class="repo-group ${getRepoColorClass(repo, watchedRepoNames)}" data-repo="${safeRepo}">
+      <div class="repo-group-header" data-repo="${safeRepo}">
+        <button class="repo-collapse-btn" data-repo="${safeRepo}" title="${safeRepo}" aria-expanded="${!isCollapsed}">
+          <span class="repo-tile" aria-hidden="true">${escapeHtml(initial)}</span>
+          <span class="repo-group-title">
+            <span class="repo-group-name">${escapeHtml(name)}</span>
+            <span class="repo-group-owner">${escapeHtml(owner)}</span>
+          </span>
+        </button>
+        <div class="repo-group-status">
+          ${isPinned ? `<span class="repo-pinned-mark" title="Pinned">${getPinIcon(true)}</span>` : ''}
+          ${showArchive ? '' : `<span class="repo-unread-count">${activities.length}</span>`}
+        </div>
+        <div class="repo-group-actions">
+          <button class="repo-pin-btn ${isPinned ? 'pinned' : ''}" data-repo="${safeRepo}" title="${isPinned ? 'Unpin repository' : 'Pin repository'}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${safeRepo} repository">
+            ${getPinIcon(isPinned)}
+          </button>
+          <button class="repo-snooze-btn" data-repo="${safeRepo}" title="Snooze this repository" aria-label="Snooze ${safeRepo} repository">
+            ${createSvg(SNOOZE_ICON)}
+          </button>
+          ${
+            showArchive
+              ? ''
+              : `
+          <button class="repo-mark-read-btn" data-repo="${safeRepo}" title="Mark all as read" aria-label="Mark all ${safeRepo} activities as read">
+            ${createSvg(CHECK_ICON)}
+          </button>`
+          }
+        </div>
+      </div>
+      <div class="repo-activities ${isCollapsed ? 'collapsed' : ''}" data-repo="${safeRepo}">
+        ${activities.map(renderActivity).join('')}
+      </div>
+    </section>
+  `;
+}
+
+function getFeedHtml() {
+  const { pinnedRepos, showArchive, status } = getState();
+
+  if (status === 'loading') {
+    return '<div class="loading" role="status" aria-live="polite">Loading...</div>';
+  }
+
+  if (status === 'failed') {
+    return '<div class="empty-state"><p>Unable to load activities</p></div>';
+  }
+
+  const activities = getVisibleActivities().slice(0, MAX_VISIBLE_ACTIVITIES);
+  const isEmpty = activities.length === 0;
+  return [
+    showArchive ? renderArchiveBar(isEmpty) : '',
+    isEmpty ? `<div class="empty-state">${renderEmptyMessage()}</div>` : '',
+    ...getSortedRepoGroups(activities, pinnedRepos).map(renderRepo),
+  ].join('');
+}
+
+let shownHtml = '';
+
+function renderFeed() {
+  const html = getFeedHtml();
+  // Focus and scrolling stay where they are when nothing changed
+  if (html !== shownHtml) {
+    document.getElementById('activityList').innerHTML = html;
+    shownHtml = html;
+  }
+}
+
+async function openActivity(url) {
+  // safelyOpenUrl rejects javascript: and data: URLs
+  if (!(await safelyOpenUrl(url))) {
+    showError('errorMessage', new Error('Invalid URL detected'), null, { action: 'open link' }, 3000);
+  }
+}
+
+const BUTTON_ACTIONS = {
+  '#closeArchiveBtn': toggleArchive,
+  '#clearArchiveBtn': clearArchive,
+  '#optionsLink': () =>
+    chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html?showAdd=true#repositories') }),
+  '.repo-pin-btn': (button) => togglePinRepo(button.dataset.repo),
+  '.repo-snooze-btn': (button) => snoozeRepo(button.closest('.repo-group')),
+  '.repo-mark-read-btn': (button) => markRepoAsRead(button.dataset.repo),
+  '.mark-read-btn': (button) => markAsRead(button.closest('.activity-item')),
+};
+
+function handleClick(event) {
+  const button = event.target.closest(Object.keys(BUTTON_ACTIONS).join());
+  if (button) {
+    const [, runAction] = Object.entries(BUTTON_ACTIONS).find(([selector]) => button.matches(selector));
+    runAction(button);
     return;
   }
 
-  if (!activityRenderer) return;
-
-  activityRenderer.render(filtered, {
-    collapsedRepos,
-    pinnedRepos,
-    readItems: state.readItems,
-    watchedRepoNames,
-  });
-
-  list.querySelector('.archive-bar')?.remove();
-  if (state.showArchive) {
-    list.insertAdjacentHTML('afterbegin', getArchiveBar(filtered.length));
+  const item = event.target.closest('.activity-item');
+  if (item) {
+    event.preventDefault();
+    openActivity(item.dataset.url);
+    return;
   }
 
-  attachEventListeners(list, actions);
-}
-
-// The listeners of the last render, by list
-const listListeners = new WeakMap();
-
-/**
- * Attaches event listeners to the activity list using event delegation.
- * Listeners from the previous render are replaced, so they never double up.
- * @param {HTMLElement} list - The activity list container
- * @param {Object} actions - Callbacks for the feed's controls
- */
-function attachEventListeners(list, actions) {
-  const existing = listListeners.get(list);
-  if (existing) {
-    list.removeEventListener('click', existing);
+  // Anywhere on the header collapses the repository, except just next to its buttons
+  const header = event.target.closest('.repo-group-header');
+  if (header && !event.target.closest('.repo-group-actions')) {
+    toggleRepoCollapse(header.dataset.repo);
   }
-
-  // Create unified event delegation handler
-  const delegationHandler = (e) => {
-    if (e.target.closest('#closeArchiveBtn')) {
-      actions.toggleArchive();
-      return;
-    }
-
-    if (e.target.closest('#clearArchiveBtn')) {
-      actions.clearArchive();
-      return;
-    }
-
-    // Anywhere on the repo header except its action buttons expands or collapses it
-    const repoHeader = e.target.closest('.repo-group-header');
-    if (repoHeader && !e.target.closest('.repo-group-actions')) {
-      const repo = repoHeader.dataset.repo;
-      if (repo) {
-        actions.toggleRepoCollapse(repo);
-      }
-      return;
-    }
-
-    // Handle pin button clicks
-    const pinBtn = e.target.closest('.repo-pin-btn');
-    if (pinBtn) {
-      e.stopPropagation();
-      const repo = pinBtn.dataset.repo;
-      if (repo) {
-        actions.togglePinRepo(repo);
-      }
-      return;
-    }
-
-    // Handle snooze button clicks
-    const snoozeBtn = e.target.closest('.repo-snooze-btn');
-    if (snoozeBtn) {
-      e.stopPropagation();
-      const repo = snoozeBtn.dataset.repo;
-      if (repo) {
-        actions.snoozeRepo(repo);
-      }
-      return;
-    }
-
-    // Handle mark repo as read button clicks
-    const markRepoReadBtn = e.target.closest('.repo-mark-read-btn');
-    if (markRepoReadBtn) {
-      e.stopPropagation();
-      const repo = markRepoReadBtn.dataset.repo;
-      if (repo) {
-        actions.markRepoAsRead(repo);
-      }
-      return;
-    }
-
-    // Handle activity item clicks
-    const activityItem = e.target.closest('.activity-item');
-    if (activityItem) {
-      // Handle action button clicks (mark as read)
-      const actionBtn = e.target.closest('.action-btn');
-      if (actionBtn) {
-        e.stopPropagation();
-        const action = actionBtn.dataset.action;
-        const id = activityItem.dataset.id;
-
-        if (action === 'mark-read') {
-          actions.markAsReadWithAnimation(id, activityItem);
-        }
-        return;
-      }
-
-      e.preventDefault();
-      openActivity(activityItem);
-      return;
-    }
-
-    // Handle options link in empty state
-    if (e.target.closest('#optionsLink')) {
-      e.preventDefault();
-      chrome.tabs.create({ url: chrome.runtime.getURL(OPTIONS_REPOSITORIES_URL) });
-    }
-  };
-
-  list.addEventListener('click', delegationHandler);
-  listListeners.set(list, delegationHandler);
 }
 
-function openActivity(activityItem) {
-  // safelyOpenUrl rejects javascript: and data: URLs
-  safelyOpenUrl(activityItem.dataset.url).then((opened) => {
-    if (!opened) {
-      showError('errorMessage', new Error('Invalid URL detected'), null, { action: 'open link' }, 3000);
-    }
-  });
+export function setupFeed() {
+  document.getElementById('activityList').addEventListener('click', handleClick);
+  onStateChange(renderFeed);
 }

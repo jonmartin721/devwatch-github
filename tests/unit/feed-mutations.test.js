@@ -2,7 +2,6 @@ import { describe, test, expect } from 'vitest';
 
 import {
   clearArchivedFeedData,
-  getAllActivityIds,
   getRepoUnreadActivityIds,
   markActivitiesAsRead,
   removeRepoFeedData,
@@ -32,7 +31,7 @@ describe('feed-mutations', () => {
     ]);
   });
 
-  test('finds every activity, and the unread ones of a repository', () => {
+  test('finds the unread activity of a repository', () => {
     const activities = [
       { id: '1', repo: 'facebook/react' },
       { id: null, repo: 'facebook/react' },
@@ -40,7 +39,6 @@ describe('feed-mutations', () => {
       { id: '3', repo: 'vuejs/core' },
     ];
 
-    expect(getAllActivityIds(activities)).toEqual(['1', '2', '3']);
     expect(getRepoUnreadActivityIds(activities, ['2'], 'facebook/react')).toEqual(['1']);
   });
 

@@ -289,7 +289,7 @@ header {
   margin-top: 6px;
 }
 
-.repo-group:has(.repo-group-header.removing) {
+.repo-group.removing {
   opacity: 0;
   transform: translateX(16px);
 }

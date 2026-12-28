@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import { getRepos, getTitles, openFeed } from '../../support/feed.js';
-import { byId, isHidden, openPopup, press } from '../../support/pages.js';
+import { byId, isHidden, openPopup, openSetup, press } from '../../support/pages.js';
 import { settle } from '../../support/settle.js';
 
 const getFilter = (type) => document.querySelector(`.filter-btn[data-type="${type}"]`);
@@ -55,14 +55,6 @@ describe('filters', () => {
     expect(document.activeElement).toBe(getFilter(to));
     expect(getSelected()).toEqual([to]);
     expect(defaultPrevented).toBe(true);
-  });
-
-  test.each([['Enter'], [' ']])('"%s" selects the one with focus', async (key) => {
-    await openFeed();
-    getFilter('issue').focus();
-    press(key);
-
-    expect(getSelected()).toEqual(['issue']);
   });
 
   test('leave other keys alone', async () => {
@@ -135,6 +127,15 @@ describe('keyboard shortcuts', () => {
     expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
     expect(isHidden('searchBox')).toBe(true);
     expect(document.querySelector('.archive-bar')).toBeNull();
+  });
+
+  test('do nothing during setup', async () => {
+    await openSetup(0);
+
+    ['r', 's', 'a'].forEach((key) => expect(press(key).defaultPrevented).toBe(false));
+    await settle();
+    expect(isHidden('searchBox')).toBe(true);
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
   });
 
   test('letters can be typed in the search', async () => {

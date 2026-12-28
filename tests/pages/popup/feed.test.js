@@ -107,6 +107,16 @@ describe('the feed', () => {
     expect(getRepos()).toEqual(['octo/two']);
   });
 
+  test('leaves out items older than the limit in the settings', async () => {
+    const activities = [
+      activity('new', 'octo/one', { minutes: 59 }),
+      activity('old', 'octo/one', { minutes: 61 }),
+    ];
+    await openFeed({ local: { activities }, sync: { itemExpiryHours: 1 } });
+
+    expect(getTitles()).toEqual(['Title new']);
+  });
+
   test('says how many repositories are watched', async () => {
     await openFeed();
     expect(byId('repoCount').textContent).toBe('2 repos');
@@ -340,6 +350,14 @@ describe('a repository', () => {
     expect(isCollapsed('octo/one')).toBe(false);
   });
 
+  test('stays as it is after a click just next to its buttons', async () => {
+    await openFeed();
+    document.querySelector('.repo-group-actions').click();
+    await settle();
+
+    expect(isCollapsed('octo/one')).toBe(false);
+  });
+
   test('stays collapsed when the popup opens again', async () => {
     await openFeed({ local: { collapsedRepos: ['octo/two'] } });
 
@@ -380,11 +398,20 @@ describe('a repository', () => {
   test('leaves the feed while it is snoozed, and its activity stays stored', async () => {
     const storage = await openFeed();
     getRepoButton('snooze', 'octo/one').click();
-    expect(document.querySelectorAll('.removing')).toHaveLength(2);
+    expect(document.querySelector('.removing').textContent).toContain('Title a1');
 
     await vi.waitFor(() => expect(getRepos()).toEqual(['octo/two']));
     expect(storage.sync.read().snoozedRepos).toEqual([{ repo: 'octo/one', expiresAt: expect.any(Number) }]);
     expect(storage.local.read().activities).toHaveLength(3);
+  });
+
+  test('says so when it cannot be saved as collapsed', async () => {
+    allowUnexpectedConsole('error');
+    const storage = await openFeed();
+    storage.local.onSet = failTo('Saving');
+    getRepoButton('collapse', 'octo/one').click();
+
+    await vi.waitFor(() => expect(getError()).toContain('Failed to save which repositories are collapsed'));
   });
 
   test.each([
@@ -509,7 +536,7 @@ describe('when something is wrong', () => {
     allowUnexpectedConsole('error');
     await openPopup({
       prepare: (storage) => {
-        storage.sync.onGet = failTo('Reading');
+        storage.local.onGet = failTo('Reading');
       },
     });
 
