@@ -171,12 +171,19 @@ async function addTypedRepo() {
 
   setInputStatus('checking');
   const fullName = await addRepo(text);
-  if (fullName) {
+  if (!fullName) {
+    return;
+  }
+
+  setInputStatus('success');
+  // The next name can already be in the box, so only change what was added
+  if (input.value.trim() === text) {
     input.value = fullName;
-    setInputStatus('success');
     setTimeout(() => {
-      input.value = '';
-      setInputStatus('');
+      if (input.value === fullName) {
+        input.value = '';
+        setInputStatus('');
+      }
     }, 800);
   }
 }

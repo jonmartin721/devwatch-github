@@ -32,6 +32,28 @@ describe('adding a repository', () => {
     expect(byId('repoValidationStatus').className).not.toMatch(/checking|success|error/);
   });
 
+  test('leaves the next name alone when it is typed right after adding one', async () => {
+    await openSettings();
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    await add('octo/one');
+    await waitForMessage('Added octo/one');
+
+    byId('repoInput').value = 'octo/two';
+    await vi.advanceTimersByTimeAsync(1000);
+    vi.useRealTimers();
+    expect(byId('repoInput').value).toBe('octo/two');
+  });
+
+  test('leaves the next name alone when it is typed during the lookup', async () => {
+    await openSettings();
+    await add('octo/one');
+    byId('repoInput').value = 'octo/two';
+
+    await waitForMessage('Added octo/one');
+    expect(byId('repoInput').value).toBe('octo/two');
+    expect(byId('repoValidationStatus').className).not.toContain('checking');
+  });
+
   test('works with Enter, and does nothing without a name', async () => {
     const storage = await openSettings();
     const press = (key) => byId('repoInput').dispatchEvent(new KeyboardEvent('keypress', { key }));
